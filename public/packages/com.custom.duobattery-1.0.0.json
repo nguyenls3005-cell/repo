@@ -1,0 +1,68 @@
+{
+ "id": "com.custom.duobattery",
+ "name": "DuoBattery",
+ "version": "1.0.0",
+ "author": "custom",
+ "description": "iPhone Duo-style circular battery ring with live percentage and adaptive charging/LPM/low colors.",
+ "section": "Status Bar",
+ "prefs": [
+  {
+   "key": "showPercent",
+   "title": "Show % inside ring",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "hideStockBattery",
+   "title": "Hide stock battery icon",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "posX",
+   "title": "Position X",
+   "kind": "slider",
+   "default": 350,
+   "min": 10,
+   "max": 430,
+   "step": 1
+  },
+  {
+   "key": "posY",
+   "title": "Position Y",
+   "kind": "slider",
+   "default": 20,
+   "min": 8,
+   "max": 120,
+   "step": 1
+  },
+  {
+   "key": "size",
+   "title": "Ring size (pt)",
+   "kind": "slider",
+   "default": 24,
+   "min": 14,
+   "max": 48,
+   "step": 1
+  },
+  {
+   "key": "strokeWidth",
+   "title": "Ring thickness",
+   "kind": "slider",
+   "default": 2.6,
+   "min": 1.0,
+   "max": 6.0,
+   "step": 0.2
+  },
+  {
+   "key": "alpha",
+   "title": "Opacity",
+   "kind": "slider",
+   "default": 1.0,
+   "min": 0.1,
+   "max": 1.0,
+   "step": 0.05
+  }
+ ],
+ "script": "// DuoBattery for jinsb Sources (iOS 27.0 - 27.2.1)\nvar enabled = true;\nvar win = null;\nvar box = null;\nvar track = null;\nvar ring = null;\nvar lbl = null;\n\nfunction fgScene() {\n  var app = cls(\"UIApplication\").sharedApplication();\n  var scenes = app.connectedScenes().allObjects();\n  var any = null;\n  for (var i = 0; i < scenes.length; i++) {\n    var s = scenes[i];\n    if (!s.isKindOfClass_(cls(\"UIWindowScene\"))) continue;\n    any = s;\n    if (s.activationState() === 0) return s;\n  }\n  return any;\n}\n\nfunction ringColor(level, state) {\n  var UIColor = cls(\"UIColor\");\n  if (state === 2 || state === 3) {\n    return UIColor.colorWithRed_green_blue_alpha_(0.20, 0.84, 0.35, 1.0); // charging/full\n  }\n  if (cls(\"NSProcessInfo\").processInfo().isLowPowerModeEnabled()) {\n    return UIColor.colorWithRed_green_blue_alpha_(1.0, 0.80, 0.0, 1.0); // LPM\n  }\n  if (level >= 0 && level <= 0.2) {\n    return UIColor.colorWithRed_green_blue_alpha_(1.0, 0.23, 0.19, 1.0); // low\n  }\n  return UIColor.whiteColor();\n}\n\nfunction ensureUI() {\n  if (win && box && track && ring && lbl) return true;\n  try {\n    var scene = fgScene();\n    var w = device.width || 393;\n    var h = device.height || 852;\n    var UIWindow = cls(\"UIWindow\");\n    win = scene ? UIWindow.alloc().initWithWindowScene_(scene) : UIWindow.alloc().initWithFrame_([0, 0, w, h]);\n    win.setFrame_([0, 0, w, h]);\n    win.setWindowLevel_(100000001.0);\n    win.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    win.setUserInteractionEnabled_(false);\n\n    var vc = cls(\"UIViewController\").alloc().init();\n    vc.view().setBackgroundColor_(cls(\"UIColor\").clearColor());\n    vc.view().setUserInteractionEnabled_(false);\n    win.setRootViewController_(vc);\n\n    box = cls(\"UIView\").alloc().initWithFrame_([0, 0, 24, 24]);\n    box.setUserInteractionEnabled_(false);\n    vc.view().addSubview_(box);\n\n    var CAShapeLayer = cls(\"CAShapeLayer\");\n    track = CAShapeLayer.layer();\n    track.setFillColor_(cls(\"UIColor\").clearColor().CGColor());\n    track.setStrokeColor_(cls(\"UIColor\").colorWithWhite_alpha_(1.0, 0.28).CGColor());\n    box.layer().addSublayer_(track);\n\n    ring = CAShapeLayer.layer();\n    ring.setFillColor_(cls(\"UIColor\").clearColor().CGColor());\n    ring.setLineCap_(\"round\");\n    box.layer().addSublayer_(ring);\n\n    lbl = cls(\"UILabel\").alloc().initWithFrame_([1, 0, 22, 24]);\n    lbl.setTextAlignment_(1);\n    lbl.setAdjustsFontSizeToFitWidth_(true);\n    lbl.setMinimumScaleFactor_(0.5);\n    lbl.setNumberOfLines_(1);\n    box.addSubview_(lbl);\n\n    whenGone(win, \"setHidden:\", 1);\n    return true;\n  } catch (e) {\n    log(\"[DuoBattery] UI error: \" + e);\n    return false;\n  }\n}\n\nfunction update() {\n  if (!ensureUI()) return;\n  win.setHidden_(!enabled);\n  if (!enabled) return;\n\n  var dev = cls(\"UIDevice\").currentDevice();\n  if (!dev.isBatteryMonitoringEnabled()) dev.setBatteryMonitoringEnabled_(true);\n  var level = Number(dev.batteryLevel());\n  if (isNaN(level) || level < 0) level = 1.0;\n  var state = Number(dev.batteryState()) || 0;\n  var pct = Math.round(level * 100);\n  var color = ringColor(level, state);\n\n  var px = Number(pref(\"posX\")); if (isNaN(px)) px = 350;\n  var py = Number(pref(\"posY\")); if (isNaN(py)) py = 20;\n  var sz = Number(pref(\"size\")); if (isNaN(sz) || sz < 14) sz = 24;\n  var sw = Number(pref(\"strokeWidth\")); if (isNaN(sw) || sw < 1) sw = 2.6;\n  var op = Number(pref(\"alpha\")); if (isNaN(op) || op < 0.1) op = 1.0;\n\n  box.setFrame_([px - sz / 2, py - sz / 2, sz, sz]);\n  box.setAlpha_(op);\n\n  var path = cls(\"UIBezierPath\").bezierPathWithArcCenter_radius_startAngle_endAngle_clockwise_(\n    [sz / 2, sz / 2],\n    (sz - sw) / 2,\n    -Math.PI / 2,\n    Math.PI * 1.5,\n    true\n  );\n\n  track.setFrame_([0, 0, sz, sz]);\n  track.setPath_(path.CGPath());\n  track.setLineWidth_(sw);\n\n  ring.setFrame_([0, 0, sz, sz]);\n  ring.setPath_(path.CGPath());\n  ring.setLineWidth_(sw);\n  ring.setStrokeEnd_(level);\n  ring.setStrokeColor_(color.CGColor());\n\n  lbl.setFrame_([1, 0, sz - 2, sz]);\n  lbl.setFont_(cls(\"UIFont\").systemFontOfSize_weight_(Math.round(sz * 0.36), 0.4));\n  lbl.setText_(String(pct));\n  lbl.setTextColor_(color);\n  lbl.setHidden_(!pref(\"showPercent\"));\n}\n\nhook(\"_UIBatteryView\", \"layoutSubviews\", function (self, orig) {\n  var r = orig(self);\n  if (enabled && pref(\"hideStockBattery\")) {\n    self.setHidden_(true);\n  }\n  return r;\n});\n\nupdate();\nevery(5, update);\nonPrefs(update);\nonSwitch(function (on) {\n  enabled = !!on;\n  if (win) win.setHidden_(!enabled);\n  if (!enabled) {\n    try {\n      var bats = views(\"_UIBatteryView\") || [];\n      for (var i = 0; i < bats.length; i++) bats[i].setHidden_(false);\n    } catch (_) {}\n  } else {\n    update();\n  }\n});\nlog(\"[DuoBattery] ready\");\n"
+}
