@@ -5,12 +5,12 @@
   {
    "id": "com.custom.2nd",
    "name": "2nd (Free Move)",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "custom",
    "description": "Adds date under the status bar clock with free X/Y movement and extra styling.",
    "section": "Status Bar",
-   "file": "packages/com.custom.2nd-1.0.0.json",
-   "sha256": "1e509761cb80dad61e71abcee5df19520a96b8a11dbf5be6f84054e00565003b"
+   "file": "packages/com.custom.2nd-1.0.1.json",
+   "sha256": "3f87699a7019b058b67e15467ba3ea3e16670c81411a3683709ae13a04b5c7d8"
   },
   {
    "id": "com.custom.autounlock",
@@ -25,12 +25,12 @@
   {
    "id": "com.custom.duobattery",
    "name": "DuoBattery",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "custom",
    "description": "iPhone Duo-style circular battery ring with live percentage and adaptive charging/LPM/low colors.",
    "section": "Status Bar",
-   "file": "packages/com.custom.duobattery-1.0.0.json",
-   "sha256": "cd052ac4e72ad8d2994918335a4e079800b5f4f6cb5a62fe6a364d0763e3d792"
+   "file": "packages/com.custom.duobattery-1.0.1.json",
+   "sha256": "4176ac4f2fd5823901ae05264f6a4d604614ed6be9a40f127b5aefbab6c1cf0f"
   }
  ],
  "icon": "icon.png"
