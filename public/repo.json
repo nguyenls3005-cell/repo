@@ -1,37 +1,243 @@
 {
- "name": "iOS 27 Custom Repo",
- "description": "2nd (free move), AutoUnlock (Face ID no-swipe), and DuoBattery (iPhone Duo circular ring) for jinsb.",
- "packages": [
-  {
-   "id": "com.custom.2nd",
-   "name": "2nd (Free Move)",
-   "version": "1.0.1",
-   "author": "custom",
-   "description": "Adds date under the status bar clock with free X/Y movement and extra styling.",
-   "section": "Status Bar",
-   "file": "packages/com.custom.2nd-1.0.1.json",
-   "sha256": "3f87699a7019b058b67e15467ba3ea3e16670c81411a3683709ae13a04b5c7d8"
-  },
-  {
-   "id": "com.custom.autounlock",
-   "name": "AutoUnlock",
-   "version": "1.0.0",
-   "author": "custom",
-   "description": "Automatically unlocks straight to the Home Screen after Face ID succeeds — no swipe up required.",
-   "section": "Lock Screen",
-   "file": "packages/com.custom.autounlock-1.0.0.json",
-   "sha256": "b4cd645131da1467af16daa2f252fc03a002738cb32ca3c0c97ffa26bb2748bd"
-  },
-  {
-   "id": "com.custom.duobattery",
-   "name": "DuoBattery",
-   "version": "1.0.1",
-   "author": "custom",
-   "description": "iPhone Duo-style circular battery ring with live percentage and adaptive charging/LPM/low colors.",
-   "section": "Status Bar",
-   "file": "packages/com.custom.duobattery-1.0.1.json",
-   "sha256": "4176ac4f2fd5823901ae05264f6a4d604614ed6be9a40f127b5aefbab6c1cf0f"
-  }
- ],
- "icon": "icon.png"
+  "name": "iOS 27 Custom Repo",
+  "description": "2nd (free move), AutoUnlock (Face ID no-swipe), and DuoBattery (iPhone Duo circular ring) for jinsb.",
+  "packages": [
+    {
+      "id": "com.custom.2nd",
+      "name": "2nd (Free Move)",
+      "version": "1.0.1",
+      "author": "custom",
+      "description": "Adds date under the status bar clock with free X/Y movement and extra styling.",
+      "section": "Status Bar",
+      "prefs": [
+        {
+          "key": "timeFormat",
+          "title": "Time format",
+          "kind": "text",
+          "default": "HH:mm"
+        },
+        {
+          "key": "dateFormat",
+          "title": "Date format",
+          "kind": "text",
+          "default": "E dd/MM"
+        },
+        {
+          "key": "timeSize",
+          "title": "Time size",
+          "kind": "slider",
+          "default": 14,
+          "min": 8,
+          "max": 22,
+          "step": 0.5
+        },
+        {
+          "key": "dateSize",
+          "title": "Date size",
+          "kind": "slider",
+          "default": 8,
+          "min": 5,
+          "max": 16,
+          "step": 0.5
+        },
+        {
+          "key": "timeWeight",
+          "title": "Time weight",
+          "kind": "choice",
+          "default": "Semibold",
+          "options": [
+            "Regular",
+            "Medium",
+            "Semibold",
+            "Bold"
+          ]
+        },
+        {
+          "key": "dateWeight",
+          "title": "Date weight",
+          "kind": "choice",
+          "default": "Regular",
+          "options": [
+            "Regular",
+            "Medium",
+            "Semibold",
+            "Bold"
+          ]
+        },
+        {
+          "key": "offsetX",
+          "title": "Move X (pt)",
+          "kind": "slider",
+          "default": 0,
+          "min": -150,
+          "max": 150,
+          "step": 1
+        },
+        {
+          "key": "offsetY",
+          "title": "Move Y (pt)",
+          "kind": "slider",
+          "default": 0,
+          "min": -60,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "key": "alignment",
+          "title": "Alignment",
+          "kind": "choice",
+          "default": "Center",
+          "options": [
+            "Center",
+            "Left",
+            "Right"
+          ]
+        },
+        {
+          "key": "sameLine",
+          "title": "Same line",
+          "kind": "switch",
+          "default": false
+        },
+        {
+          "key": "separator",
+          "title": "Separator (same line)",
+          "kind": "text",
+          "default": " "
+        },
+        {
+          "key": "alpha",
+          "title": "Opacity",
+          "kind": "slider",
+          "default": 1.0,
+          "min": 0.1,
+          "max": 1.0,
+          "step": 0.05
+        },
+        {
+          "key": "bgPill",
+          "title": "Background pill",
+          "kind": "switch",
+          "default": false
+        },
+        {
+          "key": "bgAlpha",
+          "title": "Pill opacity",
+          "kind": "slider",
+          "default": 0.35,
+          "min": 0.05,
+          "max": 1.0,
+          "step": 0.05
+        },
+        {
+          "key": "bgCornerRadius",
+          "title": "Pill radius",
+          "kind": "slider",
+          "default": 5,
+          "min": 0,
+          "max": 20,
+          "step": 1
+        }
+      ],
+      "script": "// 2nd (Free Move - Stable Edition) for jinsb Sources (iOS 27.0 - 27.2.1)\n// Cached NSDateFormatter/UIFont (no per-tick leaks), no unsupported CGAffineTransform.\n// Uses documented CGPoint center offsets only when non-zero.\n\nvar enabled = true;\nvar lastPlain = \"\";\nvar lastStyleKey = \"\";\nvar tracked = [];\n\nvar dfTime = null;\nvar dfDate = null;\nvar fTime = null;\nvar fDate = null;\nvar cfgKey = \"\";\n\nfunction weightOf(name, fallback) {\n  if (name === \"Regular\") return 0.0;\n  if (name === \"Medium\") return 0.23;\n  if (name === \"Semibold\") return 0.3;\n  if (name === \"Bold\") return 0.4;\n  return fallback;\n}\n\nfunction alignOf(name) {\n  if (name === \"Left\") return 0;\n  if (name === \"Right\") return 2;\n  return 1; // Center\n}\n\nfunction ensureConfig() {\n  var fmt1 = String(pref(\"timeFormat\") || \"HH:mm\");\n  var fmt2 = String(pref(\"dateFormat\") || \"E dd/MM\");\n  var s1 = Number(pref(\"timeSize\")); if (isNaN(s1) || s1 < 6) s1 = 14;\n  var s2 = Number(pref(\"dateSize\")); if (isNaN(s2) || s2 < 5) s2 = 8;\n  var w1 = weightOf(pref(\"timeWeight\"), 0.3);\n  var w2 = weightOf(pref(\"dateWeight\"), 0.0);\n  var sameLine = !!pref(\"sameLine\");\n  var sep = sameLine ? String(pref(\"separator\") || \" \") : \"\\n\";\n\n  var nextKey = [fmt1, fmt2, s1, s2, w1, w2, sameLine ? 1 : 0, sep].join(\"|\");\n  if (nextKey === cfgKey && dfTime && dfDate && fTime && fDate) {\n    return { sep: sep, sameLine: sameLine };\n  }\n\n  cfgKey = nextKey;\n  dfTime = cls(\"NSDateFormatter\").alloc().init();\n  dfTime.setDateFormat_(fmt1);\n\n  dfDate = cls(\"NSDateFormatter\").alloc().init();\n  dfDate.setDateFormat_(fmt2);\n  dfDate.setLocale_(cls(\"NSLocale\").autoupdatingCurrentLocale());\n\n  fTime = cls(\"UIFont\").systemFontOfSize_weight_(s1, w1);\n  fDate = cls(\"UIFont\").systemFontOfSize_weight_(s2, w2);\n  return { sep: sep, sameLine: sameLine };\n}\n\nfunction buildText(force) {\n  var cfg = ensureConfig();\n  var now = cls(\"NSDate\").date();\n  var t1 = String(dfTime.stringFromDate_(now) || \"\");\n  var t2 = String(dfDate.stringFromDate_(now) || \"\");\n  var plain = t1 + cfg.sep + t2;\n\n  if (!force && plain === lastPlain) return null;\n\n  var attr = null;\n  try {\n    var out = cls(\"NSMutableAttributedString\").alloc().init();\n    var p1 = cls(\"NSAttributedString\").alloc().initWithString_attributes_(t1, { NSFont: fTime });\n    var ps = cls(\"NSAttributedString\").alloc().initWithString_(cfg.sep);\n    var p2 = cls(\"NSAttributedString\").alloc().initWithString_attributes_(t2, { NSFont: fDate });\n    out.appendAttributedString_(p1);\n    out.appendAttributedString_(ps);\n    out.appendAttributedString_(p2);\n    attr = out;\n  } catch (e) {\n    log(\"[2nd] attr fallback: \" + e);\n    attr = null;\n  }\n  return { attr: attr, plain: plain, sameLine: cfg.sameLine };\n}\n\nfunction trackEntry(v) {\n  for (var i = 0; i < tracked.length; i++) {\n    if (tracked[i].v === v) return tracked[i];\n  }\n  var baseCenter = null;\n  try { baseCenter = v.center(); } catch (_) {}\n  var entry = { v: v, baseCenter: baseCenter, moved: false };\n  tracked.push(entry);\n  return entry;\n}\n\nfunction styleView(v, entry) {\n  var sameLine = !!pref(\"sameLine\");\n  var ox = Number(pref(\"offsetX\")); if (isNaN(ox)) ox = 0;\n  var oy = Number(pref(\"offsetY\")); if (isNaN(oy)) oy = 0;\n  var al = alignOf(pref(\"alignment\"));\n  var op = Number(pref(\"alpha\")); if (isNaN(op) || op < 0.1) op = 1.0;\n  var bgPill = !!pref(\"bgPill\");\n\n  v.setNumberOfLines_(sameLine ? 1 : 2);\n  v.setTextAlignment_(al);\n  v.setAlpha_(op);\n\n  // Use documented CGPoint center offset (avoids unsupported 6-float CGAffineTransform)\n  if (entry && entry.baseCenter && entry.baseCenter.length === 2) {\n    if (ox !== 0 || oy !== 0) {\n      v.setCenter_([entry.baseCenter[0] + ox, entry.baseCenter[1] + oy]);\n      entry.moved = true;\n    } else if (entry.moved) {\n      v.setCenter_([entry.baseCenter[0], entry.baseCenter[1]]);\n      entry.moved = false;\n    }\n  }\n\n  if (bgPill) {\n    var ba = Number(pref(\"bgAlpha\")); if (isNaN(ba)) ba = 0.35;\n    var br = Number(pref(\"bgCornerRadius\")); if (isNaN(br)) br = 5;\n    v.setBackgroundColor_(cls(\"UIColor\").colorWithWhite_alpha_(0, ba));\n    v.layer().setCornerRadius_(br);\n    v.setClipsToBounds_(true);\n  } else {\n    var sk = [sameLine, ox, oy, al, op, bgPill].join(\"|\");\n    if (sk !== lastStyleKey) {\n      v.setBackgroundColor_(cls(\"UIColor\").clearColor());\n      v.layer().setCornerRadius_(0);\n    }\n  }\n}\n\nfunction applyClock(v, built) {\n  if (!enabled || !v) return;\n  try {\n    var b = built || buildText(true);\n    if (!b) return;\n    var entry = trackEntry(v);\n    styleView(v, entry);\n    if (b.attr) {\n      v.setAttributedText_(b.attr);\n    } else {\n      v.setText_(b.plain);\n    }\n    lastPlain = b.plain;\n  } catch (e) {\n    log(\"[2nd] apply error: \" + e);\n  }\n}\n\nfunction refreshAll(force) {\n  if (!enabled) return;\n  try {\n    var ox = Number(pref(\"offsetX\")); if (isNaN(ox)) ox = 0;\n    var oy = Number(pref(\"offsetY\")); if (isNaN(oy)) oy = 0;\n    var al = alignOf(pref(\"alignment\"));\n    var op = Number(pref(\"alpha\")); if (isNaN(op) || op < 0.1) op = 1.0;\n    var bgPill = !!pref(\"bgPill\");\n    var sameLine = !!pref(\"sameLine\");\n    var sk = [sameLine, ox, oy, al, op, bgPill, pref(\"bgAlpha\"), pref(\"bgCornerRadius\")].join(\"|\");\n    var styleChanged = sk !== lastStyleKey;\n\n    var b = buildText(force || styleChanged);\n    if (!b && !styleChanged) return;\n    lastStyleKey = sk;\n\n    var alive = [];\n    for (var i = 0; i < tracked.length; i++) {\n      var entry = tracked[i];\n      var v = entry.v;\n      try {\n        if (v && (v.window() || v.superview())) {\n          styleView(v, entry);\n          if (b) {\n            if (b.attr) v.setAttributedText_(b.attr);\n            else v.setText_(b.plain);\n          }\n          alive.push(entry);\n        }\n      } catch (_) {}\n    }\n    tracked = alive;\n    if (b) lastPlain = b.plain;\n  } catch (e) {\n    log(\"[2nd] refresh error: \" + e);\n  }\n}\n\nhook(\"STUIStatusBarStringView\", \"setText:\", function (self, orig, text) {\n  try {\n    if (enabled && typeof text === \"string\" && text.indexOf(\":\") !== -1) {\n      var b = buildText(true);\n      if (b) {\n        applyClock(self, b);\n        return;\n      }\n    }\n  } catch (_) {}\n  return orig(self, text);\n});\n\nhook(\"STUIStatusBarStringView\", \"setAttributedText:\", function (self, orig, attr) {\n  try {\n    if (enabled && attr) {\n      var plain = String(attr.string() || \"\");\n      if (plain.indexOf(\":\") !== -1 && plain.indexOf(\"\\n\") === -1) {\n        var b = buildText(true);\n        if (b) {\n          applyClock(self, b);\n          return;\n        }\n      }\n    }\n  } catch (_) {}\n  return orig(self, attr);\n});\n\n// Pick up already-present clocks right away\ntry {\n  var list = views(\"STUIStatusBarStringView\") || [];\n  var initBuilt = buildText(true);\n  for (var i = 0; i < list.length; i++) {\n    var t = \"\";\n    try { t = String(list[i].text() || \"\"); } catch (_) {}\n    if (t.indexOf(\":\") !== -1) applyClock(list[i], initBuilt);\n  }\n} catch (_) {}\n\nevery(15, function () { refreshAll(false); });\nonPrefs(function () {\n  cfgKey = \"\";\n  lastStyleKey = \"\";\n  refreshAll(true);\n});\nonSwitch(function (on) {\n  enabled = !!on;\n  if (enabled) {\n    lastStyleKey = \"\";\n    refreshAll(true);\n  } else {\n    for (var i = 0; i < tracked.length; i++) {\n      var entry = tracked[i];\n      try {\n        if (entry.moved && entry.baseCenter && entry.baseCenter.length === 2) {\n          entry.v.setCenter_([entry.baseCenter[0], entry.baseCenter[1]]);\n          entry.moved = false;\n        }\n        entry.v.setBackgroundColor_(cls(\"UIColor\").clearColor());\n        entry.v.layer().setCornerRadius_(0);\n        entry.v.setAlpha_(1.0);\n      } catch (_) {}\n    }\n  }\n});\nlog(\"[2nd] stable ready on \" + device.model + \" (\" + device.system + \")\");\n"
+    },
+    {
+      "id": "com.custom.autounlock",
+      "name": "AutoUnlock",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Automatically unlocks straight to the Home Screen after Face ID succeeds — no swipe up required.",
+      "section": "Lock Screen",
+      "prefs": [
+        {
+          "key": "unlockDelay",
+          "title": "Unlock delay (s)",
+          "kind": "slider",
+          "default": 0.15,
+          "min": 0.0,
+          "max": 1.5,
+          "step": 0.05
+        },
+        {
+          "key": "stayIfNotifications",
+          "title": "Stay if notifications",
+          "kind": "switch",
+          "default": false
+        },
+        {
+          "kind": "note",
+          "title": "Uses SpringBoard biometric unlock hooks. Disable if you want to read Lock Screen notifications before entering."
+        }
+      ],
+      "script": "// AutoUnlock for jinsb Sources (iOS 27.0 - 27.2.1)\nvar enabled = true;\nvar pending = false;\n\nfunction isLocked() {\n  try {\n    var lsm = cls(\"SBLockScreenManager\");\n    if (!lsm) return false;\n    var mgr = lsm.sharedInstance();\n    return mgr ? !!mgr.isUILocked() : false;\n  } catch (_) {\n    return false;\n  }\n}\n\nfunction hasNotifications() {\n  if (!pref(\"stayIfNotifications\")) return false;\n  try {\n    var lsm = cls(\"SBLockScreenManager\").sharedInstance();\n    var cs = lsm && lsm.coverSheetViewController ? lsm.coverSheetViewController() : null;\n    if (cs && cs.hasContent) return !!cs.hasContent();\n  } catch (_) {}\n  return false;\n}\n\nfunction performUnlock() {\n  try {\n    var lsm = cls(\"SBLockScreenManager\").sharedInstance();\n    if (!lsm) return;\n    if (lsm.call) {\n      try {\n        lsm.call(\"_finishUIUnlockFromSource:withOptions:\", 12, null);\n        log(\"[AutoUnlock] unlocked (_finishUIUnlockFromSource:)\");\n        return;\n      } catch (_) {}\n      try {\n        lsm.call(\"unlockUIFromSource:withOptions:\", 12, null);\n        log(\"[AutoUnlock] unlocked (unlockUIFromSource:)\");\n        return;\n      } catch (_) {}\n    }\n    var csMgrCls = cls(\"SBCoverSheetPresentationManager\");\n    if (csMgrCls) {\n      var csMgr = csMgrCls.sharedInstance();\n      if (csMgr) {\n        csMgr.setCoverSheetPresented_animated_withCompletion_(false, true, null);\n        log(\"[AutoUnlock] dismissed CoverSheet\");\n      }\n    }\n  } catch (e) {\n    log(\"[AutoUnlock] unlock error: \" + e);\n  }\n}\n\nfunction scheduleUnlock() {\n  if (!enabled || pending || !isLocked() || hasNotifications()) return;\n  pending = true;\n  var delay = Number(pref(\"unlockDelay\"));\n  if (isNaN(delay) || delay < 0) delay = 0.15;\n  after(delay, function () {\n    pending = false;\n    if (enabled && isLocked()) performUnlock();\n  });\n}\n\nhook(\"SBDashBoardBiometricUnlockController\", \"setAuthenticated:\", function (self, orig, auth) {\n  var r = orig(self, auth);\n  if (auth) scheduleUnlock();\n  return r;\n});\n\nhook(\"CSBiometricUnlockController\", \"setAuthenticated:\", function (self, orig, auth) {\n  var r = orig(self, auth);\n  if (auth) scheduleUnlock();\n  return r;\n});\n\nhook(\"SBLockScreenManager\", \"biometricEventMonitor:handleBiometricEvent:\", function (self, orig, monitor, event) {\n  var r = orig(self, monitor, event);\n  if (event === 4) scheduleUnlock(); // BiometricMatchSucceeded\n  return r;\n});\n\nonSwitch(function (on) {\n  enabled = !!on;\n  log(\"[AutoUnlock] \" + (enabled ? \"enabled\" : \"disabled\"));\n});\nlog(\"[AutoUnlock] ready\");\n"
+    },
+    {
+      "id": "com.custom.duobattery",
+      "name": "DuoBattery",
+      "version": "1.0.1",
+      "author": "custom",
+      "description": "iPhone Duo-style circular battery ring with live percentage and adaptive charging/LPM/low colors.",
+      "section": "Status Bar",
+      "prefs": [
+        {
+          "key": "showPercent",
+          "title": "Show % inside ring",
+          "kind": "switch",
+          "default": true
+        },
+        {
+          "key": "hideStockBattery",
+          "title": "Hide stock battery icon",
+          "kind": "switch",
+          "default": false
+        },
+        {
+          "key": "posX",
+          "title": "Position X",
+          "kind": "slider",
+          "default": 350,
+          "min": 10,
+          "max": 430,
+          "step": 1
+        },
+        {
+          "key": "posY",
+          "title": "Position Y",
+          "kind": "slider",
+          "default": 20,
+          "min": 8,
+          "max": 120,
+          "step": 1
+        },
+        {
+          "key": "size",
+          "title": "Ring size (pt)",
+          "kind": "slider",
+          "default": 24,
+          "min": 14,
+          "max": 48,
+          "step": 1
+        },
+        {
+          "key": "strokeWidth",
+          "title": "Ring thickness",
+          "kind": "slider",
+          "default": 2.6,
+          "min": 1.0,
+          "max": 6.0,
+          "step": 0.2
+        },
+        {
+          "key": "alpha",
+          "title": "Opacity",
+          "kind": "slider",
+          "default": 1.0,
+          "min": 0.1,
+          "max": 1.0,
+          "step": 0.05
+        }
+      ],
+      "script": "// DuoBattery (Stable Pure-UIKit Edition) for jinsb Sources (iOS 27.0 - 27.2.1)\n// ZERO hooks, ZERO CAShapeLayer, ZERO CGColor/CGPath pointers.\n// Uses pure nested UIViews + UILabel on a lightweight overlay UIWindow.\n\nvar enabled = true;\nvar win = null;\nvar outerRing = null;\nvar innerBg = null;\nvar lbl = null;\nvar lastKey = \"\";\nvar lastFontSize = -1;\nvar cachedFont = null;\nvar stopTimer = null;\n\nfunction fgScene() {\n  try {\n    var app = cls(\"UIApplication\").sharedApplication();\n    if (!app) return null;\n    var scenes = app.connectedScenes().allObjects();\n    var any = null;\n    for (var i = 0; i < scenes.length; i++) {\n      var s = scenes[i];\n      if (!s) continue;\n      if (!s.isKindOfClass_(cls(\"UIWindowScene\"))) continue;\n      any = s;\n      if (s.activationState() === 0) return s;\n    }\n    return any;\n  } catch (e) {\n    return null;\n  }\n}\n\nfunction ringColor(level, state) {\n  var UIColor = cls(\"UIColor\");\n  if (state === 2 || state === 3) {\n    return UIColor.colorWithRed_green_blue_alpha_(0.20, 0.84, 0.35, 1.0); // charging / full\n  }\n  try {\n    if (cls(\"NSProcessInfo\").processInfo().isLowPowerModeEnabled()) {\n      return UIColor.colorWithRed_green_blue_alpha_(1.0, 0.80, 0.0, 1.0); // Low Power Mode\n    }\n  } catch (_) {}\n  if (level >= 0 && level <= 0.2) {\n    return UIColor.colorWithRed_green_blue_alpha_(1.0, 0.23, 0.19, 1.0); // low battery\n  }\n  return UIColor.whiteColor();\n}\n\nfunction applyStockBatteryHidden(hidden) {\n  try {\n    var bats = views(\"_UIBatteryView\") || [];\n    for (var i = 0; i < bats.length; i++) {\n      if (bats[i]) bats[i].setHidden_(!!hidden);\n    }\n  } catch (e) {\n    log(\"[DuoBattery] stock hide skip: \" + e);\n  }\n}\n\nfunction ensureUI() {\n  if (win && outerRing && innerBg && lbl) return true;\n  try {\n    var scene = fgScene();\n    var w = Number(device.width) || 393;\n    var h = Number(device.height) || 852;\n    var UIWindow = cls(\"UIWindow\");\n    var UIColor = cls(\"UIColor\");\n    var UIView = cls(\"UIView\");\n\n    win = scene\n      ? UIWindow.alloc().initWithWindowScene_(scene)\n      : UIWindow.alloc().initWithFrame_([0, 0, w, h]);\n    win.setFrame_([0, 0, w, h]);\n    win.setWindowLevel_(100000001.0);\n    win.setBackgroundColor_(UIColor.clearColor());\n    win.setUserInteractionEnabled_(false);\n\n    var vc = cls(\"UIViewController\").alloc().init();\n    vc.view().setBackgroundColor_(UIColor.clearColor());\n    vc.view().setUserInteractionEnabled_(false);\n    win.setRootViewController_(vc);\n\n    // Outer circle acts as the colored ring (no CGColor/CAShapeLayer needed)\n    outerRing = UIView.alloc().initWithFrame_([0, 0, 24, 24]);\n    outerRing.setUserInteractionEnabled_(false);\n    outerRing.setClipsToBounds_(true);\n    vc.view().addSubview_(outerRing);\n\n    // Inner dark circle carves out the ring center cleanly\n    innerBg = UIView.alloc().initWithFrame_([3, 3, 18, 18]);\n    innerBg.setUserInteractionEnabled_(false);\n    innerBg.setBackgroundColor_(UIColor.colorWithWhite_alpha_(0.0, 0.78));\n    innerBg.setClipsToBounds_(true);\n    outerRing.addSubview_(innerBg);\n\n    lbl = cls(\"UILabel\").alloc().initWithFrame_([0, 0, 18, 18]);\n    lbl.setTextAlignment_(1);\n    lbl.setAdjustsFontSizeToFitWidth_(true);\n    lbl.setMinimumScaleFactor_(0.5);\n    lbl.setNumberOfLines_(1);\n    lbl.setUserInteractionEnabled_(false);\n    innerBg.addSubview_(lbl);\n\n    whenGone(win, \"setHidden:\", 1);\n    return true;\n  } catch (e) {\n    log(\"[DuoBattery] UI error: \" + e);\n    win = null;\n    outerRing = null;\n    innerBg = null;\n    lbl = null;\n    return false;\n  }\n}\n\nfunction numPref(key, fallback, minVal) {\n  var v = Number(pref(key));\n  if (isNaN(v)) return fallback;\n  if (typeof minVal === \"number\" && v < minVal) return minVal;\n  return v;\n}\n\nfunction update(force) {\n  try {\n    if (!enabled) {\n      if (win) win.setHidden_(true);\n      return;\n    }\n    if (!ensureUI()) return;\n\n    var dev = cls(\"UIDevice\").currentDevice();\n    if (!dev.isBatteryMonitoringEnabled()) dev.setBatteryMonitoringEnabled_(true);\n    var level = Number(dev.batteryLevel());\n    if (isNaN(level) || level < 0) level = 1.0;\n    var state = Number(dev.batteryState()) || 0;\n    var pct = Math.round(level * 100);\n    var lpm = false;\n    try {\n      lpm = !!cls(\"NSProcessInfo\").processInfo().isLowPowerModeEnabled();\n    } catch (_) {}\n\n    var px = numPref(\"posX\", 350);\n    var py = numPref(\"posY\", 20);\n    var sz = numPref(\"size\", 24, 14);\n    var sw = numPref(\"strokeWidth\", 2.6, 1.0);\n    if (sw > sz * 0.35) sw = sz * 0.35;\n    var op = numPref(\"alpha\", 1.0, 0.1);\n    var showPct = !!pref(\"showPercent\");\n    var hideStock = !!pref(\"hideStockBattery\");\n\n    var key = [pct, state, lpm ? 1 : 0, px, py, sz, sw, op, showPct ? 1 : 0, hideStock ? 1 : 0].join(\"|\");\n    if (!force && key === lastKey) return;\n    lastKey = key;\n\n    var color = ringColor(level, state);\n    var innerSz = sz - sw * 2;\n    if (innerSz < 6) innerSz = 6;\n\n    win.setHidden_(false);\n    outerRing.setFrame_([px - sz / 2, py - sz / 2, sz, sz]);\n    outerRing.layer().setCornerRadius_(sz / 2);\n    outerRing.setBackgroundColor_(color);\n    outerRing.setAlpha_(op);\n\n    innerBg.setFrame_([sw, sw, innerSz, innerSz]);\n    innerBg.layer().setCornerRadius_(innerSz / 2);\n\n    lbl.setFrame_([0, 0, innerSz, innerSz]);\n    var fs = Math.round(sz * 0.36);\n    if (fs < 7) fs = 7;\n    if (fs !== lastFontSize || !cachedFont) {\n      cachedFont = cls(\"UIFont\").systemFontOfSize_weight_(fs, 0.4);\n      lastFontSize = fs;\n      lbl.setFont_(cachedFont);\n    }\n    lbl.setText_(String(pct));\n    lbl.setTextColor_(color);\n    lbl.setHidden_(!showPct);\n\n    if (hideStock) {\n      applyStockBatteryHidden(true);\n    } else if (force) {\n      applyStockBatteryHidden(false);\n    }\n  } catch (e) {\n    log(\"[DuoBattery] update error: \" + e);\n  }\n}\n\nupdate(true);\nstopTimer = every(15, function () { update(false); });\nonPrefs(function () { update(true); });\nonSwitch(function (on) {\n  enabled = !!on;\n  if (win) {\n    try { win.setHidden_(!enabled); } catch (_) {}\n  }\n  if (!enabled) {\n    lastKey = \"\";\n    applyStockBatteryHidden(false);\n  } else {\n    update(true);\n  }\n});\nlog(\"[DuoBattery] stable pure-UIKit ready (no hooks)\");\n"
+    }
+  ]
 }
