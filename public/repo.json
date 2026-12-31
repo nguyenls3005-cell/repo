@@ -15,12 +15,12 @@
   {
    "id": "com.custom.cc18style",
    "name": "CC18 Style",
-   "version": "2.1.0",
+   "version": "2.2.0",
    "author": "custom",
-   "description": "Clean iOS 18 Control Center module geometry with proper clipping so no black sharp corners leak behind rounded buttons or sliders. Zero config, no log spam.",
+   "description": "Scans live Control Center windows directly and applies clean iOS 18 module corner radii with proper clipping so no black sharp corners leak out. Zero config, no log spam.",
    "section": "Control Center",
-   "file": "packages/com.custom.cc18style-2.1.0.json",
-   "sha256": "c220e93e1e296f77a4c1e76b8b8c7aaecaa49713a2f5729e77bc2f36bc04cefc"
+   "file": "packages/com.custom.cc18style-2.2.0.json",
+   "sha256": "bdfffd13ed308802d2e661fada2b826dd2245822c6fcbfab5b42c7391248cc62"
   },
   {
    "id": "com.custom.ccdump",
@@ -83,6 +83,16 @@
    "sha256": "6820d933793e66d271fcf8a0b45c6828671979fb5494515ed1da8b8a5a4a8f5d"
   },
   {
+   "id": "com.custom.hidelockhint",
+   "name": "NoLockHint",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Hides the 'Swipe up to unlock' text and bottom grabber hint on the Lock Screen.",
+   "section": "Lock Screen",
+   "file": "packages/com.custom.hidelockhint-1.0.0.json",
+   "sha256": "4f385c924eb1bf336d0961ce8d9f0a9a35d7140b9c3a73896fb8f64c3cd97c0d"
+  },
+  {
    "id": "com.custom.iconalpha",
    "name": "IconAlpha",
    "version": "1.0.0",
@@ -105,12 +115,12 @@
   {
    "id": "com.custom.islandsplit",
    "name": "IslandSplit",
-   "version": "1.0.0",
+   "version": "2.0.0",
    "author": "custom",
-   "description": "While the Dynamic Island is resting, splits it into the two cutouts (pill + dot). Normal again when something is shown.",
+   "description": "Auto-detects the resting Dynamic Island and clears its black bridge so the hardware sensor pill and camera dot split cleanly with zero fake black overlay UI. Restores automatically when active.",
    "section": "Status Bar",
-   "file": "packages/com.custom.islandsplit-1.0.0.json",
-   "sha256": "1c673a44b2409bceefd49ea8974d860a211808e02cab3338901522d4e67db90f"
+   "file": "packages/com.custom.islandsplit-2.0.0.json",
+   "sha256": "9dcce36265a4567de5e5709c5bebb6dc6f3d2a7a896df6503c4ead7c01398154"
   },
   {
    "id": "com.custom.islandwave",
@@ -126,12 +136,12 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "2.2.0",
+   "version": "2.3.0",
    "author": "custom",
-   "description": "Transparent expanded/active Dynamic Island while keeping the resting camera pill native default (no overlapping black bar). Zero config, no log spam.",
+   "description": "Transparent Dynamic Island with an auto-fitted solid black camera/sensor cap so screenshots never show a white island cutout. Zero config, no log spam.",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-2.2.0.json",
-   "sha256": "1ec06119be8c0b37c6ff3bffbd5180e567a8f4762348ddae9a41646a4c61d59e"
+   "file": "packages/com.custom.liquidisland-2.3.0.json",
+   "sha256": "162c7cdebed1b58abec0f8fb6c7591e4cdd4b1b1517c9b3c421b1e1a6db0be0d"
   },
   {
    "id": "com.custom.lockclockalpha",
@@ -194,16 +204,6 @@
    "sha256": "757a9ad9d93f7d0062657db9370583116dabc4dcaf39958c28a5514b7e595821"
   },
   {
-   "id": "com.custom.hidelockhint",
-   "name": "NoLockHint",
-   "version": "1.0.0",
-   "author": "custom",
-   "description": "Hides the 'Swipe up to unlock' text and bottom grabber hint on the Lock Screen.",
-   "section": "Lock Screen",
-   "file": "packages/com.custom.hidelockhint-1.0.0.json",
-   "sha256": "4f385c924eb1bf336d0961ce8d9f0a9a35d7140b9c3a73896fb8f64c3cd97c0d"
-  },
-  {
    "id": "com.custom.nolockquickactions",
    "name": "NoLockQuickButtons",
    "version": "1.0.0",
@@ -224,6 +224,16 @@
    "sha256": "051c8676cf52eb419daf692ab2fb5f17c230a6ca4af1dfb7fbf4e56b8298a7ee"
   },
   {
+   "id": "com.custom.perfecttimenet",
+   "name": "PerfectTime + NetSpeed",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Combines status bar Time + Date (PerfectTime / 2nd style) and NetHUD live network speed styling in a single crash-free tweak. Zero log spam.",
+   "section": "Status Bar",
+   "file": "packages/com.custom.perfecttimenet-1.0.0.json",
+   "sha256": "d4dfb7e09fb2fb52afb801bbe9e6a9d856bf8cfd5a3ba9617d5b850323f8f89c"
+  },
+  {
    "id": "com.custom.puredarkstatus",
    "name": "PureDarkStatus",
    "version": "1.0.0",
@@ -234,14 +244,24 @@
    "sha256": "8c1d8240edb7011d0068895a0dc0d97d87a4ed3e1854698db2292d36fc4f9f88"
   },
   {
+   "id": "com.custom.shimastyle",
+   "name": "ShimaStyle",
+   "version": "1.0.0",
+   "author": "34306 / custom",
+   "description": "Port of ShimaStyle's signature rounded glass border ring on the expanded Dynamic Island (hidden while resting). Zero config, crash-free, no log spam.",
+   "section": "Status Bar",
+   "file": "packages/com.custom.shimastyle-1.0.0.json",
+   "sha256": "db10ee6369414821f99ff4fa1c0083d6ce041efc5a0892fe8994621b76102b3c"
+  },
+  {
    "id": "com.custom.solariumccfix",
    "name": "SolariumCCFix",
-   "version": "2.1.0",
+   "version": "2.2.0",
    "author": "custom",
-   "description": "Fixes broken solid-white Control Center modules, sliders, and buttons when Solarium is disabled using native iOS 18 dark blur/glass. Zero config, no log spam.",
+   "description": "Scans live Control Center windows directly and replaces broken solid-white modules, sliders, and expanded platters with native iOS 18 dark glass. Zero config, no log spam.",
    "section": "Control Center",
-   "file": "packages/com.custom.solariumccfix-2.1.0.json",
-   "sha256": "0e57a50e1629152e8e11b48d860086b51e9d84fa9650b637443b69492545701f"
+   "file": "packages/com.custom.solariumccfix-2.2.0.json",
+   "sha256": "277f85c705b4ad6a9f537e927122bafe1af60c2a0c15104f19835308c79e0056"
   }
  ],
  "icon": "icon.png"

@@ -1,105 +1,141 @@
-// IslandSplit 1.0.0 - resting island = two separate black cutouts (sensor pill + camera dot).
-// When the island shows something, everything of the stock island comes back.
+// IslandSplit 2.0.0 - native split cutout ("i") when resting with NO black overlay UI.
+// Auto-detects the real Dynamic Island state & geometry directly from SBSystemApertureContainerView.
+// When any activity appears, restores stock Dynamic Island immediately. Zero config, zero log spam.
 var enabled = true;
-var SPLIT = 770022;
-var wins = [], boxes = [], covers = [], shapes = {}, hid = {};
-var scannedAt = 0, treeAt = 0, lastState = "";
+var wins = [], boxes = [], covers = [], hid = {}, cleared = {};
+var scannedAt = 0, treeAt = 0;
+var restW = 0, restH = 0;
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
-function num(key, def) { var n = Number(pref(key)); return isNaN(n) || n <= 0 ? def : n; }
+function sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }
+function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
+
+function isBlack(col) {
+  if (!col) return false;
+  var s = String(col), n = s.split(" ").slice(1).map(parseFloat);
+  if (s.indexOf("Gray") >= 0) return n.length >= 2 && n[0] < 0.08 && n[1] > 0.5;
+  return n.length >= 4 && n[0] < 0.08 && n[1] < 0.08 && n[2] < 0.08 && n[3] > 0.5;
+}
 
 function findWindows() {
   var now = Date.now();
   if (wins.length && now - scannedAt < 30000) return;
   if (now - scannedAt < 3000) return;
   scannedAt = now;
-  var seen = {}, found = [], list = views("SBSystemApertureContainerView") || [];
-  for (var i = 0; i < list.length; i++) {
-    try { var w = list[i].window(); if (w && !seen[ptr(w)]) { seen[ptr(w)] = 1; found.push(w); } } catch (_) {}
+  var seen = {}, found = [];
+  var allWins = views("UIWindow") || [];
+  for (var j = 0; j < allWins.length; j++) {
+    try {
+      var cn = className(allWins[j]);
+      if (/Aperture|DynamicIsland/i.test(cn) && !seen[ptr(allWins[j])]) {
+        seen[ptr(allWins[j])] = 1;
+        found.push(allWins[j]);
+      }
+    } catch (_) {}
+  }
+  if (!found.length) {
+    var list = views("SBSystemApertureContainerView") || [];
+    for (var i = 0; i < list.length; i++) {
+      try { var w = list[i].window(); if (w && !seen[ptr(w)]) { seen[ptr(w)] = 1; found.push(w); } } catch (_) {}
+    }
   }
   if (found.length) wins = found;
 }
-// boxes = island bodies (their width says if something is shown); covers = the views that draw the resting black
-function scanTree(v, depth) {
-  if (!v || depth > 6) return;
+
+function scanTree(v, inBox, depth) {
+  if (!v || depth > 8) return;
   try {
     var name = className(v);
-    if (name === "SBSystemApertureContainerView") boxes.push(v);
-    if (/Curtain|GainMap/.test(name)) { covers.push(v); return; }
-    var subs = v.subviews() || [];
-    for (var i = 0; i < subs.length; i++) scanTree(subs[i], depth + 1);
+    var lower = name.toLowerCase();
+    if (name === "SBSystemApertureContainerView") {
+      boxes.push(v);
+      inBox = true;
+    }
+    if (/curtain|gainmap|shadow|keyline|rim/.test(lower)) {
+      covers.push(v);
+      return;
+    }
+    if (inBox && !/imageview|label|glyph|capackage|button/.test(lower)) {
+      if (isBlack(v.backgroundColor())) covers.push(v);
+    }
+    var subs = subviewsOf(v);
+    for (var i = 0; i < subs.length; i++) scanTree(subs[i], inBox, depth + 1);
   } catch (_) {}
 }
-function isActive() {
+
+// Auto-learn resting pill dimensions from live frames (smallest visible pill >= 90x28).
+function learnResting() {
   for (var i = 0; i < boxes.length; i++) {
     try {
       var b = boxes[i];
-      if (!b.isHidden() && Number(b.alpha()) > 0.01 && b.frame()[2] > 140) return true;
+      if (b.isHidden() || Number(b.alpha()) <= 0.01) continue;
+      var sz = sizeOf(b), w = sz[0], h = sz[1];
+      if (w >= 90 && w <= 145 && h >= 28 && h <= 46) {
+        if (!restW || w < restW) { restW = w; restH = h; }
+      }
+    } catch (_) {}
+  }
+}
+
+function isActive() {
+  learnResting();
+  var baseW = restW || 125;
+  var baseH = restH || 37;
+  for (var i = 0; i < boxes.length; i++) {
+    try {
+      var b = boxes[i], sz = sizeOf(b);
+      if (!b.isHidden() && Number(b.alpha()) > 0.01 && (sz[0] > baseW + 10 || sz[1] > baseH + 8)) return true;
     } catch (_) {}
   }
   return false;
 }
-function makeShape(win) {
-  var v = cls("UIView").alloc().initWithFrame_([0, 0, 37, 37]);
-  v.setTag_(SPLIT);
-  v.setUserInteractionEnabled_(false);
-  v.setBackgroundColor_(cls("UIColor").blackColor());
-  v.setHidden_(true);
-  whenGone(v, "setHidden:", 1);
-  win.addSubview_(v);
-  v.layer().setZPosition_(10000);
-  return v;
-}
-function place(v, x, y, w, h) {
-  v.setFrame_([x, y, w, h]);
-  v.layer().setCornerRadius_(h / 2);
-  v.setHidden_(false);
-}
+
 function showStock() {
   for (var k in hid) { try { hid[k].setHidden_(false); } catch (_) {} }
+  for (var c in cleared) { try { cleared[c].v.setBackgroundColor_(cleared[c].c); } catch (_) {} }
   hid = {};
-  for (var s in shapes) { try { shapes[s].pill.setHidden_(true); shapes[s].dot.setHidden_(true); } catch (_) {} }
+  cleared = {};
 }
+
+// Remove the resting black bridge so the real hardware sensor pill & camera dot show split naturally.
 function showSplit() {
-  var p = num("pillWidth", 80), d = num("dotSize", 37), g = num("gap", 9), y = num("top", 14);
-  var left = String(pref("cameraSide")) === "Left";
-  for (var i = 0; i < wins.length; i++) {
-    var win = wins[i], k = ptr(win), b = win.bounds();
-    if (b[2] > b[3]) continue;   // portrait only
-    var s = shapes[k] || (shapes[k] = { pill: makeShape(win), dot: makeShape(win) });
-    var x = (b[2] - (p + g + d)) / 2;
-    place(s.pill, left ? x + d + g : x, y, p, d);
-    place(s.dot, left ? x : x + p + g, y, d, d);
-  }
   for (var j = 0; j < covers.length; j++) {
     try {
       var c = covers[j];
-      if (c.isHidden()) continue;   // already hidden by someone else: leave it to them
-      hid[ptr(c)] = c;
-      whenGone(c, "setHidden:", 0);
-      c.setHidden_(true);
+      var name = className(c).toLowerCase();
+      var k = ptr(c);
+      if (/curtain|gainmap|shadow|keyline|rim/.test(name)) {
+        if (!hid[k]) {
+          hid[k] = c;
+          whenGone(c, "setHidden:", 0);
+        }
+        c.setHidden_(true);
+      } else {
+        if (!cleared[k] && isBlack(c.backgroundColor())) {
+          cleared[k] = { v: c, c: c.backgroundColor() };
+        }
+        if (cleared[k]) c.setBackgroundColor_(cls("UIColor").clearColor());
+      }
     } catch (_) {}
   }
 }
+
 function update() {
   if (!enabled) return;
   try {
     findWindows();
     if (!wins.length) return;
     var now = Date.now();
-    if (now - treeAt > 1500) {
+    if (now - treeAt > 1200) {
       treeAt = now; boxes = []; covers = [];
-      for (var i = 0; i < wins.length; i++) scanTree(wins[i], 0);
+      for (var i = 0; i < wins.length; i++) scanTree(wins[i], false, 0);
     }
     if (!boxes.length) { showStock(); return; }
-    var active = isActive();
-    var state = (active ? "active" : "resting") + " covers=" + covers.length;
-    if (state !== lastState) { lastState = state; log("[IslandSplit] " + state); }
-    if (active) showStock(); else showSplit();
-  } catch (e) { log("[IslandSplit] " + e); }
+    if (isActive()) showStock(); else showSplit();
+  } catch (_) {}
 }
-after(1.0, update);
+
+after(0.8, update);
 every(0.25, update);
-onPrefs(update);
 onSwitch(function (s) { enabled = !!s; if (enabled) update(); else showStock(); });

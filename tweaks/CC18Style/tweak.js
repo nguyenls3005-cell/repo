@@ -1,11 +1,15 @@
-// CC18 Style 2.1.0 - clean iOS 18 Control Center geometry with proper layer clipping.
-// Fixes black rectangular corner bleed on buttons, sliders, and 2x2 modules. Zero log spam.
+// CC18 Style 2.2.0 - scans live Control Center UIWindows directly (fallback to module containers)
+// so it runs reliably on iOS 26/27. Applies iOS 18 corner radii WITH layer clipping so zero sharp
+// black corners leak out. Zero config, zero log spam.
 var enabled = true;
 var PLATE = 770018;
 var saved = {};  // layer pointer -> {l, r, c, m}
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
+function sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }
+function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
+
 function recipeOf(v) {
   try {
     if (typeof v.recipeName === "function") {
@@ -21,23 +25,19 @@ function recipeOf(v) {
   } catch (_) {}
   return "";
 }
-function sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }
-function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
 
 function radiusFor(w, h) {
-  if (w <= 56 || h <= 56) return null;                                    // small inner buttons
-  if (h >= 300 && h <= 420 && w >= 90 && w <= 200) return null;           // expanded slider
-  if (Math.min(w, h) <= 100) return Math.floor(Math.min(w, h) / 2);       // 1x1 circle, 1x2 / 2x1 capsule
+  if (w <= 56 || h <= 56) return null;
+  if (h >= 300 && h <= 420 && w >= 90 && w <= 200) return null;
+  if (Math.min(w, h) <= 100) return Math.floor(Math.min(w, h) / 2);
   if (String(pref("shape")) === "Original CC18 (25)") return 25;
   var big = Number(pref("largeRadius"));
-  return isNaN(big) ? 32 : big;                                           // 2x2 squircle
+  return isNaN(big) ? 32 : big;
 }
 
 function shouldRound(v, name, recipe) {
   try { if (v.tag() === PLATE) return true; } catch (_) {}
-  if (name.indexOf("ccuicontentmodulecontentcontainerview") >= 0) return true;
-  if (name.indexOf("ccuiconnectivitymoduleview") >= 0) return true;
-  if (name.indexOf("mtmaterial") >= 0) {
+  if (/ccuicontentmodule|ccuiconnectivity|ccuibaseslider|ccuiroundbutton|mtmaterial/.test(name)) {
     if (recipe.indexOf("highlight") >= 0 || recipe.indexOf("modulefill") >= 0) return false;
     return true;
   }
@@ -50,8 +50,7 @@ function setRadius(v, name, recipe, w, h) {
   if (!shouldRound(v, name, recipe)) return;
   var l = v.layer();
   var oldR = Number(l.cornerRadius());
-  var oldM = false;
-  var oldC = "continuous";
+  var oldM = false, oldC = "continuous";
   try { oldM = !!l.masksToBounds(); } catch (_) {}
   try { oldC = String(l.cornerCurve() || "continuous"); } catch (_) {}
   var key = ptr(l);
@@ -60,13 +59,12 @@ function setRadius(v, name, recipe, w, h) {
   var curve = (Math.abs(w - h) < 2 && w <= 100) ? "circular" : "continuous";
   if (oldR !== r) l.setCornerRadius_(r);
   l.setCornerCurve_(curve);
-  // Clip children so no sharp black corners stick out behind rounded modules or sliders.
   l.setMasksToBounds_(true);
   try { v.setClipsToBounds_(true); } catch (_) {}
 }
 
 function walk(v, depth) {
-  if (!v || depth > 10) return;
+  if (!v || depth > 14) return;
   try {
     var name = className(v).toLowerCase();
     if (/imageview|label|glyph|capackage|artwork|symbolview/.test(name)) return;
@@ -76,6 +74,24 @@ function walk(v, depth) {
     var subs = subviewsOf(v);
     for (var i = 0; i < subs.length; i++) walk(subs[i], depth + 1);
   } catch (_) {}
+}
+
+function ccRoots() {
+  var out = [];
+  var all = views("UIWindow") || [];
+  for (var i = 0; i < all.length; i++) {
+    try {
+      var w = all[i];
+      if (!/ControlCenter|CCUI/i.test(className(w))) continue;
+      if (w.isHidden() || Number(w.alpha()) < 0.01) continue;
+      out.push(w);
+    } catch (_) {}
+  }
+  if (!out.length) {
+    var mods = views("CCUIContentModuleContentContainerView") || [];
+    for (var j = 0; j < mods.length; j++) out.push(mods[j]);
+  }
+  return out;
 }
 
 function restore() {
@@ -92,11 +108,11 @@ function restore() {
 
 function apply() {
   if (!enabled) return;
-  var roots = views("CCUIContentModuleContentContainerView") || [];
+  var roots = ccRoots();
   for (var i = 0; i < roots.length; i++) walk(roots[i], 0);
 }
 
-after(0.9, apply);
-every(0.6, apply);
+after(0.8, apply);
+every(0.5, apply);
 onPrefs(function () { restore(); apply(); });
 onSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });

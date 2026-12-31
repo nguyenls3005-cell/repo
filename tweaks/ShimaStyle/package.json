@@ -1,0 +1,53 @@
+{
+  "id": "com.custom.shimastyle",
+  "name": "ShimaStyle",
+  "version": "1.0.0",
+  "author": "34306 / custom",
+  "description": "Port of ShimaStyle's signature rounded glass border ring on the expanded Dynamic Island (hidden while resting). Zero config, crash-free, no log spam.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "borderStyle",
+      "title": "Border color",
+      "kind": "choice",
+      "default": "White Glass",
+      "options": [
+        "White Glass",
+        "Cyan",
+        "Gold",
+        "Pink",
+        "Custom"
+      ]
+    },
+    {
+      "key": "customColor",
+      "title": "Custom hex color",
+      "kind": "text",
+      "default": "#FFFFFF"
+    },
+    {
+      "key": "borderAlpha",
+      "title": "Border opacity (%)",
+      "kind": "slider",
+      "default": 25,
+      "min": 5,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "borderWidth",
+      "title": "Border width (pt)",
+      "kind": "slider",
+      "default": 1.5,
+      "min": 0.5,
+      "max": 4,
+      "step": 0.5
+    },
+    {
+      "key": "showWhenCompact",
+      "title": "Show border when resting",
+      "kind": "switch",
+      "default": false
+    }
+  ]
+}

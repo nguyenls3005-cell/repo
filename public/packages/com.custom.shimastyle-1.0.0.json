@@ -1,0 +1,54 @@
+{
+ "id": "com.custom.shimastyle",
+ "name": "ShimaStyle",
+ "version": "1.0.0",
+ "author": "34306 / custom",
+ "description": "Port of ShimaStyle's signature rounded glass border ring on the expanded Dynamic Island (hidden while resting). Zero config, crash-free, no log spam.",
+ "section": "Status Bar",
+ "prefs": [
+  {
+   "key": "borderStyle",
+   "title": "Border color",
+   "kind": "choice",
+   "default": "White Glass",
+   "options": [
+    "White Glass",
+    "Cyan",
+    "Gold",
+    "Pink",
+    "Custom"
+   ]
+  },
+  {
+   "key": "customColor",
+   "title": "Custom hex color",
+   "kind": "text",
+   "default": "#FFFFFF"
+  },
+  {
+   "key": "borderAlpha",
+   "title": "Border opacity (%)",
+   "kind": "slider",
+   "default": 25,
+   "min": 5,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "key": "borderWidth",
+   "title": "Border width (pt)",
+   "kind": "slider",
+   "default": 1.5,
+   "min": 0.5,
+   "max": 4,
+   "step": 0.5
+  },
+  {
+   "key": "showWhenCompact",
+   "title": "Show border when resting",
+   "kind": "switch",
+   "default": false
+  }
+ ],
+ "script": "// ShimaStyle 1.0.0 (jinsb port of 34306/ShimaStyle)\n// Adds the signature ShimaStyle crisp rounded border ring + subtle glass tint around the\n// expanded Dynamic Island (hidden while resting). Zero config needed, crash-free, no log spam.\nvar enabled = true;\nvar BORDER_TAG = 770055;\nvar overlays = {}; // container ptr -> {v, o}\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }\nfunction subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }\n\nfunction parseHex(hex) {\n  var h = String(hex || \"\").trim().replace(/^#/, \"\");\n  if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;\n  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];\n}\n\nfunction borderColor() {\n  var op = Number(pref(\"borderAlpha\"));\n  if (isNaN(op)) op = 25;\n  var a = Math.max(0, Math.min(100, op)) / 100;\n  var mode = String(pref(\"borderStyle\") || \"White Glass\");\n  var rgb = [1, 1, 1];\n  if (mode === \"Cyan\") rgb = [0.0, 0.9, 1.0];\n  if (mode === \"Gold\") rgb = [1.0, 0.84, 0.3];\n  if (mode === \"Pink\") rgb = [1.0, 0.45, 0.72];\n  if (mode === \"Custom\") rgb = parseHex(pref(\"customColor\")) || rgb;\n  return cls(\"UIColor\").colorWithRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], a);\n}\n\nfunction findContainers(out) {\n  var allWins = views(\"UIWindow\") || [];\n  var seen = {};\n  for (var i = 0; i < allWins.length; i++) {\n    try {\n      var w = allWins[i];\n      if (!/Aperture|DynamicIsland/i.test(className(w))) continue;\n      walkFind(w, out, seen, 0);\n    } catch (_) {}\n  }\n  if (!out.length) {\n    var direct = views(\"SBSystemApertureContainerView\") || [];\n    for (var j = 0; j < direct.length; j++) {\n      var k = ptr(direct[j]);\n      if (!seen[k]) { seen[k] = 1; out.push(direct[j]); }\n    }\n  }\n}\n\nfunction walkFind(v, out, seen, depth) {\n  if (!v || depth > 7) return;\n  try {\n    if (className(v) === \"SBSystemApertureContainerView\") {\n      var k = ptr(v);\n      if (!seen[k]) { seen[k] = 1; out.push(v); }\n      return;\n    }\n    var subs = subviewsOf(v);\n    for (var i = 0; i < subs.length; i++) walkFind(subs[i], out, seen, depth + 1);\n  } catch (_) {}\n}\n\nfunction updateContainer(c, bColor, bWidth, compactOn) {\n  var k = ptr(c);\n  var sz = sizeOf(c), w = sz[0], h = sz[1];\n  var visible = !c.isHidden() && Number(c.alpha()) > 0.01 && w >= 60 && h >= 24;\n  var expanded = h >= 48 || w > 145;\n\n  var rec = overlays[k];\n  if (!visible || (!expanded && !compactOn)) {\n    if (rec && rec.o) { try { rec.o.setHidden_(true); } catch (_) {} }\n    return;\n  }\n\n  if (!rec) {\n    var ov = cls(\"UIView\").alloc().initWithFrame_(c.bounds());\n    ov.setTag_(BORDER_TAG);\n    ov.setUserInteractionEnabled_(false);\n    ov.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    ov.setAutoresizingMask_(18);\n    whenGone(ov, \"setHidden:\", 1);\n    c.addSubview_(ov);\n    try { ov.layer().setZPosition_(9000); } catch (_) {}\n    rec = overlays[k] = { v: c, o: ov };\n  }\n\n  var r = 0;\n  try { r = Number(c.layer().cornerRadius()); } catch (_) {}\n  if (isNaN(r) || r <= 0) r = Math.min(w, h) / 2;\n\n  var o = rec.o;\n  o.setFrame_(c.bounds());\n  var ol = o.layer();\n  ol.setCornerRadius_(r);\n  ol.setCornerCurve_(\"continuous\");\n  ol.setBorderWidth_(bWidth);\n  try { ol.setBorderColor_(bColor.CGColor()); } catch (_) {}\n  o.setHidden_(false);\n  try { c.bringSubviewToFront_(o); } catch (_) {}\n}\n\nfunction restore() {\n  for (var k in overlays) {\n    try { overlays[k].o.removeFromSuperview(); } catch (_) {}\n  }\n  overlays = {};\n}\n\nfunction apply() {\n  if (!enabled) return;\n  try {\n    var containers = [];\n    findContainers(containers);\n    if (!containers.length) return;\n    var bColor = borderColor();\n    var bWidth = Number(pref(\"borderWidth\"));\n    if (isNaN(bWidth) || bWidth <= 0) bWidth = 1.5;\n    var compactOn = !!pref(\"showWhenCompact\");\n    for (var i = 0; i < containers.length; i++) {\n      updateContainer(containers[i], bColor, bWidth, compactOn);\n    }\n  } catch (_) {}\n}\n\nafter(0.8, apply);\nevery(0.25, apply);\nonPrefs(apply);\nonSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });\n"
+}
