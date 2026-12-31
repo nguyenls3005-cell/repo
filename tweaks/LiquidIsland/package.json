@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "custom",
-  "description": "Makes Dynamic Island and Live Activity black backgrounds translucent or transparent (deep traversal + _SBGainMapView hide). Zero valueForKey_, zero hooks, crash-free.",
+  "description": "Makes Dynamic Island / Live Activity black backgrounds translucent or transparent with broader iOS 26/27 aperture class targets. Zero valueForKey_, zero hooks, crash-free.",
   "section": "Status Bar",
   "prefs": [
     {

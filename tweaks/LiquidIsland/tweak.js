@@ -1,5 +1,6 @@
-// LiquidIsland 1.4.0 - ZERO valueForKey_, ZERO views("UIView"), ZERO CGColor, ZERO hooks
+// LiquidIsland 1.5.0 - ZERO valueForKey_, ZERO views("UIView"), ZERO CGColor, ZERO hooks
 var enabled = true;
+var loggedOnce = false;
 
 function parseHex(hex, a) {
   try {
@@ -24,37 +25,13 @@ function tintColor(a) {
   return UIColor.colorWithWhite_alpha_(0.0, a);
 }
 
-function isDarkColor(col) {
-  if (!col) return false;
-  try {
-    var desc = String(col || "");
-    if (desc.indexOf("UIExtendedGrayColorSpace 0 ") >= 0 ||
-        desc.indexOf("UIExtendedSRGBColorSpace 0 0 0 ") >= 0) {
-      return true;
-    }
-    var parts = desc.split(" ");
-    if (desc.indexOf("GrayColorSpace") >= 0 && parts.length >= 3) {
-      var g = parseFloat(parts[1]);
-      var a = parseFloat(parts[2]);
-      return !isNaN(g) && !isNaN(a) && g < 0.12 && a > 0.70;
-    }
-    if (desc.indexOf("RGBColorSpace") >= 0 && parts.length >= 5) {
-      var r = parseFloat(parts[1]);
-      var gr = parseFloat(parts[2]);
-      var b = parseFloat(parts[3]);
-      var al = parseFloat(parts[4]);
-      return !isNaN(r) && !isNaN(gr) && !isNaN(b) && !isNaN(al) && r < 0.12 && gr < 0.12 && b < 0.12 && al > 0.70;
-    }
-  } catch (_) {}
-  return false;
-}
-
 function walkContainer(v, bgAlpha, bgColor, hideShadow, depth) {
-  if (!v || depth > 6) return;
+  if (!v || depth > 7) return;
   try {
     var low = String(v.class() || "").toLowerCase();
     if (low.indexOf("imageview") >= 0 || low.indexOf("uilabel") >= 0 ||
-        low.indexOf("uibutton") >= 0 || low.indexOf("glyph") >= 0) {
+        low.indexOf("uibutton") >= 0 || low.indexOf("glyph") >= 0 ||
+        low.indexOf("capackage") >= 0) {
       return;
     }
 
@@ -80,17 +57,11 @@ function walkContainer(v, bgAlpha, bgColor, hideShadow, depth) {
                     low.indexOf("obsidian") >= 0 ||
                     low.indexOf("chrome") >= 0;
 
-    var darkBg = false;
-    try { darkBg = isDarkColor(v.backgroundColor()); } catch (_) {}
-
-    if (isBgClass || darkBg) {
+    if (isBgClass) {
       v.setBackgroundColor_(enabled ? bgColor : cls("UIColor").blackColor());
-      if (isBgClass && low.indexOf("backdrop") >= 0) {
-        v.setAlpha_(enabled ? (bgAlpha === 0 ? 0.0 : 0.85) : 1.0);
-      }
+      v.setAlpha_(enabled ? (bgAlpha === 0 ? 0.0 : Math.max(0.15, bgAlpha)) : 1.0);
     }
 
-    // Always recurse into subviews up to depth 6 so inner solid-black layers get updated
     var subs = v.subviews() || [];
     for (var i = 0; i < subs.length; i++) {
       walkContainer(subs[i], bgAlpha, bgColor, hideShadow, depth + 1);
@@ -106,7 +77,6 @@ function apply() {
   var bgColor = tintColor(bgAlpha);
   var hideShadow = !!pref("hideShadow");
 
-  // Hide _SBGainMapView directly if present
   var gm = views("_SBGainMapView") || [];
   for (var g = 0; g < gm.length; g++) {
     try {
@@ -120,13 +90,21 @@ function apply() {
     "SBSystemApertureCurtainView",
     "SBSystemApertureView",
     "SAUIElementView",
-    "_SBSystemApertureIndicatorContainerView"
+    "_SBSystemApertureIndicatorContainerView",
+    "SBSystemApertureElementView",
+    "SBUISystemApertureCustomContentProviderView"
   ];
+  var total = gm.length;
   for (var t = 0; t < targets.length; t++) {
     var list = views(targets[t]) || [];
+    total += list.length;
     for (var i = 0; i < list.length; i++) {
       walkContainer(list[i], bgAlpha, bgColor, hideShadow, 0);
     }
+  }
+  if (!loggedOnce) {
+    loggedOnce = true;
+    try { log("[LiquidIsland] matched aperture views: " + total); } catch (_) {}
   }
 }
 

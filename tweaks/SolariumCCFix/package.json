@@ -1,16 +1,16 @@
 {
   "id": "com.custom.solariumccfix",
   "name": "SolariumCCFix",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "custom",
-  "description": "Fixes solid-white Control Center modules, Connectivity, Media, sliders, and active buttons when Solarium (Liquid Glass) is disabled, restoring sleek dark translucent glass without turning 2x2 modules into giant circles.",
+  "description": "Fixes solid-white Control Center modules, Connectivity, Media, sliders, and active toggles when Solarium is disabled. Never paints dark square corners on outer containers and skips Volume HUD.",
   "section": "Control Center",
   "prefs": [
     {
       "key": "bgOpacity",
       "title": "Glass darkness / opacity (%)",
       "kind": "slider",
-      "default": 48,
+      "default": 52,
       "min": 0,
       "max": 95,
       "step": 3
@@ -35,16 +35,10 @@
       "default": "#1C1C24"
     },
     {
-      "key": "iconFix",
-      "title": "Keep icons crisp white",
+      "key": "dimWhiteSliders",
+      "title": "Fix bright white sliders/active buttons",
       "kind": "switch",
       "default": true
-    },
-    {
-      "key": "roundFix",
-      "title": "Match CC18 rounded corners",
-      "kind": "switch",
-      "default": false
     }
   ]
 }

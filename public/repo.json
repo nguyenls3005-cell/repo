@@ -35,12 +35,12 @@
     {
       "id": "com.custom.liquidisland",
       "name": "LiquidIsland",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "author": "custom",
-      "description": "Makes Dynamic Island and Live Activity black backgrounds translucent or transparent (deep traversal + _SBGainMapView hide). Zero valueForKey_, zero hooks, crash-free.",
+      "description": "Makes Dynamic Island / Live Activity black backgrounds translucent or transparent with broader iOS 26/27 aperture class targets. Zero valueForKey_, zero hooks, crash-free.",
       "section": "Status Bar",
-      "file": "packages/com.custom.liquidisland-1.4.0.json",
-      "sha256": "f4f1571eb28c858f7a523e0c7e0bf1abb5be05ab12c913fd2844d4f7a43d96cd"
+      "file": "packages/com.custom.liquidisland-1.5.0.json",
+      "sha256": "6dcba6969808d420ce5518f9c73c4c753caacd762285fd26f0c109c09fdf251c"
     },
     {
       "id": "com.custom.islandpic",
@@ -55,22 +55,22 @@
     {
       "id": "com.custom.solariumccfix",
       "name": "SolariumCCFix",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "author": "custom",
-      "description": "Fixes solid-white Control Center modules, Connectivity, Media, sliders, and active buttons when Solarium (Liquid Glass) is disabled, restoring sleek dark translucent glass without turning 2x2 modules into giant circles.",
+      "description": "Fixes solid-white Control Center modules, Connectivity, Media, sliders, and active toggles when Solarium is disabled. Never paints dark square corners on outer containers and skips Volume HUD.",
       "section": "Control Center",
-      "file": "packages/com.custom.solariumccfix-1.1.0.json",
-      "sha256": "67fa4fc22ae3afe1330368c04ab0f9f7fa20febd591f5633fea6421c2a8e5f4c"
+      "file": "packages/com.custom.solariumccfix-1.2.0.json",
+      "sha256": "89d1786c2c245ad4afbbd66eebe976dc94301127792860ba83415325403bca0f"
     },
     {
       "id": "com.custom.cc18style",
       "name": "CC18 Style",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "author": "custom (inspired by dvntm CC18)",
-      "description": "Round/customize Control Center modules using proper UIView targets (1x1 circles, 2x2 squircles) plus optional transparent backdrop.",
+      "description": "Applies iOS 18 Control Center geometry (1x1 circles, 2x2 squircles, pill sliders) without touching colors or Volume HUD.",
       "section": "Control Center",
-      "file": "packages/com.custom.cc18style-1.1.0.json",
-      "sha256": "b0b898666fdc1e3e37cea6b8158e0ddebb549618457be359a4b641de58c25606"
+      "file": "packages/com.custom.cc18style-1.2.0.json",
+      "sha256": "af40aabbc9510b23952fff59ad8ac1d264bc815fcacf9cb178c10a3a451f9ed5"
     },
     {
       "id": "com.custom.nosearchpill",

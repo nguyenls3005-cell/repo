@@ -1,0 +1,45 @@
+{
+  "id": "com.custom.solariumccfix",
+  "name": "SolariumCCFix",
+  "version": "1.2.0",
+  "author": "custom",
+  "description": "Fixes solid-white Control Center modules, Connectivity, Media, sliders, and active toggles when Solarium is disabled. Never paints dark square corners on outer containers and skips Volume HUD.",
+  "section": "Control Center",
+  "prefs": [
+    {
+      "key": "bgOpacity",
+      "title": "Glass darkness / opacity (%)",
+      "kind": "slider",
+      "default": 52,
+      "min": 0,
+      "max": 95,
+      "step": 3
+    },
+    {
+      "key": "tintMode",
+      "title": "Glass style",
+      "kind": "choice",
+      "default": "Dark Glass",
+      "options": [
+        "Dark Glass",
+        "Pure Black",
+        "Clear Glass",
+        "Slate Blue",
+        "Custom"
+      ]
+    },
+    {
+      "key": "customColor",
+      "title": "Custom hex color",
+      "kind": "text",
+      "default": "#1C1C24"
+    },
+    {
+      "key": "dimWhiteSliders",
+      "title": "Fix bright white sliders/active buttons",
+      "kind": "switch",
+      "default": true
+    }
+  ],
+  "script": "// SolariumCCFix 1.2.0 - material/color fix ONLY (0 hooks, 0 CGColor, 0 valueForKey_)\n// Never paints background on outer unclipped containers (fixes black square corners on Flashlight, Sliders, Volume HUD).\nvar enabled = true;\n\nfunction parseHex(hex, a) {\n  try {\n    if (typeof hex !== \"string\") return null;\n    var h = hex.trim().replace(/^#/, \"\");\n    if (h.length !== 6) return null;\n    var r = parseInt(h.slice(0, 2), 16) / 255.0;\n    var g = parseInt(h.slice(2, 4), 16) / 255.0;\n    var b = parseInt(h.slice(4, 6), 16) / 255.0;\n    if (isNaN(r) || isNaN(g) || isNaN(b)) return null;\n    return cls(\"UIColor\").colorWithRed_green_blue_alpha_(r, g, b, a);\n  } catch (_) { return null; }\n}\n\nfunction glassColor(a) {\n  var UIColor = cls(\"UIColor\");\n  var mode = String(pref(\"tintMode\") || \"Dark Glass\");\n  if (mode === \"Pure Black\") return UIColor.colorWithWhite_alpha_(0.0, a);\n  if (mode === \"Clear Glass\") return UIColor.clearColor();\n  if (mode === \"Slate Blue\") return UIColor.colorWithRed_green_blue_alpha_(0.10, 0.14, 0.22, a);\n  if (mode === \"Custom\") return parseHex(pref(\"customColor\"), a) || UIColor.colorWithWhite_alpha_(0.08, a);\n  return UIColor.colorWithWhite_alpha_(0.08, a);\n}\n\nfunction isInVolumeHUD(v) {\n  try {\n    var cur = v;\n    for (var i = 0; i < 6 && cur; i++) {\n      var cn = String(cur.class() || \"\").toLowerCase();\n      if (cn.indexOf(\"volume\") >= 0 && cn.indexOf(\"hud\") >= 0) return true;\n      if (cn.indexOf(\"elasticvolume\") >= 0 || cn.indexOf(\"sbvolume\") >= 0) return true;\n      cur = cur.superview ? cur.superview() : null;\n    }\n  } catch (_) {}\n  return false;\n}\n\nfunction isProtectedContent(low) {\n  return low.indexOf(\"imageview\") >= 0 ||\n         low.indexOf(\"uilabel\") >= 0 ||\n         low.indexOf(\"glyph\") >= 0 ||\n         low.indexOf(\"capackage\") >= 0 ||\n         low.indexOf(\"artwork\") >= 0 ||\n         low.indexOf(\"symbol\") >= 0 ||\n         low.indexOf(\"time\") >= 0;\n}\n\nfunction isBrightColor(col) {\n  if (!col) return false;\n  try {\n    var desc = String(col || \"\");\n    if (desc.indexOf(\"UIExtendedGrayColorSpace 1 \") >= 0 ||\n        desc.indexOf(\"UIExtendedSRGBColorSpace 1 1 1 \") >= 0 ||\n        desc.indexOf(\"white\") >= 0) {\n      return true;\n    }\n    var parts = desc.split(\" \");\n    if (desc.indexOf(\"GrayColorSpace\") >= 0 && parts.length >= 3) {\n      var g = parseFloat(parts[1]);\n      var a = parseFloat(parts[2]);\n      return !isNaN(g) && !isNaN(a) && g > 0.78 && a > 0.60;\n    }\n    if (desc.indexOf(\"RGBColorSpace\") >= 0 && parts.length >= 5) {\n      var r = parseFloat(parts[1]);\n      var gr = parseFloat(parts[2]);\n      var b = parseFloat(parts[3]);\n      var al = parseFloat(parts[4]);\n      return !isNaN(r) && !isNaN(gr) && !isNaN(b) && !isNaN(al) && r > 0.78 && gr > 0.78 && b > 0.78 && al > 0.60;\n    }\n  } catch (_) {}\n  return false;\n}\n\nfunction fixSubtree(v, bg, alpha, dimSliders, depth) {\n  if (!v || depth > 7) return;\n  try {\n    var cname = String(v.class() || \"\");\n    var low = cname.toLowerCase();\n\n    // Never touch icons, labels, artwork, glyphs\n    if (isProtectedContent(low)) return;\n\n    // Never paint raw outer container rectangles (prevents black square corners)\n    var isOuterWrapper = low === \"ccuicontentmodulecontainerview\" ||\n                         low === \"ccuicontentmodulecontentcontainerview\" ||\n                         low === \"ccuibuttonmoduleview\" ||\n                         low === \"ccuicontinuoussliderview\" ||\n                         low === \"ccuibasesliderview\";\n    if (isOuterWrapper && depth === 0) {\n      try { v.setBackgroundColor_(cls(\"UIColor\").clearColor()); } catch (_) {}\n    } else {\n      var isMat = low.indexOf(\"mtmaterial\") >= 0 ||\n                  low.indexOf(\"visualeffect\") >= 0 ||\n                  low.indexOf(\"backdrop\") >= 0 ||\n                  low.indexOf(\"glass\") >= 0 ||\n                  low.indexOf(\"solarium\") >= 0 ||\n                  low.indexOf(\"captureonly\") >= 0;\n\n      var isBg = low.indexOf(\"backgroundview\") >= 0 ||\n                 low.indexOf(\"platterview\") >= 0 ||\n                 low.indexOf(\"fillview\") >= 0 ||\n                 low.indexOf(\"selectedstate\") >= 0 ||\n                 low.indexOf(\"slidermodulebackground\") >= 0;\n\n      var bright = false;\n      try { bright = isBrightColor(v.backgroundColor()); } catch (_) {}\n\n      if (isMat) {\n        // Broken Solarium MTMaterial / backdrop draws blinding white luminance:\n        // Replace with soft translucent dark glass and lower material alpha so white bleed is killed\n        v.setBackgroundColor_(bg);\n        v.setAlpha_(alpha === 0 ? 0.0 : 0.35);\n      } else if (low.indexOf(\"selectedstate\") >= 0) {\n        if (dimSliders) {\n          v.setBackgroundColor_(cls(\"UIColor\").colorWithWhite_alpha_(1.0, 0.28));\n        }\n      } else if (isBg || bright) {\n        if (bright && !isBg && !dimSliders) {\n          // leave bright fills alone if user turned off dimSliders\n        } else {\n          v.setBackgroundColor_(bg);\n        }\n      }\n    }\n\n    var subs = v.subviews() || [];\n    for (var i = 0; i < subs.length; i++) {\n      fixSubtree(subs[i], bg, alpha, dimSliders, depth + 1);\n    }\n  } catch (_) {}\n}\n\nfunction apply() {\n  if (!enabled) return;\n  var op = Number(pref(\"bgOpacity\"));\n  if (isNaN(op) || op < 0) op = 52;\n  if (op > 95) op = 95;\n  var alpha = op / 100.0;\n  var bg = glassColor(alpha);\n  var dimSliders = !!pref(\"dimWhiteSliders\");\n\n  var ccClasses = [\n    \"CCUIContentModuleContentContainerView\",\n    \"CCUIContentModuleContainerView\",\n    \"CCUIButtonModuleView\",\n    \"CCUIRoundButton\",\n    \"CCUIContinuousSliderView\",\n    \"CCUIBaseSliderView\",\n    \"CCUISelectedStateBackgroundView\",\n    \"MRUPlatterView\",\n    \"MRUNowPlayingControlsView\",\n    \"MRUNowPlayingView\"\n  ];\n  for (var c = 0; c < ccClasses.length; c++) {\n    var list = views(ccClasses[c]) || [];\n    for (var i = 0; i < list.length; i++) {\n      var v = list[i];\n      if (!v) continue;\n      if (isInVolumeHUD(v)) continue;\n      fixSubtree(v, bg, alpha, dimSliders, 0);\n    }\n  }\n}\n\nafter(0.8, apply);\nevery(2, apply);\nonPrefs(apply);\nonSwitch(function (s) { enabled = !!s; if (enabled) apply(); });\n"
+}
