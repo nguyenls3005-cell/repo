@@ -1,5 +1,4 @@
-// LiquidIsland 1.2.0 - Lightweight & crash-free (NEVER calls views("UIView"))
-// Only targets SBSystemApertureContainerView & SBSystemApertureCurtainView directly.
+// LiquidIsland 1.3.0 - ZERO valueForKey_, ZERO views("UIView"), ZERO hooks
 var enabled = true;
 
 function parseHex(hex, a) {
@@ -25,14 +24,6 @@ function tintColor(a) {
   return UIColor.colorWithWhite_alpha_(0.0, a);
 }
 
-function styleBG(v, bgAlpha, bgColor) {
-  if (!v) return;
-  try {
-    v.setBackgroundColor_(enabled ? bgColor : cls("UIColor").blackColor());
-    v.setAlpha_(enabled ? (bgAlpha === 0 ? 0.0 : 1.0) : 1.0);
-  } catch (_) {}
-}
-
 function walkContainer(v, bgAlpha, bgColor, hideShadow, depth) {
   if (!v || depth > 2) return;
   try {
@@ -49,7 +40,8 @@ function walkContainer(v, bgAlpha, bgColor, hideShadow, depth) {
         low.indexOf("backdrop") >= 0 || low.indexOf("material") >= 0 ||
         low.indexOf("curtain") >= 0 || low.indexOf("jello") >= 0 ||
         low.indexOf("fill") >= 0) {
-      styleBG(v, bgAlpha, bgColor);
+      v.setBackgroundColor_(enabled ? bgColor : cls("UIColor").blackColor());
+      v.setAlpha_(enabled ? (bgAlpha === 0 ? 0.0 : 1.0) : 1.0);
       return;
     }
 
@@ -72,19 +64,12 @@ function apply() {
   for (var t = 0; t < targets.length; t++) {
     var list = views(targets[t]) || [];
     for (var i = 0; i < list.length; i++) {
-      var c = list[i];
-      if (!c) continue;
-      // Direct backgroundView property if exposed on SBSystemApertureContainerView
-      try {
-        var bgv = c.valueForKey_("_backgroundView");
-        if (bgv) styleBG(bgv, bgAlpha, bgColor);
-      } catch (_) {}
-      walkContainer(c, bgAlpha, bgColor, hideShadow, 0);
+      walkContainer(list[i], bgAlpha, bgColor, hideShadow, 0);
     }
   }
 }
 
-after(2.0, apply);
-every(4, apply);
+after(3.0, apply);
+every(6, apply);
 onPrefs(apply);
 onSwitch(function (s) { enabled = !!s; apply(); });

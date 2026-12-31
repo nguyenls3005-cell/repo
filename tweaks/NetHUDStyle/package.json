@@ -1,9 +1,9 @@
 {
   "id": "com.custom.nethud",
   "name": "NetHUD Style",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "custom",
-  "description": "Full customization for NetHUD speed readout: font size, weight, color, background pill, X/Y position offset.",
+  "description": "Full customization for NetHUD speed readout (scans only STUIStatusBar, zero views('UILabel'), crash-free).",
   "section": "Status Bar",
   "prefs": [
     {
@@ -46,24 +46,6 @@
       "title": "Dark pill background",
       "kind": "switch",
       "default": false
-    },
-    {
-      "key": "offsetX",
-      "title": "Horizontal offset (pt)",
-      "kind": "slider",
-      "default": 0,
-      "min": -140,
-      "max": 140,
-      "step": 2
-    },
-    {
-      "key": "offsetY",
-      "title": "Vertical offset (pt)",
-      "kind": "slider",
-      "default": 0,
-      "min": -40,
-      "max": 80,
-      "step": 1
     },
     {
       "key": "hide",

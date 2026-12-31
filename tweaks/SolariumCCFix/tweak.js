@@ -128,6 +128,6 @@ function apply() {
 }
 
 after(1.2, apply);
-every(4.0, apply);
+every(8, apply);
 onPrefs(apply);
 onSwitch(function (s) { enabled = !!s; if (enabled) apply(); });

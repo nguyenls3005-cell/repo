@@ -1,7 +1,7 @@
 {
   "id": "com.custom.duobar",
   "name": "DuoBar (34306 Style)",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "34306 / custom",
   "description": "Safe circular battery ring + % indicator attached directly inside STUIStatusBar. No UIWindow, no hooks, no respring crash.",
   "section": "Status Bar",

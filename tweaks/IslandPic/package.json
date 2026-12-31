@@ -1,7 +1,7 @@
 {
   "id": "com.custom.islandpic",
   "name": "IslandPic",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "custom",
   "description": "Adds a customizable icon, SF Symbol, or emoji mascot right beside/above the Dynamic Island (DynamicPets style).",
   "section": "Status Bar",

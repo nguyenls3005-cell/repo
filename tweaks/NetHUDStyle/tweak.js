@@ -1,5 +1,4 @@
-// NetHUD Style - full customizer for native NetHUD readout label (0 hooks)
-var baseCenters = {};
+// NetHUD Style 1.1.0 - scans only STUIStatusBar subviews (never global UILabel scan)
 var enabled = true;
 
 function parseHex(hex) {
@@ -31,49 +30,50 @@ function isNetHUDText(txt) {
   return (/(KB|MB|GB|B)\/s/i.test(txt)) || txt.indexOf("↓") >= 0 || txt.indexOf("↑") >= 0;
 }
 
+function scanBar(v, font, color, bg, pill, hide, depth) {
+  if (!v || depth > 4) return;
+  try {
+    var cname = String(v.class() || "");
+    if (cname.indexOf("Label") >= 0) {
+      var txt = String(v.text() || "");
+      if (isNetHUDText(txt)) {
+        whenGone(v, "setHidden:", 0);
+        v.setHidden_(hide);
+        if (!hide) {
+          v.setFont_(font);
+          v.setTextColor_(color);
+          v.setBackgroundColor_(bg);
+          try {
+            v.layer().setCornerRadius_(pill ? 4 : 0);
+            v.setClipsToBounds_(pill);
+          } catch (_) {}
+        }
+      }
+      return;
+    }
+    var subs = v.subviews() || [];
+    for (var i = 0; i < subs.length; i++) {
+      scanBar(subs[i], font, color, bg, pill, hide, depth + 1);
+    }
+  } catch (_) {}
+}
+
 function apply() {
   var hide = !enabled || !!pref("hide");
   var fs = Number(pref("fontSize")); if (isNaN(fs) || fs < 6) fs = 9;
   var bold = !!pref("bold");
   var pill = !!pref("pillBg");
-  var ox = Number(pref("offsetX")); if (isNaN(ox)) ox = 0;
-  var oy = Number(pref("offsetY")); if (isNaN(oy)) oy = 0;
   var color = getColor();
   var font = cls("UIFont").systemFontOfSize_weight_(fs, bold ? 0.4 : 0.0);
   var bg = pill ? cls("UIColor").colorWithWhite_alpha_(0.0, 0.6) : cls("UIColor").clearColor();
 
-  var labels = views("UILabel") || [];
-  for (var i = 0; i < labels.length; i++) {
-    var l = labels[i];
-    if (!l) continue;
-    try {
-      var txt = String(l.text() || "");
-      if (!isNetHUDText(txt)) continue;
-      whenGone(l, "setHidden:", 0);
-      l.setHidden_(hide);
-      if (hide) continue;
-      l.setFont_(font);
-      l.setTextColor_(color);
-      l.setBackgroundColor_(bg);
-      try {
-        l.layer().setCornerRadius_(pill ? 4 : 0);
-        l.setClipsToBounds_(pill);
-      } catch (_) {}
-      var k = String(l);
-      if (!baseCenters[k]) {
-        var c = l.center();
-        if (c && c.length >= 2) baseCenters[k] = [c[0], c[1]];
-      }
-      if (baseCenters[k] && (ox !== 0 || oy !== 0)) {
-        l.setCenter_([baseCenters[k][0] + ox, baseCenters[k][1] + oy]);
-      } else if (baseCenters[k]) {
-        l.setCenter_(baseCenters[k]);
-      }
-    } catch (_) {}
+  var bars = views("STUIStatusBar") || [];
+  for (var i = 0; i < bars.length; i++) {
+    scanBar(bars[i], font, color, bg, pill, hide, 0);
   }
 }
 
-after(1.5, apply);
-every(3, apply);
+after(2.5, apply);
+every(6, apply);
 onPrefs(apply);
 onSwitch(function (s) { enabled = !!s; apply(); });

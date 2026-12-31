@@ -13,5 +13,5 @@
    "default": true
   }
  ],
- "script": "function apply(on) {\n  var hide = on && !!pref(\"hide\");\n  var list = views(\"SBFloatingDockPlatterView\") || [];\n  for (var i = 0; i < list.length; i++) {\n    var subs = list[i].subviews() || [];\n    for (var j = 0; j < subs.length; j++) {\n      var s = subs[j];\n      var f = s ? s.frame() : null;\n      if (f && f[2] > 0 && f[2] <= 3 && f[3] >= 20) {\n        whenGone(s, \"setHidden:\", 0);\n        if (s.isHidden() !== hide) s.setHidden_(hide);\n      }\n    }\n  }\n}\nvar on = true;\napply(on);\nonPrefs(function () { apply(on); });\nonSwitch(function (s) { on = !!s; apply(on); });\nevery(4, function () { apply(on); });\n"
+ "script": "function apply(on) {\n  var hide = on && !!pref(\"hide\");\n  var list = views(\"SBFloatingDockPlatterView\") || [];\n  for (var i = 0; i < list.length; i++) {\n    var subs = list[i].subviews() || [];\n    for (var j = 0; j < subs.length; j++) {\n      var s = subs[j];\n      var f = s ? s.frame() : null;\n      if (f && f[2] > 0 && f[2] <= 3 && f[3] >= 20) {\n        whenGone(s, \"setHidden:\", 0);\n        if (s.isHidden() !== hide) s.setHidden_(hide);\n      }\n    }\n  }\n}\nvar on = true;\napply(on);\nonPrefs(function () { apply(on); });\nonSwitch(function (s) { on = !!s; apply(on); });\nevery(8, function () { apply(on); });\n"
 }

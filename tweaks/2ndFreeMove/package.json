@@ -1,7 +1,7 @@
 {
   "id": "com.custom.2nd",
   "name": "2nd (Free Move)",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "custom",
   "description": "Adds date under the status bar clock with free X/Y movement and extra styling.",
   "section": "Status Bar",

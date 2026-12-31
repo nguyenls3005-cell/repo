@@ -72,6 +72,6 @@ function apply() {
 }
 
 after(1.5, apply);
-every(3, apply);
+every(8, apply);
 onPrefs(apply);
 onSwitch(function (s) { enabled = !!s; apply(); });

@@ -226,7 +226,7 @@ try {
   }
 } catch (_) {}
 
-every(15, function () { refreshAll(false); });
+every(30, function () { refreshAll(false); });
 onPrefs(function () {
   cfgKey = "";
   lastStyleKey = "";

@@ -158,7 +158,7 @@ function update(force) {
   }
 }
 
-after(2.0, function () { update(true); });
-every(6, function () { update(false); });
+after(3.0, function () { update(true); });
+every(10, function () { update(false); });
 onPrefs(function () { update(true); });
 onSwitch(function (on) { enabled = !!on; lastKey = ""; update(true); });

@@ -18,4 +18,4 @@ var on = true;
 apply(on);
 onPrefs(function () { apply(on); });
 onSwitch(function (s) { on = !!s; apply(on); });
-every(5, function () { apply(on); });
+every(8, function () { apply(on); });
