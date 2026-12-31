@@ -1,0 +1,54 @@
+{
+  "id": "com.custom.cameracontrol",
+  "name": "CameraControl",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Camera Control style Dynamic Island: opacity thực sự ăn, khử mạnh cục đen (đèn pin / control / waveform), floating pill sạch giống video.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "bgOpacity",
+      "title": "Background opacity (%)",
+      "kind": "slider",
+      "default": 30,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "tintMode",
+      "title": "Tint",
+      "kind": "choice",
+      "default": "Black",
+      "options": [
+        "Black",
+        "White",
+        "Custom"
+      ]
+    },
+    {
+      "key": "customColor",
+      "title": "Custom hex color",
+      "kind": "text",
+      "default": "#000000"
+    },
+    {
+      "key": "hideShadow",
+      "title": "Hide shadow / keyline",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "blendContent",
+      "title": "Khử nền đen waveform / Live Activity",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "sensorCap",
+      "title": "Solid black over camera + sensors (for screenshots)",
+      "kind": "switch",
+      "default": false
+    }
+  ]
+}
