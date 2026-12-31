@@ -1,0 +1,28 @@
+{
+  "id": "com.custom.nofolderbg",
+  "name": "NoFolderBg",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Fades or hides the blurred background inside open folders and folder icons.",
+  "section": "Home Screen",
+  "prefs": [
+    {
+      "key": "openFolderOpacity",
+      "title": "Open folder bg opacity (%)",
+      "kind": "slider",
+      "default": 20,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "iconFolderOpacity",
+      "title": "Folder icon bg opacity (%)",
+      "kind": "slider",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    }
+  ]
+}

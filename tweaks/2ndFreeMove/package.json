@@ -1,0 +1,138 @@
+{
+  "id": "com.custom.2nd",
+  "name": "2nd (Free Move)",
+  "version": "1.0.3",
+  "author": "custom",
+  "description": "Adds date under the status bar clock with free X/Y movement and extra styling.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "timeFormat",
+      "title": "Time format",
+      "kind": "text",
+      "default": "HH:mm"
+    },
+    {
+      "key": "dateFormat",
+      "title": "Date format",
+      "kind": "text",
+      "default": "E dd/MM"
+    },
+    {
+      "key": "timeSize",
+      "title": "Time size",
+      "kind": "slider",
+      "default": 14,
+      "min": 8,
+      "max": 22,
+      "step": 0.5
+    },
+    {
+      "key": "dateSize",
+      "title": "Date size",
+      "kind": "slider",
+      "default": 8,
+      "min": 5,
+      "max": 16,
+      "step": 0.5
+    },
+    {
+      "key": "timeWeight",
+      "title": "Time weight",
+      "kind": "choice",
+      "default": "Semibold",
+      "options": [
+        "Regular",
+        "Medium",
+        "Semibold",
+        "Bold"
+      ]
+    },
+    {
+      "key": "dateWeight",
+      "title": "Date weight",
+      "kind": "choice",
+      "default": "Regular",
+      "options": [
+        "Regular",
+        "Medium",
+        "Semibold",
+        "Bold"
+      ]
+    },
+    {
+      "key": "offsetX",
+      "title": "Move X (pt)",
+      "kind": "slider",
+      "default": 0,
+      "min": -150,
+      "max": 150,
+      "step": 1
+    },
+    {
+      "key": "offsetY",
+      "title": "Move Y (pt)",
+      "kind": "slider",
+      "default": 0,
+      "min": -60,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "alignment",
+      "title": "Alignment",
+      "kind": "choice",
+      "default": "Center",
+      "options": [
+        "Center",
+        "Left",
+        "Right"
+      ]
+    },
+    {
+      "key": "sameLine",
+      "title": "Same line",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "separator",
+      "title": "Separator (same line)",
+      "kind": "text",
+      "default": " "
+    },
+    {
+      "key": "alpha",
+      "title": "Opacity",
+      "kind": "slider",
+      "default": 1.0,
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "key": "bgPill",
+      "title": "Background pill",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "bgAlpha",
+      "title": "Pill opacity",
+      "kind": "slider",
+      "default": 0.35,
+      "min": 0.05,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "key": "bgCornerRadius",
+      "title": "Pill radius",
+      "kind": "slider",
+      "default": 5,
+      "min": 0,
+      "max": 20,
+      "step": 1
+    }
+  ]
+}

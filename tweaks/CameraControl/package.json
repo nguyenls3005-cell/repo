@@ -1,52 +1,13 @@
 {
-  "id": "com.custom.cameracontrol",
-  "name": "CameraControl",
-  "version": "2.1.0",
+  "id": "com.custom.cameracontrolflash",
+  "name": "Camera Control Flash",
+  "version": "0.1.0",
   "author": "custom",
-  "description": "Light-press Camera Control → dock đen. Fallback forceShow. Actions: Screenshot, Flashlight, Facebook, YouTube + custom.",
-  "section": "Status Bar",
+  "description": "Experimental Camera Control hardware-button flashlight toggle with a centered glowing flashlight HUD inspired by the reference video.",
+  "section": "System",
   "prefs": [
-    {
-      "key": "useHardware",
-      "title": "Dùng nút Camera Control (hardware)",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "forceShow",
-      "title": "Force hiện dock ngay (test)",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "actScreenshot",
-      "title": "Screenshot",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "actFlashlight",
-      "title": "Flashlight / Đèn pin",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "actFacebook",
-      "title": "Facebook",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "actYoutube",
-      "title": "YouTube",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "customActions",
-      "title": "Custom actions (Title|scheme:// mỗi dòng)",
-      "kind": "text",
-      "default": "Messages|sms://\nSafari|https://\nZalo|zalo://"
-    }
+    { "key": "enabled", "title": "Enable Camera Control trigger", "kind": "switch", "default": true },
+    { "key": "pressType", "title": "Camera button event type", "kind": "slider", "default": 105, "min": 100, "max": 112, "step": 1 },
+    { "key": "showHUD", "title": "Show flashlight HUD", "kind": "switch", "default": true }
   ]
 }

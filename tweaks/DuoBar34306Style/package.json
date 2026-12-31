@@ -1,0 +1,66 @@
+{
+  "id": "com.custom.duobar",
+  "name": "DuoBar (34306 Style)",
+  "version": "2.0.1",
+  "author": "34306 / custom",
+  "description": "Safe circular battery ring + % indicator attached directly inside STUIStatusBar. No UIWindow, no hooks, no respring crash.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "showPercent",
+      "title": "Show percentage",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "colorMode",
+      "title": "Color mode",
+      "kind": "choice",
+      "default": "White",
+      "options": [
+        "White",
+        "Black",
+        "Custom"
+      ]
+    },
+    {
+      "key": "customColor",
+      "title": "Custom hex color",
+      "kind": "text",
+      "default": "#FFFFFF"
+    },
+    {
+      "key": "scale",
+      "title": "Scale",
+      "kind": "slider",
+      "default": 1.0,
+      "min": 0.6,
+      "max": 1.6,
+      "step": 0.05
+    },
+    {
+      "key": "offsetX",
+      "title": "Offset X (pt)",
+      "kind": "slider",
+      "default": 0,
+      "min": -80,
+      "max": 80,
+      "step": 1
+    },
+    {
+      "key": "offsetY",
+      "title": "Offset Y (pt)",
+      "kind": "slider",
+      "default": 0,
+      "min": -30,
+      "max": 30,
+      "step": 1
+    },
+    {
+      "key": "hideStockBattery",
+      "title": "Hide stock battery",
+      "kind": "switch",
+      "default": false
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+ "id": "com.custom.hidedockdivider",
+ "name": "HideDockDivider",
+ "version": "1.0.0",
+ "author": "custom",
+ "description": "Hides the vertical divider line in the floating dock.",
+ "section": "Dock",
+ "prefs": [
+  {
+   "key": "hide",
+   "title": "Hide divider line",
+   "kind": "switch",
+   "default": true
+  }
+ ],
+ "script": "function apply(on) {\n  var hide = on && !!pref(\"hide\");\n  var list = views(\"SBFloatingDockPlatterView\") || [];\n  for (var i = 0; i < list.length; i++) {\n    var subs = list[i].subviews() || [];\n    for (var j = 0; j < subs.length; j++) {\n      var s = subs[j];\n      var f = s ? s.frame() : null;\n      if (f && f[2] > 0 && f[2] <= 3 && f[3] >= 20) {\n        whenGone(s, \"setHidden:\", 0);\n        if (s.isHidden() !== hide) s.setHidden_(hide);\n      }\n    }\n  }\n}\nvar on = true;\napply(on);\nonPrefs(function () { apply(on); });\nonSwitch(function (s) { on = !!s; apply(on); });\nevery(8, function () { apply(on); });\n"
+}

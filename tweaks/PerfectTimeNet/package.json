@@ -1,0 +1,158 @@
+{
+  "id": "com.custom.perfecttimenet",
+  "name": "PerfectTime + NetSpeed",
+  "version": "1.1.0",
+  "author": "custom",
+  "description": "Combines status bar Time + Date (PerfectTime / 2nd style) and NetHUD live network speed styling in a single crash-free tweak. Zero log spam.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "timeFormat",
+      "title": "Time format",
+      "kind": "text",
+      "default": "HH:mm"
+    },
+    {
+      "key": "dateFormat",
+      "title": "Date format",
+      "kind": "text",
+      "default": "E dd/MM"
+    },
+    {
+      "key": "timeSize",
+      "title": "Time size (pt)",
+      "kind": "slider",
+      "default": 14,
+      "min": 8,
+      "max": 20,
+      "step": 1
+    },
+    {
+      "key": "dateSize",
+      "title": "Date size (pt)",
+      "kind": "slider",
+      "default": 8,
+      "min": 5,
+      "max": 14,
+      "step": 1
+    },
+    {
+      "key": "timeWeight",
+      "title": "Time weight",
+      "kind": "choice",
+      "default": "Semibold",
+      "options": [
+        "Regular",
+        "Medium",
+        "Semibold",
+        "Bold"
+      ]
+    },
+    {
+      "key": "dateWeight",
+      "title": "Date weight",
+      "kind": "choice",
+      "default": "Regular",
+      "options": [
+        "Regular",
+        "Medium",
+        "Semibold",
+        "Bold"
+      ]
+    },
+    {
+      "key": "sameLine",
+      "title": "Same line",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "separator",
+      "title": "Same-line separator",
+      "kind": "text",
+      "default": " "
+    },
+    {
+      "key": "alignment",
+      "title": "Clock alignment",
+      "kind": "choice",
+      "default": "Center",
+      "options": [
+        "Left",
+        "Center",
+        "Right"
+      ]
+    },
+    {
+      "key": "offsetX",
+      "title": "Clock X offset",
+      "kind": "slider",
+      "default": 0,
+      "min": -20,
+      "max": 20,
+      "step": 1
+    },
+    {
+      "key": "offsetY",
+      "title": "Clock Y offset",
+      "kind": "slider",
+      "default": 0,
+      "min": -12,
+      "max": 12,
+      "step": 1
+    },
+    {
+      "key": "bgPill",
+      "title": "Clock pill background",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "hideNetSpeed",
+      "title": "Hide NetSpeed",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "netFontSize",
+      "title": "NetSpeed size (pt)",
+      "kind": "slider",
+      "default": 9,
+      "min": 6,
+      "max": 14,
+      "step": 1
+    },
+    {
+      "key": "netBold",
+      "title": "NetSpeed bold",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "netPillBg",
+      "title": "NetSpeed pill background",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "netColorMode",
+      "title": "NetSpeed color",
+      "kind": "choice",
+      "default": "White",
+      "options": [
+        "White",
+        "Cyan",
+        "Green",
+        "Amber",
+        "Black",
+        "Custom"
+      ]
+    },
+    {
+      "key": "netCustomColor",
+      "title": "NetSpeed custom hex",
+      "kind": "text",
+      "default": "#00E5FF"
+    }
+  ]
+}

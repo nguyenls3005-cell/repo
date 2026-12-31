@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "3.1.0",
+  "version": "2.7.0",
   "author": "custom",
-  "description": "Đảo trong suốt đúng 0-100%, khử nền đen đèn pin / sóng nhạc / pin yếu, viên đen che camera tự ẩn khi đảo hoạt động.",
+  "description": "Zero-flicker transparent Dynamic Island (0%-95%). Removes the 0.5s repaint loop that caused jitter, locks camera/sensor cap to resting geometry without animation drift (off by default), and yields cleanly to ShimaStyle.",
   "section": "Status Bar",
   "prefs": [
     {
@@ -43,12 +43,6 @@
       "title": "Solid black over camera + sensors (for screenshots)",
       "kind": "switch",
       "default": false
-    },
-    {
-      "key": "blendContent",
-      "title": "Khử nền đen sóng nhạc / Live Activity",
-      "kind": "switch",
-      "default": true
     }
   ]
 }

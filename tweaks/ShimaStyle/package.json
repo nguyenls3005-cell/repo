@@ -1,9 +1,9 @@
 {
   "id": "com.custom.shimastyle",
   "name": "ShimaStyle",
-  "version": "3.1.0",
+  "version": "2.7.0",
   "author": "34306",
-  "description": "Ảnh nền đảo chạy nhẹ hơn, khử nền đen đè lên ảnh, viên đen che camera tự ẩn khi đảo hoạt động.",
+  "description": "Dynamic Island background image with two display modes: show everywhere (resting, compact music, expanded) or only when tapped/expanded. Clears inner black squares (waveform, Face ID, dark gray backing), no black outline, optional sensor cap (off by default).",
   "section": "Status Bar",
   "prefs": [
     {
@@ -63,12 +63,6 @@
       "title": "Solid black over camera + sensors (for screenshots)",
       "kind": "switch",
       "default": false
-    },
-    {
-      "key": "blendContent",
-      "title": "Khử nền đen sóng nhạc / Live Activity",
-      "kind": "switch",
-      "default": true
     }
   ]
 }

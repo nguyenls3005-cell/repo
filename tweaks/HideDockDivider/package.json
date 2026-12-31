@@ -1,0 +1,16 @@
+{
+  "id": "com.custom.hidedockdivider",
+  "name": "HideDockDivider",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Hides the vertical divider line in the floating dock.",
+  "section": "Dock",
+  "prefs": [
+    {
+      "key": "hide",
+      "title": "Hide divider line",
+      "kind": "switch",
+      "default": true
+    }
+  ]
+}

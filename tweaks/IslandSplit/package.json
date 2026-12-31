@@ -1,0 +1,9 @@
+{
+  "id": "com.custom.islandsplit",
+  "name": "IslandSplit",
+  "version": "2.0.0",
+  "author": "custom",
+  "description": "Auto-detects the resting Dynamic Island and clears its black bridge so the hardware sensor pill and camera dot split cleanly with zero fake black overlay UI. Restores automatically when active.",
+  "section": "Status Bar",
+  "prefs": []
+}

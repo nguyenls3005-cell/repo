@@ -1,0 +1,16 @@
+{
+  "id": "com.custom.nosearchpill",
+  "name": "NoSearchPill",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Hides the Search pill button above the dock on the Home Screen.",
+  "section": "Home Screen",
+  "prefs": [
+    {
+      "key": "hide",
+      "title": "Hide Search pill",
+      "kind": "switch",
+      "default": true
+    }
+  ]
+}

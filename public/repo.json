@@ -1,8 +1,17 @@
 {
   "name": "iOS 27 Custom Repo",
   "description": "Custom, crash-free UI tweaks for jinsb (no valueForKey_, no global UIView/UILabel scans, throttled timers).",
-  "icon": "icon.png",
   "packages": [
+    {
+      "id": "com.custom.2nd",
+      "name": "2nd (Free Move)",
+      "version": "1.0.3",
+      "author": "custom",
+      "description": "Adds date under the status bar clock with free X/Y movement and extra styling.",
+      "section": "Status Bar",
+      "file": "packages/com.custom.2nd-1.0.3.json",
+      "sha256": "59cef5134ae0443f328af6a7080eb4be025caf9af9e8f9955cd6d5a5a714492a"
+    },
     {
       "id": "com.custom.cc18style",
       "name": "CC18 Style",
@@ -12,16 +21,6 @@
       "section": "Control Center",
       "file": "packages/com.custom.cc18style-2.4.0.json",
       "sha256": "ec69d5bc624b2c6fd9ee26aeb371b0c7cea3d76a77e9606cef5a34ba8fda74e1"
-    },
-    {
-      "id": "com.custom.solariumccfix",
-      "name": "SolariumCCFix",
-      "version": "2.4.0",
-      "author": "custom",
-      "description": "Fixes solid-white iOS 27.2.1 Control Center tiles (systemBackgroundColor UIDynamicSystemColor) while preserving the full-screen CC background blur. Eliminates recipeName bridge errors.",
-      "section": "Control Center",
-      "file": "packages/com.custom.solariumccfix-2.4.0.json",
-      "sha256": "3804ac417ab8455fae20f43e8e6a73302e52253e96a0d568ce9c45d014e8876b"
     },
     {
       "id": "com.custom.ccdump",
@@ -41,17 +40,67 @@
       "description": "Hide individual status bar clutter (location arrow, alarm icon, Focus/DND moon, VPN label).",
       "section": "Status Bar",
       "file": "packages/com.custom.cleanstatusbar-1.0.0.json",
-      "sha256": "97461456d3f27fa5584114e1bafac81d01a14625244425807e729c923e499f5f"
+      "sha256": "e34541cfab9dfa733e7632ca4f5acac18919110bd535e1c82a123197a09245fe"
     },
     {
-      "id": "com.custom.dynamicnotland",
-      "name": "DynamicNotLand",
-      "version": "1.1.0",
+      "id": "com.custom.customcarrier",
+      "name": "CustomCarrier",
+      "version": "1.0.0",
       "author": "custom",
-      "description": "Nhẹ và mượt: ẩn Dynamic Island khi nghỉ (không có hoạt động), hiện lại ngay khi mở rộng hoặc có pill hoạt động. Không quét đệ quy, không gây lag.",
+      "description": "Replace your carrier name in the status bar with any custom text or emoji.",
       "section": "Status Bar",
-      "file": "packages/com.custom.dynamicnotland-1.1.0.json",
-      "sha256": "1884e90db19d46dac5c8bb3e456d6f818b773689549cb06cd80f94cc6f7fafbb"
+      "file": "packages/com.custom.customcarrier-1.0.0.json",
+      "sha256": "414b49ead0e75d098f51595616a619343a383a1d09c2771e6553dfea4038da5b"
+    },
+    {
+      "id": "com.custom.dockstyle",
+      "name": "DockStyle",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Customize Dock background opacity and corner radius on floating or classic dock.",
+      "section": "Dock",
+      "file": "packages/com.custom.dockstyle-1.0.0.json",
+      "sha256": "ed8beb8dbdb70e95a60b9b30cf328d2ea0e2c5bb89cdb21a0efab81531d4b9cd"
+    },
+    {
+      "id": "com.custom.duobar",
+      "name": "DuoBar (34306 Style)",
+      "version": "2.0.1",
+      "author": "34306 / custom",
+      "description": "Safe circular battery ring + % indicator attached directly inside STUIStatusBar. No UIWindow, no hooks, no respring crash.",
+      "section": "Status Bar",
+      "file": "packages/com.custom.duobar-2.0.1.json",
+      "sha256": "bfa39224f24b2ae9d8bd88562388b14ab45743af96583e2777a449d9f78adec9"
+    },
+    {
+      "id": "com.custom.hidedockdivider",
+      "name": "HideDockDivider",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Hides the vertical divider line in the floating dock.",
+      "section": "Dock",
+      "file": "packages/com.custom.hidedockdivider-1.0.0.json",
+      "sha256": "6820d933793e66d271fcf8a0b45c6828671979fb5494515ed1da8b8a5a4a8f5d"
+    },
+    {
+      "id": "com.custom.hidelockhint",
+      "name": "NoLockHint",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Hides the 'Swipe up to unlock' text and bottom grabber hint on the Lock Screen.",
+      "section": "Lock Screen",
+      "file": "packages/com.custom.hidelockhint-1.0.0.json",
+      "sha256": "4f385c924eb1bf336d0961ce8d9f0a9a35d7140b9c3a73896fb8f64c3cd97c0d"
+    },
+    {
+      "id": "com.custom.iconalpha",
+      "name": "IconAlpha",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Adjust the transparency of Home Screen app icons for a clean minimalist wallpaper look.",
+      "section": "Home Screen",
+      "file": "packages/com.custom.iconalpha-1.0.0.json",
+      "sha256": "5ed73726e8855c2b9bdcbe5c927bd5f18f2b6b4c08402d1262999637edccbb95"
     },
     {
       "id": "com.custom.islandpic",
@@ -61,37 +110,179 @@
       "description": "Adds a customizable icon, SF Symbol, or emoji mascot right beside/above the Dynamic Island (DynamicPets style).",
       "section": "Status Bar",
       "file": "packages/com.custom.islandpic-1.0.1.json",
-      "sha256": "93f0e151d928d9c5bb54bf413afb29f3f33729521e0bdb20abf7992f5750f9c9"
+      "sha256": "ced02fb8853e4c70e3860670422288a29a42f3c24a08724b2c8b48204d3d3bab"
+    },
+    {
+      "id": "com.custom.islandsplit",
+      "name": "IslandSplit",
+      "version": "2.0.0",
+      "author": "custom",
+      "description": "Auto-detects the resting Dynamic Island and clears its black bridge so the hardware sensor pill and camera dot split cleanly with zero fake black overlay UI. Restores automatically when active.",
+      "section": "Status Bar",
+      "file": "packages/com.custom.islandsplit-2.0.0.json",
+      "sha256": "9dcce36265a4567de5e5709c5bebb6dc6f3d2a7a896df6503c4ead7c01398154"
+    },
+    {
+      "id": "com.custom.islandwave",
+      "name": "IslandWave (MediaRemoteUI)",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Experimental. Removes the black box behind the music wave. Apps tab > com.apple.MediaRemoteUI > Inject.",
+      "section": "Status Bar",
+      "app": "com.apple.MediaRemoteUI",
+      "file": "packages/com.custom.islandwave-1.0.0.json",
+      "sha256": "b25299fcca6dbed1cfbf65a79919f7b79cd3aadd3ae38a7dd31fbc9ac26af56c"
     },
     {
       "id": "com.custom.liquidisland",
       "name": "LiquidIsland",
-      "version": "3.1.0",
+      "version": "2.7.0",
       "author": "custom",
-      "description": "Đảo trong suốt đúng 0-100%, khử nền đen đèn pin / sóng nhạc / pin yếu, viên đen che camera tự ẩn khi đảo hoạt động.",
+      "description": "Zero-flicker transparent Dynamic Island (0%-95%). Removes the 0.5s repaint loop that caused jitter, locks camera/sensor cap to resting geometry without animation drift (off by default), and yields cleanly to ShimaStyle.",
       "section": "Status Bar",
-      "file": "packages/com.custom.liquidisland-3.1.0.json",
-      "sha256": "d257b77b419e166bf726669c28b855c7c8410e04467a2dd301bf77ac23af1235"
+      "file": "packages/com.custom.liquidisland-2.7.0.json",
+      "sha256": "2de79c277c31fdcf6926c47d5f5e340829221e5373bae4691e071bfa0e1b64b2"
+    },
+    {
+      "id": "com.custom.lockclockalpha",
+      "name": "LockClockFade",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Fade the Lock Screen clock and date opacity for a subtle aesthetic.",
+      "section": "Lock Screen",
+      "file": "packages/com.custom.lockclockalpha-1.0.0.json",
+      "sha256": "ce31afe0712f86faabce4b17293d8e86bb3699a756c468140059a9c2256e66cd"
+    },
+    {
+      "id": "com.custom.nethud",
+      "name": "NetHUD Style",
+      "version": "1.1.0",
+      "author": "custom",
+      "description": "Full customization for NetHUD speed readout (scans only STUIStatusBar, zero views('UILabel'), crash-free).",
+      "section": "Status Bar",
+      "file": "packages/com.custom.nethud-1.1.0.json",
+      "sha256": "a079df7106a25579be33e64aa13f157e1a55bed1f02bbb55c6e440eea306211f"
+    },
+    {
+      "id": "com.custom.nobadges",
+      "name": "NoBadges",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Hides or fades red notification badges on Home Screen app icons.",
+      "section": "Home Screen",
+      "file": "packages/com.custom.nobadges-1.0.0.json",
+      "sha256": "5f4dfa0cccc03a6a01e57ab0825e042ca103ae3fe1191dc4e9012ec4106909cf"
+    },
+    {
+      "id": "com.custom.nofolderbg",
+      "name": "NoFolderBg",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Fades or hides the blurred background inside open folders and folder icons.",
+      "section": "Home Screen",
+      "file": "packages/com.custom.nofolderbg-1.0.0.json",
+      "sha256": "eedea26cdc83f605855d50b844fa24a4158635af92d8d82f12867b399d54e6ab"
+    },
+    {
+      "id": "com.custom.nofolderlabels",
+      "name": "NoFolderLabels",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Hides the title text inside opened folders.",
+      "section": "Home Screen",
+      "file": "packages/com.custom.nofolderlabels-1.0.0.json",
+      "sha256": "73e86f2e46179d46cc00093d7c17b9cad180968e8b4b8ce7e184e50df96d6dd3"
+    },
+    {
+      "id": "com.custom.nohomebar",
+      "name": "NoHomeBar",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Hides or dims the bottom Home Indicator bar across SpringBoard.",
+      "section": "System",
+      "file": "packages/com.custom.nohomebar-1.0.0.json",
+      "sha256": "757a9ad9d93f7d0062657db9370583116dabc4dcaf39958c28a5514b7e595821"
+    },
+    {
+      "id": "com.custom.nolockquickactions",
+      "name": "NoLockQuickButtons",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Hides the Flashlight and Camera buttons on the Lock Screen.",
+      "section": "Lock Screen",
+      "file": "packages/com.custom.nolockquickactions-1.0.0.json",
+      "sha256": "3dc5e23148ee9362c78e055d31157f4572e0236bfbae77b19e8f0115816b2901"
+    },
+    {
+      "id": "com.custom.nosearchpill",
+      "name": "NoSearchPill",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Hides the Search pill button above the dock on the Home Screen.",
+      "section": "Home Screen",
+      "file": "packages/com.custom.nosearchpill-1.0.0.json",
+      "sha256": "051c8676cf52eb419daf692ab2fb5f17c230a6ca4af1dfb7fbf4e56b8298a7ee"
+    },
+    {
+      "id": "com.custom.perfecttimenet",
+      "name": "PerfectTime + NetSpeed",
+      "version": "1.1.0",
+      "author": "custom",
+      "description": "Combines status bar Time + Date (PerfectTime / 2nd style) and NetHUD live network speed styling in a single crash-free tweak. Zero log spam.",
+      "section": "Status Bar",
+      "file": "packages/com.custom.perfecttimenet-1.1.0.json",
+      "sha256": "8809a920cba58ad23fc9e4a1331874979735f33ae507918f3bdc24909f523f9b"
+    },
+    {
+      "id": "com.custom.puredarkstatus",
+      "name": "PureDarkStatus",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Tint status bar text color (White, Cyan, Amber, Soft Gray, Black) for dark/AMOLED wallpapers.",
+      "section": "Status Bar",
+      "file": "packages/com.custom.puredarkstatus-1.0.0.json",
+      "sha256": "8c1d8240edb7011d0068895a0dc0d97d87a4ed3e1854698db2292d36fc4f9f88"
     },
     {
       "id": "com.custom.shimastyle",
       "name": "ShimaStyle",
-      "version": "3.1.0",
+      "version": "2.7.0",
       "author": "34306",
-      "description": "Ảnh nền đảo chạy nhẹ hơn, khử nền đen đè lên ảnh, viên đen che camera tự ẩn khi đảo hoạt động.",
+      "description": "Dynamic Island background image with two display modes: show everywhere (resting, compact music, expanded) or only when tapped/expanded. Clears inner black squares (waveform, Face ID, dark gray backing), no black outline, optional sensor cap (off by default).",
       "section": "Status Bar",
-      "file": "packages/com.custom.shimastyle-3.1.0.json",
-      "sha256": "2c49dc306df2c15e2fd7e743dd2bb76beeecb6104bceba16a44edea97808919d"
+      "file": "packages/com.custom.shimastyle-2.7.0.json",
+      "sha256": "1ff8f421c1765d773965d41212d0aa79c160b8ec8bb652509ee10dfb31d7d6aa"
     },
     {
-      "id": "com.custom.cameracontrol",
-      "name": "CameraControl",
-      "version": "2.1.0",
+      "id": "com.custom.solariumccfix",
+      "name": "SolariumCCFix",
+      "version": "2.4.0",
       "author": "custom",
-      "description": "Light-press Camera Control → dock đen. Fallback forceShow. Actions: Screenshot, Flashlight, Facebook, YouTube + custom.",
+      "description": "Fixes solid-white iOS 27.2.1 Control Center tiles (systemBackgroundColor UIDynamicSystemColor) while preserving the full-screen CC background blur. Eliminates recipeName bridge errors.",
+      "section": "Control Center",
+      "file": "packages/com.custom.solariumccfix-2.4.0.json",
+      "sha256": "3804ac417ab8455fae20f43e8e6a73302e52253e96a0d568ce9c45d014e8876b"
+    },
+    {
+      "id": "com.custom.dynamicnotland",
+      "name": "DynamicNotLand",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Tắt/ẩn Dynamic Island khi không sử dụng (nghỉ), tự hiện lại ngay khi có nhạc, Face ID, thông báo, timer hoặc khi mở rộng.",
       "section": "Status Bar",
-      "file": "packages/com.custom.cameracontrol-2.1.0.json",
-      "sha256": "fc260a2617250510d973d3fc68a93208fa2d2f0ecef37eb093c4063d69b66302"
+      "file": "packages/com.custom.dynamicnotland-1.0.0.json",
+      "sha256": "2e5810b1bd49974c5c77f5689fdec9018409f1d2b74ffc53877801fb26bde811"
+    },
+    {
+      "id": "com.custom.cameracontrolflash",
+      "name": "Camera Control Flash",
+      "version": "0.1.0",
+      "author": "custom",
+      "description": "Experimental Camera Control hardware-button flashlight toggle with a centered glowing flashlight HUD inspired by the reference video.",
+      "section": "System",
+      "file": "packages/com.custom.cameracontrolflash-0.1.0.json",
+      "sha256": "1c86e1f17ba7a4aff2b111f787dd4583fe778607675329f3eabdb016b04db0dc"
     }
-  ]
+  ],
+  "icon": "icon.png"
 }

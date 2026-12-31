@@ -1,0 +1,28 @@
+{
+  "id": "com.custom.dockstyle",
+  "name": "DockStyle",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Customize Dock background opacity and corner radius on floating or classic dock.",
+  "section": "Dock",
+  "prefs": [
+    {
+      "key": "opacity",
+      "title": "Dock background opacity (%)",
+      "kind": "slider",
+      "default": 50,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "radius",
+      "title": "Corner radius",
+      "kind": "slider",
+      "default": 28,
+      "min": 0,
+      "max": 48,
+      "step": 2
+    }
+  ]
+}

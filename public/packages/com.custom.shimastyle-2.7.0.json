@@ -1,0 +1,69 @@
+{
+  "id": "com.custom.shimastyle",
+  "name": "ShimaStyle",
+  "version": "2.7.0",
+  "author": "34306",
+  "description": "Dynamic Island background image with two display modes: show everywhere (resting, compact music, expanded) or only when tapped/expanded. Clears inner black squares (waveform, Face ID, dark gray backing), no black outline, optional sensor cap (off by default).",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "customBackgroundEnabled",
+      "title": "Custom background",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "displayMode",
+      "title": "Chế độ hiển thị",
+      "kind": "choice",
+      "default": "Bật tất cả mọi nơi",
+      "options": [
+        "Bật tất cả mọi nơi",
+        "Bật khi ấn vào"
+      ]
+    },
+    {
+      "key": "imagePreset",
+      "title": "Image preset",
+      "kind": "choice",
+      "default": "Orange Ocean (Pexels)",
+      "options": [
+        "Orange Ocean (Pexels)",
+        "Custom URL / Path",
+        "None"
+      ]
+    },
+    {
+      "key": "customBackgroundImagePath",
+      "title": "Custom image path or URL",
+      "kind": "text",
+      "default": "https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640"
+    },
+    {
+      "key": "backgroundOpacity",
+      "title": "Background opacity",
+      "kind": "slider",
+      "default": 0.85,
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "key": "borderStyle",
+      "title": "Border",
+      "kind": "choice",
+      "default": "None",
+      "options": [
+        "None",
+        "White Glass"
+      ]
+    },
+    {
+      "key": "sensorCap",
+      "title": "Solid black over camera + sensors (for screenshots)",
+      "kind": "switch",
+      "default": false
+    }
+  ],
+  "script": "// ShimaStyle 2.7.0:\n// - Display mode choice:\n//   * \"Bật tất cả mọi nơi\" -> shows image on resting pill, compact music/activity pill, AND expanded card.\n//   * \"Bật khi ấn vào\"     -> shows image only when expanded (h >= 50).\n// - Clears opaque black/dark-gray backing on SBSystemApertureContainerView AND inner subviews/layers\n//   (including waveform/haptic/Face ID boxes) so compact music pills don't stay solid black.\n// - No glitchy CAShapeLayer black outline. Optional toggleable sensorCap (off by default).\nvar enabled = true;\nvar BG_TAG = 770054;\nvar CAP_TAG = 770055;\nvar DEFAULT_PEXELS = \"https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640\";\nvar saved = {};         // container ptr -> {v, bg, iv, oldBg}\nvar clearedViews = {};  // view ptr -> {v, c}\nvar clearedLayers = {}; // layer ptr -> {l, c}\nvar caps = {}, lockedRect = null;\nvar cachedPath = \"\", cachedImg = null, triedPath = false;\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }\n\nfunction optimizeUrl(url) {\n  var u = String(url || \"\").trim();\n  if (!u) return \"\";\n  var m = u.match(/^https?:\\/\\/images\\.pexels\\.com\\/photos\\/(\\d+)\\/[^?]+/i);\n  if (m) return \"https://images.pexels.com/photos/\" + m[1] + \"/pexels-photo-\" + m[1] + \".jpeg?auto=compress&cs=tinysrgb&w=640\";\n  return u;\n}\n\nfunction selectedPath() {\n  var preset = String(pref(\"imagePreset\") || \"Orange Ocean (Pexels)\");\n  if (preset === \"None\") return \"\";\n  if (preset === \"Orange Ocean (Pexels)\") return DEFAULT_PEXELS;\n  var custom = String(pref(\"customBackgroundImagePath\") || \"\").trim();\n  return custom ? optimizeUrl(custom) : DEFAULT_PEXELS;\n}\n\nfunction loadBgImage() {\n  var path = selectedPath();\n  if (!path) { cachedPath = \"\"; cachedImg = null; triedPath = false; return null; }\n  if (path === cachedPath && triedPath) return cachedImg;\n  cachedPath = path;\n  triedPath = true;\n  cachedImg = null;\n  try {\n    if (/^https?:\\/\\//i.test(path)) {\n      var nsurl = cls(\"NSURL\").URLWithString_(path);\n      if (!nsurl) return null;\n      var data = cls(\"NSData\").dataWithContentsOfURL_(nsurl);\n      if (!data) return null;\n      var len = 0;\n      try { len = Number(data.length()); } catch (_) { len = 0; }\n      if (len > 0 && len <= 240000) {\n        cachedImg = cls(\"UIImage\").imageWithData_(data);\n      } else {\n        log(\"[ShimaStyle] image too large for jinsb bridge (\" + len + \" bytes), use <240KB URL\");\n      }\n    } else {\n      cachedImg = cls(\"UIImage\").imageWithContentsOfFile_(path);\n    }\n  } catch (_) { cachedImg = null; }\n  return cachedImg;\n}\n\nfunction bgOpacity() {\n  var op = Number(pref(\"backgroundOpacity\"));\n  if (isNaN(op)) op = 0.85;\n  return Math.max(0, Math.min(1, op > 1 ? op / 100 : op));\n}\n\nfunction isOpaqueDark(col) {\n  if (!col) return false;\n  var s = String(col);\n  if (s.indexOf(\"labelColor\") >= 0) return false;\n  var n = s.split(\" \").slice(1).map(parseFloat);\n  if (s.indexOf(\"Gray\") >= 0) return n.length >= 2 && n[0] < 0.16 && n[1] > 0.45;\n  return n.length >= 4 && n[0] < 0.16 && n[1] < 0.16 && n[2] < 0.16 && n[3] > 0.45;\n}\n\nfunction clearInnerBlack(v, clear, clearCG, depth, state) {\n  if (!v || depth > 10 || state.count > 220) return;\n  try {\n    var t = v.tag();\n    if (t === BG_TAG || t === CAP_TAG) return;\n    state.count++;\n    var name = className(v).toLowerCase();\n    var isImg = /imageview|artwork/.test(name);\n    if (!isImg && isOpaqueDark(v.backgroundColor())) {\n      var k = ptr(v);\n      if (!clearedViews[k]) clearedViews[k] = { v: v, c: v.backgroundColor() };\n      v.setBackgroundColor_(clear);\n    }\n    try {\n      var l = v.layer();\n      if (l && !isImg && isOpaqueDark(l.backgroundColor())) {\n        var lk = ptr(l);\n        if (!clearedLayers[lk]) clearedLayers[lk] = { l: l, c: l.backgroundColor() };\n        l.setBackgroundColor_(clearCG);\n      }\n    } catch (_) {}\n    var subs = subviewsOf(v);\n    for (var i = 0; i < subs.length; i++) clearInnerBlack(subs[i], clear, clearCG, depth + 1, state);\n  } catch (_) {}\n}\n\nfunction restoreInnerBlack() {\n  var k;\n  for (k in clearedViews) { try { clearedViews[k].v.setBackgroundColor_(clearedViews[k].c); } catch (_) {} }\n  for (k in clearedLayers) { try { clearedLayers[k].l.setBackgroundColor_(clearedLayers[k].c); } catch (_) {} }\n  clearedViews = {};\n  clearedLayers = {};\n}\n\nfunction ensureViews(self) {\n  var k = ptr(self);\n  if (saved[k]) return saved[k];\n  var bg = null, iv = null, oldBg = null;\n  if (pref(\"customBackgroundEnabled\") !== false && pref(\"customBackgroundEnabled\") !== 0) {\n    try { oldBg = self.backgroundColor(); } catch (_) {}\n    bg = cls(\"UIView\").alloc().initWithFrame_(self.bounds());\n    bg.setTag_(BG_TAG);\n    bg.setUserInteractionEnabled_(false);\n    bg.setClipsToBounds_(true);\n    bg.setAutoresizingMask_(18);\n    bg.setBackgroundColor_(cls(\"UIColor\").clearColor());\n\n    iv = cls(\"UIImageView\").alloc().initWithFrame_(bg.bounds());\n    iv.setContentMode_(2); // ScaleAspectFill\n    iv.setClipsToBounds_(true);\n    iv.setAutoresizingMask_(18);\n    iv.setAlpha_(bgOpacity());\n    var img = loadBgImage();\n    if (img) iv.setImage_(img);\n    bg.addSubview_(iv);\n\n    self.insertSubview_atIndex_(bg, 0);\n  }\n  saved[k] = { v: self, bg: bg, iv: iv, oldBg: oldBg };\n  return saved[k];\n}\n\nfunction shouldShowForBounds(w, h) {\n  if (w < 10 || h < 10) return false;\n  var mode = String(pref(\"displayMode\") || \"Bật tất cả mọi nơi\");\n  if (mode === \"Bật khi ấn vào\") {\n    return h >= 50;\n  }\n  // \"Bật tất cả mọi nơi\": show on resting pill, compact music/activity pill, AND expanded card!\n  return true;\n}\n\nfunction syncLayout(self) {\n  if (!enabled || !self) return;\n  try {\n    var rec = ensureViews(self);\n    if (!rec.bg) return;\n\n    var bounds = self.bounds();\n    if (!bounds || bounds.length < 4) return;\n    var w = bounds[2], h = bounds[3];\n    var showBg = shouldShowForBounds(w, h);\n\n    if (!showBg) {\n      rec.bg.setHidden_(true);\n      if (rec.oldBg) {\n        try { self.setBackgroundColor_(rec.oldBg); } catch (_) {}\n      }\n      return;\n    }\n\n    // Ensure bg stays at the bottom of self's subview stack even after compact->expanded switches.\n    try { self.sendSubviewToBack_(rec.bg); } catch (_) {}\n    rec.bg.setHidden_(false);\n    rec.bg.setFrame_(bounds);\n    if (rec.iv) {\n      rec.iv.setFrame_(rec.bg.bounds());\n      rec.iv.setAlpha_(bgOpacity());\n      var img = loadBgImage();\n      if (img && !rec.iv.image()) rec.iv.setImage_(img);\n    }\n\n    var layer = self.layer();\n    var r = Number(layer.cornerRadius());\n    if (isNaN(r) || r <= 0) r = h / 2.0;\n    var bgLayer = rec.bg.layer();\n    bgLayer.setCornerRadius_(r);\n    bgLayer.setCornerCurve_(\"continuous\");\n    bgLayer.setMasksToBounds_(true);\n    rec.bg.setClipsToBounds_(true);\n    bgLayer.setMask_(null);\n\n    if (String(pref(\"borderStyle\") || \"None\") === \"White Glass\") {\n      bgLayer.setBorderWidth_(0.75);\n      try { bgLayer.setBorderColor_(cls(\"UIColor\").colorWithWhite_alpha_(1.0, 0.25).CGColor()); } catch (_) {}\n    } else {\n      bgLayer.setBorderWidth_(0);\n    }\n\n    var clear = cls(\"UIColor\").clearColor();\n    var clearCG = clear.CGColor();\n    clearInnerBlack(self, clear, clearCG, 0, { count: 0 });\n  } catch (_) {}\n}\n\nfunction updateCap() {\n  if (!enabled) return;\n  var on = !!pref(\"sensorCap\");\n  if (!on) {\n    for (var ck in caps) { try { caps[ck].removeFromSuperview(); } catch (_) {} }\n    caps = {};\n    return;\n  }\n  try {\n    var containers = views(\"SBSystemApertureContainerView\") || [];\n    if (!lockedRect && containers.length) {\n      for (var j = 0; j < containers.length; j++) {\n        var b = containers[j];\n        if (b.isHidden() || Number(b.alpha()) <= 0.01) continue;\n        var f = b.frame();\n        if (f[2] >= 100 && f[2] <= 135 && f[3] >= 32 && f[3] <= 42) {\n          var y = f[1];\n          try {\n            var bw = b.window();\n            if (bw) {\n              var wf = b.convertRect_toView_(b.bounds(), bw);\n              if (wf && wf.length === 4) y = wf[1];\n            }\n          } catch (_) {}\n          lockedRect = { w: Math.round(f[2]), h: Math.round(f[3]), y: Math.round(y) };\n          break;\n        }\n      }\n    }\n    var wVal = lockedRect ? lockedRect.w : 125;\n    var hVal = lockedRect ? lockedRect.h : 37;\n    var yVal = lockedRect ? lockedRect.y : 14;\n    var active = false;\n    var seen = {}, wins = [];\n    for (var m = 0; m < containers.length; m++) {\n      var cb = containers[m];\n      try {\n        var cw = cb.window();\n        if (cw && !seen[ptr(cw)]) { seen[ptr(cw)] = 1; wins.push(cw); }\n        if (!cb.isHidden() && Number(cb.alpha()) > 0.01) {\n          var cf = cb.frame();\n          if (cf[2] > wVal + 10 || cf[3] > hVal + 6) active = true;\n        }\n      } catch (_) {}\n    }\n    for (var i = 0; i < wins.length; i++) {\n      var win = wins[i], k = ptr(win), bounds = win.bounds();\n      var cap = caps[k];\n      if (!cap) {\n        cap = cls(\"UIView\").alloc().initWithFrame_([(bounds[2] - wVal) / 2, yVal, wVal, hVal]);\n        cap.setTag_(CAP_TAG);\n        cap.setUserInteractionEnabled_(false);\n        cap.setBackgroundColor_(cls(\"UIColor\").blackColor());\n        cap.layer().setCornerRadius_(hVal / 2);\n        cap.setClipsToBounds_(true);\n        cap.layer().setZPosition_(10000);\n        cap.setHidden_(true);\n        whenGone(cap, \"setHidden:\", 1);\n        win.addSubview_(cap);\n        caps[k] = cap;\n      }\n      cap.setHidden_(bounds[2] > bounds[3] || active);\n    }\n  } catch (_) {}\n}\n\nfunction removeCaps() {\n  for (var ck in caps) { try { caps[ck].removeFromSuperview(); } catch (_) {} }\n  caps = {};\n  lockedRect = null;\n}\n\nfunction restore() {\n  for (var k in saved) {\n    try {\n      if (saved[k].bg) saved[k].bg.removeFromSuperview();\n      if (saved[k].oldBg) saved[k].v.setBackgroundColor_(saved[k].oldBg);\n    } catch (_) {}\n  }\n  saved = {};\n  restoreInnerBlack();\n  removeCaps();\n}\n\nhook(\"SBSystemApertureContainerView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  syncLayout(self);\n});\n\nfunction refreshExisting() {\n  if (!enabled) return;\n  try {\n    var list = views(\"SBSystemApertureContainerView\") || [];\n    for (var i = 0; i < list.length; i++) syncLayout(list[i]);\n  } catch (_) {}\n}\n\nfunction refreshAll() { refreshExisting(); updateCap(); }\n\nafter(0.8, refreshAll);\nevery(2.0, refreshAll);\nonPrefs(function () { cachedPath = \"\"; triedPath = false; cachedImg = null; restore(); refreshAll(); });\nonSwitch(function (s) { enabled = !!s; if (enabled) refreshAll(); else restore(); });\n"
+}
