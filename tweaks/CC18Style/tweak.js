@@ -1,6 +1,5 @@
-// CC18 Style 2.2.0 - scans live Control Center UIWindows directly (fallback to module containers)
-// so it runs reliably on iOS 26/27. Applies iOS 18 corner radii WITH layer clipping so zero sharp
-// black corners leak out. Zero config, zero log spam.
+// CC18 Style 2.3.0 - clean iOS 18 Control Center module geometry with proper clipping.
+// Never rounds or clips the full-screen CC background blur. Zero config, zero log spam.
 var enabled = true;
 var PLATE = 770018;
 var saved = {};  // layer pointer -> {l, r, c, m}
@@ -9,6 +8,7 @@ function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : S
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
 function sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }
 function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
+function isFullScreen(w, h) { return (w > 330 && h > 480) || h > 650; }
 
 function recipeOf(v) {
   try {
@@ -27,7 +27,7 @@ function recipeOf(v) {
 }
 
 function radiusFor(w, h) {
-  if (w <= 56 || h <= 56) return null;
+  if (w <= 56 || h <= 56 || isFullScreen(w, h)) return null;
   if (h >= 300 && h <= 420 && w >= 90 && w <= 200) return null;
   if (Math.min(w, h) <= 100) return Math.floor(Math.min(w, h) / 2);
   if (String(pref("shape")) === "Original CC18 (25)") return 25;
@@ -38,7 +38,7 @@ function radiusFor(w, h) {
 function shouldRound(v, name, recipe) {
   try { if (v.tag() === PLATE) return true; } catch (_) {}
   if (/ccuicontentmodule|ccuiconnectivity|ccuibaseslider|ccuiroundbutton|mtmaterial/.test(name)) {
-    if (recipe.indexOf("highlight") >= 0 || recipe.indexOf("modulefill") >= 0) return false;
+    if (recipe.indexOf("highlight") >= 0 || recipe.indexOf("modulefill") >= 0 || recipe.indexOf("overlay") >= 0) return false;
     return true;
   }
   return false;

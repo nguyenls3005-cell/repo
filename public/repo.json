@@ -15,12 +15,12 @@
   {
    "id": "com.custom.cc18style",
    "name": "CC18 Style",
-   "version": "2.2.0",
+   "version": "2.3.0",
    "author": "custom",
-   "description": "Scans live Control Center windows directly and applies clean iOS 18 module corner radii with proper clipping so no black sharp corners leak out. Zero config, no log spam.",
+   "description": "Clean iOS 18 Control Center module geometry with proper layer clipping, never touching the full-screen CC background blur. Zero config, no log spam.",
    "section": "Control Center",
-   "file": "packages/com.custom.cc18style-2.2.0.json",
-   "sha256": "bdfffd13ed308802d2e661fada2b826dd2245822c6fcbfab5b42c7391248cc62"
+   "file": "packages/com.custom.cc18style-2.3.0.json",
+   "sha256": "2715f188310cb981fb65d526ce84dfcb6f61da80fd320eab2ff1488c2e24cc11"
   },
   {
    "id": "com.custom.ccdump",
@@ -246,22 +246,22 @@
   {
    "id": "com.custom.shimastyle",
    "name": "ShimaStyle",
-   "version": "1.0.0",
+   "version": "2.0.0",
    "author": "34306 / custom",
-   "description": "Port of ShimaStyle's signature rounded glass border ring on the expanded Dynamic Island (hidden while resting). Zero config, crash-free, no log spam.",
+   "description": "ShimaStyle for jinsb: custom image URL/file background OR automatic live album art clipped right inside the Dynamic Island with a crisp glass border ring. No log spam.",
    "section": "Status Bar",
-   "file": "packages/com.custom.shimastyle-1.0.0.json",
-   "sha256": "db10ee6369414821f99ff4fa1c0083d6ce041efc5a0892fe8994621b76102b3c"
+   "file": "packages/com.custom.shimastyle-2.0.0.json",
+   "sha256": "095c048c4828e2f6851a63da7258556b7f37882f09268d689a02f432362c4669"
   },
   {
    "id": "com.custom.solariumccfix",
    "name": "SolariumCCFix",
-   "version": "2.2.0",
+   "version": "2.3.0",
    "author": "custom",
-   "description": "Scans live Control Center windows directly and replaces broken solid-white modules, sliders, and expanded platters with native iOS 18 dark glass. Zero config, no log spam.",
+   "description": "Fixes solid-white Control Center modules and sliders while keeping the full-screen CC background blur intact and icons clearly visible. Zero config, no log spam.",
    "section": "Control Center",
-   "file": "packages/com.custom.solariumccfix-2.2.0.json",
-   "sha256": "277f85c705b4ad6a9f537e927122bafe1af60c2a0c15104f19835308c79e0056"
+   "file": "packages/com.custom.solariumccfix-2.3.0.json",
+   "sha256": "c5cddf696dd3e0ca0567404aeb91cba23efa8fd7d5f7bb23a9e26d32d5163707"
   }
  ],
  "icon": "icon.png"

@@ -1,9 +1,9 @@
 {
   "id": "com.custom.cc18style",
   "name": "CC18 Style",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "author": "custom",
-  "description": "Scans live Control Center windows directly and applies clean iOS 18 module corner radii with proper clipping so no black sharp corners leak out. Zero config, no log spam.",
+  "description": "Clean iOS 18 Control Center module geometry with proper layer clipping, never touching the full-screen CC background blur. Zero config, no log spam.",
   "section": "Control Center",
   "prefs": [
     {

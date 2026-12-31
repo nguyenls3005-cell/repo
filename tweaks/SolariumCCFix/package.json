@@ -1,9 +1,9 @@
 {
   "id": "com.custom.solariumccfix",
   "name": "SolariumCCFix",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "author": "custom",
-  "description": "Scans live Control Center windows directly and replaces broken solid-white modules, sliders, and expanded platters with native iOS 18 dark glass. Zero config, no log spam.",
+  "description": "Fixes solid-white Control Center modules and sliders while keeping the full-screen CC background blur intact and icons clearly visible. Zero config, no log spam.",
   "section": "Control Center",
   "prefs": [
     {

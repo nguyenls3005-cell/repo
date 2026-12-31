@@ -1,11 +1,32 @@
 {
   "id": "com.custom.shimastyle",
   "name": "ShimaStyle",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "34306 / custom",
-  "description": "Port of ShimaStyle's signature rounded glass border ring on the expanded Dynamic Island (hidden while resting). Zero config, crash-free, no log spam.",
+  "description": "ShimaStyle for jinsb: custom image URL/file background OR automatic live album art clipped right inside the Dynamic Island with a crisp glass border ring. No log spam.",
   "section": "Status Bar",
   "prefs": [
+    {
+      "key": "imageSource",
+      "title": "Image URL or local path",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "useAlbumArt",
+      "title": "Auto use album art (music)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "bgOpacity",
+      "title": "Image opacity (%)",
+      "kind": "slider",
+      "default": 75,
+      "min": 10,
+      "max": 100,
+      "step": 5
+    },
     {
       "key": "borderStyle",
       "title": "Border color",
@@ -29,7 +50,7 @@
       "key": "borderAlpha",
       "title": "Border opacity (%)",
       "kind": "slider",
-      "default": 25,
+      "default": 35,
       "min": 5,
       "max": 100,
       "step": 5
