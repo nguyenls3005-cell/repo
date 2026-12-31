@@ -1,0 +1,21 @@
+{
+  "id": "com.custom.ccdump",
+  "name": "CCDump",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Read-only: writes the real view tree of Control Center or the Island to the jinsb log.",
+  "section": "Debug",
+  "prefs": [
+    {
+      "key": "target",
+      "title": "Target",
+      "kind": "choice",
+      "default": "Control Center",
+      "options": [
+        "Control Center",
+        "Dynamic Island"
+      ]
+    }
+  ],
+  "script": "// CCDump 1.0.0 - read-only: logs the real view tree of Control Center or the Dynamic Island.\nvar on = true, done = false, lines = 0;\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction recipeOf(v) {\n  try {\n    var l = v.layer();\n    if (className(l).indexOf(\"MTMaterial\") < 0) return \"\";\n    return String(l.recipeName() || \"\").toLowerCase();\n  } catch (_) { return \"\"; }\n}\nfunction sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }\nfunction subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }\nfunction dump(v, depth) {\n  if (!v || depth > 12 || lines >= 250) return;\n  var info = \"\";\n  try { var f = v.frame(); info += \" \" + [f[2], f[3]].map(Math.round).join(\"x\"); } catch (_) {}\n  try { info += \" r=\" + Math.round(Number(v.layer().cornerRadius())); } catch (_) {}\n  try { info += \" a=\" + Number(v.alpha()).toFixed(2) + (v.isHidden() ? \" HIDDEN\" : \"\"); } catch (_) {}\n  try { var c = v.backgroundColor(); if (c) info += \" bg=\" + String(c).replace(\"UIExtended\", \"\").replace(\"ColorSpace\", \"\"); } catch (_) {}\n  var rc = recipeOf(v); if (rc) info += \" recipe=\" + rc;\n  lines++;\n  log(\"[D] \" + depth + \" \" + className(v) + info);\n  var s = subviewsOf(v);\n  for (var i = 0; i < s.length; i++) dump(s[i], depth + 1);\n}\nfunction run() {\n  if (!on || done) return;\n  var island = String(pref(\"target\")) === \"Dynamic Island\";\n  var list = views(island ? \"SBSystemApertureContainerView\" : \"CCUIContentModuleContentContainerView\") || [];\n  var roots = [], i;\n  for (i = 0; i < list.length; i++) {\n    try { var w = list[i].window(); if (w) roots.push(island ? w : list[i]); } catch (_) {}\n    if (island && roots.length) break;\n  }\n  if (!roots.length) return;\n  done = true; lines = 0;\n  for (i = 0; i < roots.length; i++) dump(roots[i], 0);\n  log(\"[D] end, lines=\" + lines);\n}\nevery(3, run);\nonPrefs(function () { done = false; });\nonSwitch(function (s) { on = !!s; done = false; });\n"
+}

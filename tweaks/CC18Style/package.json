@@ -1,46 +1,29 @@
 {
   "id": "com.custom.cc18style",
   "name": "CC18 Style",
-  "version": "1.2.0",
-  "author": "custom (inspired by dvntm CC18)",
-  "description": "Applies iOS 18 Control Center geometry (1x1 circles, 2x2 squircles, pill sliders) without touching colors or Volume HUD.",
+  "version": "2.0.0",
+  "author": "custom",
+  "description": "iOS 18 module corners, based on dayanch96/CC18. Corner radius only.",
   "section": "Control Center",
   "prefs": [
     {
       "key": "shape",
-      "title": "Module shape",
+      "title": "Shape",
       "kind": "choice",
-      "default": "Round (iOS 18)",
+      "default": "iOS 18",
       "options": [
-        "Round (iOS 18)",
-        "Soft Rounded",
-        "Square",
-        "Custom Radius"
+        "iOS 18",
+        "Original CC18 (25)"
       ]
     },
     {
-      "key": "customRadius",
-      "title": "Custom corner radius",
+      "key": "largeRadius",
+      "title": "2x2 corner radius",
       "kind": "slider",
-      "default": 24,
-      "min": 0,
-      "max": 40,
-      "step": 2
-    },
-    {
-      "key": "moduleOpacity",
-      "title": "Module opacity (%)",
-      "kind": "slider",
-      "default": 100,
+      "default": 32,
       "min": 20,
-      "max": 100,
-      "step": 5
-    },
-    {
-      "key": "clearBackdrop",
-      "title": "Transparent CC backdrop",
-      "kind": "switch",
-      "default": false
+      "max": 44,
+      "step": 2
     }
   ]
 }

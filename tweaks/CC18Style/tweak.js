@@ -1,92 +1,66 @@
-// CC18 Style 1.2.0 - corner geometry ONLY (0 hooks, 0 CGColor, 0 valueForKey_)
+// CC18 Style 2.0.0 - port of dayanch96/CC18 geometry rules: corner radius ONLY.
+// No clipsToBounds, no alpha, no colors; views with square corners stay untouched.
 var enabled = true;
+var saved = {};  // layer pointer -> {l, r}
 
-function isInVolumeHUD(v) {
+function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
+function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
+function recipeOf(v) {
   try {
-    var cur = v;
-    for (var i = 0; i < 6 && cur; i++) {
-      var cn = String(cur.class() || "").toLowerCase();
-      if (cn.indexOf("volume") >= 0 && cn.indexOf("hud") >= 0) return true;
-      if (cn.indexOf("elasticvolume") >= 0 || cn.indexOf("sbvolume") >= 0) return true;
-      cur = cur.superview ? cur.superview() : null;
-    }
-  } catch (_) {}
-  return false;
+    var l = v.layer();
+    if (className(l).indexOf("MTMaterial") < 0) return "";
+    return String(l.recipeName() || "").toLowerCase();
+  } catch (_) { return ""; }
+}
+function sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }
+function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
+
+function radiusFor(w, h) {
+  if (w <= 60 || h <= 60) return null;                                   // small inner buttons
+  if (h >= 300 && h <= 400 && w >= 100 && w <= 200) return null;         // expanded slider
+  if (Math.min(w, h) <= 100) return Math.floor(Math.min(w, h) / 2);      // 1x1, 2x1, 1x2
+  var big = Number(pref("largeRadius"));
+  if (String(pref("shape")) === "Original CC18 (25)") return 25;
+  return isNaN(big) ? 32 : big;                                          // 2x2
 }
 
-function targetRadius(w, h) {
-  var shape = String(pref("shape") || "Round (iOS 18)");
-  if (shape === "Square") return 0;
-  if (shape === "Soft Rounded") return 18;
-  if (shape === "Custom Radius") {
-    var cr = Number(pref("customRadius"));
-    return isNaN(cr) || cr < 0 ? 24 : cr;
-  }
-  // Round (iOS 18): 2x2 Connectivity & Media stay squircle (24), 1x1 buttons & sliders are pill/circle
-  if (w > 110 && h > 110) return 24.0;
-  return Math.min(w, h) / 2.0;
+function setRadius(v, w, h) {
+  var r = radiusFor(w, h);
+  if (r === null) return;
+  var l = v.layer();
+  var old = Number(l.cornerRadius());
+  var material = recipeOf(v).indexOf("module") >= 0;
+  if (!(old > 0) && !material) return;
+  var key = ptr(l);
+  if (!saved[key]) saved[key] = { l: l, r: old };
+  if (old !== r) l.setCornerRadius_(r);
+  l.setCornerCurve_(Math.abs(w - h) < 1 && w <= 100 ? "circular" : "continuous");
 }
 
-function applyModule(v, alpha) {
-  if (!v || isInVolumeHUD(v)) return;
+function walk(v, depth) {
+  if (!v || depth > 10) return;
   try {
-    var f = v.frame();
-    if (!f || f[2] < 20 || f[3] < 20) return;
-    var r = targetRadius(f[2], f[3]);
-    v.setAlpha_(enabled ? alpha : 1.0);
-    v.setClipsToBounds_(true);
-    var lyr = v.layer();
-    if (lyr) lyr.setCornerRadius_(enabled ? r : 22);
-  } catch (_) {}
+    var name = className(v).toLowerCase();
+    if (/imageview|label|glyph|capackage|artwork|roundbutton|volume/.test(name)) return;
+    var sz = sizeOf(v);
+    setRadius(v, sz[0], sz[1]);
+    var subs = subviewsOf(v);
+    for (var i = 0; i < subs.length; i++) walk(subs[i], depth + 1);
+  } catch (e) { log("[CC18] " + e); }
 }
 
-function clearBackdropIn(v, clearBg, depth) {
-  if (!v || depth > 3) return;
-  try {
-    var cname = String(v.class() || "");
-    if (cname.indexOf("MTMaterialView") >= 0 || cname.indexOf("Backdrop") >= 0) {
-      v.setAlpha_(clearBg ? 0.0 : 1.0);
-      return;
-    }
-    var subs = v.subviews() || [];
-    for (var i = 0; i < subs.length; i++) {
-      clearBackdropIn(subs[i], clearBg, depth + 1);
-    }
-  } catch (_) {}
+function restore() {
+  for (var k in saved) { try { saved[k].l.setCornerRadius_(saved[k].r); } catch (_) {} }
+  saved = {};
 }
 
 function apply() {
-  var op = Number(pref("moduleOpacity"));
-  if (isNaN(op) || op < 20) op = 100;
-  if (op > 100) op = 100;
-  var alpha = op / 100.0;
-  var clearBg = enabled && !!pref("clearBackdrop");
-
-  var modClasses = [
-    "CCUIContentModuleContentContainerView",
-    "CCUIContentModuleContainerView",
-    "CCUIContinuousSliderView",
-    "CCUIButtonModuleView",
-    "CCUIRoundButton",
-    "MRUPlatterView"
-  ];
-  for (var c = 0; c < modClasses.length; c++) {
-    var list = views(modClasses[c]) || [];
-    for (var i = 0; i < list.length; i++) {
-      applyModule(list[i], alpha);
-    }
-  }
-
-  var bgClasses = ["CCUIHeaderPocketView", "CCUIModularControlCenterView"];
-  for (var b = 0; b < bgClasses.length; b++) {
-    var blist = views(bgClasses[b]) || [];
-    for (var j = 0; j < blist.length; j++) {
-      clearBackdropIn(blist[j], clearBg, 0);
-    }
-  }
+  if (!enabled) return;
+  var roots = views("CCUIContentModuleContentContainerView") || [];
+  for (var i = 0; i < roots.length; i++) walk(roots[i], 0);
 }
 
 after(1.0, apply);
-every(2, apply);
-onPrefs(apply);
-onSwitch(function (s) { enabled = !!s; apply(); });
+every(0.7, apply);
+onPrefs(function () { restore(); apply(); });
+onSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });

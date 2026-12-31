@@ -1,30 +1,28 @@
 {
   "id": "com.custom.solariumccfix",
   "name": "SolariumCCFix",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "author": "custom",
-  "description": "Fixes solid-white Control Center modules, Connectivity, Media, sliders, and active toggles when Solarium is disabled. Never paints dark square corners on outer containers and skips Volume HUD.",
+  "description": "Replaces the broken white module backgrounds with iOS 18 dark glass. Buttons and slider fills are left untouched.",
   "section": "Control Center",
   "prefs": [
     {
       "key": "bgOpacity",
-      "title": "Glass darkness / opacity (%)",
+      "title": "Background opacity (%)",
       "kind": "slider",
-      "default": 52,
+      "default": 55,
       "min": 0,
-      "max": 95,
-      "step": 3
+      "max": 100,
+      "step": 5
     },
     {
       "key": "tintMode",
-      "title": "Glass style",
+      "title": "Style",
       "kind": "choice",
-      "default": "Dark Glass",
+      "default": "Dark (iOS 18)",
       "options": [
-        "Dark Glass",
+        "Dark (iOS 18)",
         "Pure Black",
-        "Clear Glass",
-        "Slate Blue",
         "Custom"
       ]
     },
@@ -32,13 +30,7 @@
       "key": "customColor",
       "title": "Custom hex color",
       "kind": "text",
-      "default": "#1C1C24"
-    },
-    {
-      "key": "dimWhiteSliders",
-      "title": "Fix bright white sliders/active buttons",
-      "kind": "switch",
-      "default": true
+      "default": "#1C1C1E"
     }
   ]
 }

@@ -1,0 +1,20 @@
+{
+  "id": "com.custom.ccdump",
+  "name": "CCDump",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Read-only: writes the real view tree of Control Center or the Island to the jinsb log.",
+  "section": "Debug",
+  "prefs": [
+    {
+      "key": "target",
+      "title": "Target",
+      "kind": "choice",
+      "default": "Control Center",
+      "options": [
+        "Control Center",
+        "Dynamic Island"
+      ]
+    }
+  ]
+}

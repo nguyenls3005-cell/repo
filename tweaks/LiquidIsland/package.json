@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "author": "custom",
-  "description": "Makes Dynamic Island / Live Activity black backgrounds translucent or transparent with broader iOS 26/27 aperture class targets. Zero valueForKey_, zero hooks, crash-free.",
+  "description": "Adjustable transparency for Dynamic Island / Live Activity black backgrounds.",
   "section": "Status Bar",
   "prefs": [
     {
@@ -17,14 +17,12 @@
     },
     {
       "key": "tintMode",
-      "title": "Glass tint",
+      "title": "Tint",
       "kind": "choice",
-      "default": "Glass Black",
+      "default": "Black",
       "options": [
-        "Clear",
-        "Glass Black",
-        "Glass White",
-        "Cyan Glass",
+        "Black",
+        "White",
         "Custom"
       ]
     },

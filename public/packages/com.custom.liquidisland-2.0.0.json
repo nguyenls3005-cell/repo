@@ -1,0 +1,43 @@
+{
+  "id": "com.custom.liquidisland",
+  "name": "LiquidIsland",
+  "version": "2.0.0",
+  "author": "custom",
+  "description": "Adjustable transparency for Dynamic Island / Live Activity black backgrounds.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "bgOpacity",
+      "title": "Background opacity (%)",
+      "kind": "slider",
+      "default": 25,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "tintMode",
+      "title": "Tint",
+      "kind": "choice",
+      "default": "Black",
+      "options": [
+        "Black",
+        "White",
+        "Custom"
+      ]
+    },
+    {
+      "key": "customColor",
+      "title": "Custom hex color",
+      "kind": "text",
+      "default": "#00E5FF"
+    },
+    {
+      "key": "hideShadow",
+      "title": "Hide shadow / keyline",
+      "kind": "switch",
+      "default": true
+    }
+  ],
+  "script": "// LiquidIsland 2.0.0 - recolors the island's BLACK backgrounds only.\n// Opacity is applied once (color alpha); view alpha is never changed, so content stays sharp.\nvar enabled = true;\nvar painted = {};  // view pointer -> {v, c}\nvar hidden = {};   // view pointer -> v\nvar logged = false, count = 0;\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction recipeOf(v) {\n  try {\n    var l = v.layer();\n    if (className(l).indexOf(\"MTMaterial\") < 0) return \"\";\n    return String(l.recipeName() || \"\").toLowerCase();\n  } catch (_) { return \"\"; }\n}\nfunction sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }\nfunction subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }\n\nfunction parseHex(hex) {\n  var h = String(hex || \"\").trim().replace(/^#/, \"\");\n  if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;\n  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];\n}\nfunction opacity() {\n  var op = Number(pref(\"bgOpacity\"));\n  if (isNaN(op)) op = 25;\n  return Math.max(0, Math.min(100, op)) / 100;\n}\nfunction tint() {\n  var mode = String(pref(\"tintMode\") || \"Black\");\n  var rgb = [0, 0, 0];\n  if (mode === \"White\") rgb = [1, 1, 1];\n  if (mode === \"Custom\") rgb = parseHex(pref(\"customColor\")) || rgb;\n  return cls(\"UIColor\").colorWithRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], opacity());\n}\nfunction isBlack(col) {\n  if (!col) return false;\n  var s = String(col), n = s.split(\" \").slice(1).map(parseFloat);\n  if (s.indexOf(\"Gray\") >= 0) return n[0] < 0.08 && n[1] > 0.5;\n  return n.length >= 4 && n[0] < 0.08 && n[1] < 0.08 && n[2] < 0.08 && n[3] > 0.5;\n}\nfunction hide(v, on) {\n  var k = ptr(v);\n  if (on) { if (!hidden[k]) { whenGone(v, \"setHidden:\", 0); hidden[k] = v; } v.setHidden_(true); }\n  else if (hidden[k]) { v.setHidden_(false); delete hidden[k]; }\n}\n\n// covered = an ancestor already carries the tint, so deeper black layers become clear\n// (otherwise two 25% layers stack into ~44%).\nfunction walk(v, color, covered, depth) {\n  if (!v || depth > 14 || count > 500) return covered;\n  try {\n    count++;\n    var name = className(v).toLowerCase();\n    if (/imageview|label|glyph|capackage|button/.test(name)) return covered;\n    if (name.indexOf(\"gainmap\") >= 0) { hide(v, opacity() < 0.99); return covered; }\n    if (/shadow|keyline/.test(name)) { hide(v, !!pref(\"hideShadow\")); return covered; }\n\n    var k = ptr(v);\n    if (painted[k] || isBlack(v.backgroundColor())) {\n      if (!painted[k]) painted[k] = { v: v, c: v.backgroundColor() };\n      v.setBackgroundColor_(covered ? cls(\"UIColor\").clearColor() : color);\n      covered = true;\n    }\n    var subs = subviewsOf(v), sibling = {};\n    for (var i = 0; i < subs.length; i++) {\n      var key = sizeOf(subs[i]).join(\"x\");\n      if (walk(subs[i], color, covered || !!sibling[key], depth + 1)) sibling[key] = true;\n    }\n  } catch (e) { log(\"[LiquidIsland] \" + e); }\n  return covered;\n}\n\nfunction restore() {\n  var k;\n  for (k in painted) { try { painted[k].v.setBackgroundColor_(painted[k].c); } catch (_) {} }\n  for (k in hidden) { try { hidden[k].setHidden_(false); } catch (_) {} }\n  painted = {}; hidden = {};\n}\n\nfunction apply() {\n  if (!enabled) return;\n  var color = tint(), roots = {}, i, t;\n  var targets = [\"SBSystemApertureContainerView\", \"SBSystemApertureCurtainView\", \"_SBGainMapView\", \"SAUIElementView\"];\n  for (t = 0; t < targets.length; t++) {\n    var list = views(targets[t]) || [];\n    for (i = 0; i < list.length; i++) {\n      try {\n        // prefer the whole aperture window: the black backdrop sits beside the content views\n        var w = list[i].window();\n        var root = (w && className(w).indexOf(\"Aperture\") >= 0) ? w : list[i];\n        roots[ptr(root)] = root;\n      } catch (_) {}\n    }\n  }\n  count = 0;\n  for (var k in roots) walk(roots[k], color, false, 0);\n  if (!logged && count) { logged = true; log(\"[LiquidIsland] scanned=\" + count + \" black=\" + Object.keys(painted).length); }\n}\n\nafter(1.0, apply);\nevery(0.5, apply);\nonPrefs(function () { logged = false; apply(); });\nonSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });\n"
+}

@@ -1,6 +1,6 @@
 {
   "name": "iOS 27 Custom Repo",
-  "description": "21 audited, crash-free UI tweaks for jinsb (no valueForKey_, no global UIView/UILabel scans, throttled timers).",
+  "description": "22, crash-free UI tweaks for jinsb (no valueForKey_, no global UIView/UILabel scans, throttled timers).",
   "packages": [
     {
       "id": "com.custom.2nd",
@@ -35,12 +35,12 @@
     {
       "id": "com.custom.liquidisland",
       "name": "LiquidIsland",
-      "version": "1.5.0",
+      "version": "2.0.0",
       "author": "custom",
-      "description": "Makes Dynamic Island / Live Activity black backgrounds translucent or transparent with broader iOS 26/27 aperture class targets. Zero valueForKey_, zero hooks, crash-free.",
+      "description": "Adjustable transparency for Dynamic Island / Live Activity black backgrounds.",
       "section": "Status Bar",
-      "file": "packages/com.custom.liquidisland-1.5.0.json",
-      "sha256": "6dcba6969808d420ce5518f9c73c4c753caacd762285fd26f0c109c09fdf251c"
+      "file": "packages/com.custom.liquidisland-2.0.0.json",
+      "sha256": "f10f728423e457ec801ef49a4a892ead4cfbbfabb3f863362168bb46a0c059cb"
     },
     {
       "id": "com.custom.islandpic",
@@ -55,22 +55,22 @@
     {
       "id": "com.custom.solariumccfix",
       "name": "SolariumCCFix",
-      "version": "1.2.0",
+      "version": "2.0.0",
       "author": "custom",
-      "description": "Fixes solid-white Control Center modules, Connectivity, Media, sliders, and active toggles when Solarium is disabled. Never paints dark square corners on outer containers and skips Volume HUD.",
+      "description": "Replaces the broken white module backgrounds with iOS 18 dark glass. Buttons and slider fills are left untouched.",
       "section": "Control Center",
-      "file": "packages/com.custom.solariumccfix-1.2.0.json",
-      "sha256": "89d1786c2c245ad4afbbd66eebe976dc94301127792860ba83415325403bca0f"
+      "file": "packages/com.custom.solariumccfix-2.0.0.json",
+      "sha256": "299b682b6379fcda29e128ceb9610ab5a693ec5ad03e1d8ed9dc72593d0d3c09"
     },
     {
       "id": "com.custom.cc18style",
       "name": "CC18 Style",
-      "version": "1.2.0",
-      "author": "custom (inspired by dvntm CC18)",
-      "description": "Applies iOS 18 Control Center geometry (1x1 circles, 2x2 squircles, pill sliders) without touching colors or Volume HUD.",
+      "version": "2.0.0",
+      "author": "custom",
+      "description": "iOS 18 module corners, based on dayanch96/CC18. Corner radius only.",
       "section": "Control Center",
-      "file": "packages/com.custom.cc18style-1.2.0.json",
-      "sha256": "af40aabbc9510b23952fff59ad8ac1d264bc815fcacf9cb178c10a3a451f9ed5"
+      "file": "packages/com.custom.cc18style-2.0.0.json",
+      "sha256": "40d1e839a1c513db93da91b6aa7fe4b1c58f545b7342bed0a635284206c60269"
     },
     {
       "id": "com.custom.nosearchpill",
@@ -211,6 +211,16 @@
       "section": "Lock Screen",
       "file": "packages/com.custom.nolockquickactions-1.0.0.json",
       "sha256": "3dc5e23148ee9362c78e055d31157f4572e0236bfbae77b19e8f0115816b2901"
+    },
+    {
+      "id": "com.custom.ccdump",
+      "name": "CCDump",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Read-only: writes the real view tree of Control Center or the Island to the jinsb log.",
+      "section": "Debug",
+      "file": "packages/com.custom.ccdump-1.0.0.json",
+      "sha256": "c07155cc2a4f5c79faeb983910b39e120877efce979583a3080b343e84f0db1b"
     }
   ],
   "icon": "icon.png"

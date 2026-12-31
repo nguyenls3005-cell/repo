@@ -1,0 +1,37 @@
+{
+  "id": "com.custom.solariumccfix",
+  "name": "SolariumCCFix",
+  "version": "2.0.0",
+  "author": "custom",
+  "description": "Replaces the broken white module backgrounds with iOS 18 dark glass. Buttons and slider fills are left untouched.",
+  "section": "Control Center",
+  "prefs": [
+    {
+      "key": "bgOpacity",
+      "title": "Background opacity (%)",
+      "kind": "slider",
+      "default": 55,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "tintMode",
+      "title": "Style",
+      "kind": "choice",
+      "default": "Dark (iOS 18)",
+      "options": [
+        "Dark (iOS 18)",
+        "Pure Black",
+        "Custom"
+      ]
+    },
+    {
+      "key": "customColor",
+      "title": "Custom hex color",
+      "kind": "text",
+      "default": "#1C1C1E"
+    }
+  ],
+  "script": "// SolariumCCFix 2.0.0 - replaces ONLY the broken (white) module background material.\n// Buttons, toggles, glyphs and slider fills are never painted, so no square corners.\nvar enabled = true;\nvar PLATE = 770018;\nvar plates = {};   // material pointer -> {m, p}\nvar painted = {};  // plain view pointer -> {v, c}\nvar seen = 0, fixed = 0, logged = false;\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction recipeOf(v) {\n  try {\n    var l = v.layer();\n    if (className(l).indexOf(\"MTMaterial\") < 0) return \"\";\n    return String(l.recipeName() || \"\").toLowerCase();\n  } catch (_) { return \"\"; }\n}\nfunction sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }\nfunction subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }\n\nfunction parseHex(hex) {\n  var h = String(hex || \"\").trim().replace(/^#/, \"\");\n  if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;\n  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];\n}\nfunction glass() {\n  var op = Number(pref(\"bgOpacity\"));\n  if (isNaN(op)) op = 55;\n  var a = Math.max(0, Math.min(100, op)) / 100;\n  var mode = String(pref(\"tintMode\") || \"Dark (iOS 18)\");\n  var rgb = [0.11, 0.11, 0.12];\n  if (mode === \"Pure Black\") rgb = [0, 0, 0];\n  if (mode === \"Custom\") rgb = parseHex(pref(\"customColor\")) || rgb;\n  return cls(\"UIColor\").colorWithRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], a);\n}\nfunction radiusFor(w, h) {\n  var s = Math.min(w, h);\n  return s <= 100 ? s / 2 : 32;   // circle / capsule, or large 2x2 squircle\n}\nfunction isBright(col) {\n  if (!col) return false;\n  var p = String(col).split(\" \");\n  var n = p.slice(1).map(parseFloat);\n  if (String(col).indexOf(\"Gray\") >= 0) return n[0] > 0.85 && n[1] > 0.6;\n  return n.length >= 4 && n[0] > 0.85 && n[1] > 0.85 && n[2] > 0.85 && n[3] > 0.6;\n}\n\nfunction handleMaterial(m, inSlider, color) {\n  var sz = sizeOf(m), w = sz[0], h = sz[1];\n  if (w < 40 || h < 40) return;\n  var recipe = recipeOf(m);\n  var highlight = recipe.indexOf(\"highlight\") >= 0 || recipe.indexOf(\"modulefill\") >= 0;\n  var bigBlock = w > 100 && h > 100 && h < w * 1.6;\n  // highlight = active toggle or slider fill: white is correct there (iOS 18),\n  // except on a big 2x2 block, which should never be solid white.\n  if (highlight && !(bigBlock && !inSlider)) return;\n  if (!highlight && recipe && recipe.indexOf(\"module\") < 0) return;\n  if (!recipe && inSlider) return;\n\n  var key = ptr(m), rec = plates[key];\n  if (!rec) {\n    if (m.isHidden()) return;\n    var parent = m.superview();\n    if (!parent) return;\n    var p = cls(\"UIView\").alloc().initWithFrame_(m.frame());\n    p.setTag_(PLATE);\n    p.setUserInteractionEnabled_(false);\n    p.setAutoresizingMask_(18);\n    whenGone(p, \"setHidden:\", 1);\n    whenGone(m, \"setHidden:\", 0);\n    parent.insertSubview_aboveSubview_(p, m);\n    rec = plates[key] = { m: m, p: p };\n  }\n  var r = radiusFor(w, h);\n  try { var own = Number(m.layer().cornerRadius()); if (own > r) r = own; } catch (_) {}\n  rec.p.setFrame_(m.frame());\n  rec.p.setBackgroundColor_(color);\n  rec.p.layer().setCornerRadius_(r);\n  rec.p.layer().setCornerCurve_(Math.abs(w - h) < 1 && w <= 100 ? \"circular\" : \"continuous\");\n  rec.p.setHidden_(false);\n  m.setHidden_(true);\n  fixed++;\n}\n\nfunction walk(v, color, inSlider, depth) {\n  if (!v || depth > 12) return;\n  try {\n    if (v.tag() === PLATE) return;\n    var name = className(v).toLowerCase();\n    if (/imageview|label|glyph|capackage|artwork|roundbutton|volume/.test(name)) return;\n    seen++;\n    if (name.indexOf(\"slider\") >= 0) inSlider = true;\n    if (name.indexOf(\"mtmaterial\") >= 0) {\n      handleMaterial(v, inSlider, color);\n    } else if (!inSlider) {\n      // plain rounded view painted white on a big block\n      var sz = sizeOf(v);\n      if (sz[0] > 100 && sz[1] > 100 && (painted[ptr(v)] || isBright(v.backgroundColor()))) {\n        if (Number(v.layer().cornerRadius()) > 0) {\n          if (!painted[ptr(v)]) painted[ptr(v)] = { v: v, c: v.backgroundColor() };\n          v.setBackgroundColor_(color);\n          fixed++;\n        }\n      }\n    }\n    var subs = subviewsOf(v);\n    for (var i = 0; i < subs.length; i++) walk(subs[i], color, inSlider, depth + 1);\n  } catch (e) { log(\"[SolariumCCFix] \" + e); }\n}\n\nfunction restore() {\n  var k;\n  for (k in plates) { try { plates[k].p.removeFromSuperview(); plates[k].m.setHidden_(false); } catch (_) {} }\n  for (k in painted) { try { painted[k].v.setBackgroundColor_(painted[k].c); } catch (_) {} }\n  plates = {}; painted = {};\n}\n\nfunction apply() {\n  if (!enabled) return;\n  var roots = views(\"CCUIContentModuleContentContainerView\") || [];\n  if (!roots.length) return;\n  var color = glass();\n  seen = 0; fixed = 0;\n  for (var i = 0; i < roots.length; i++) walk(roots[i], color, false, 0);\n  if (!logged) { logged = true; log(\"[SolariumCCFix] modules=\" + roots.length + \" views=\" + seen + \" fixed=\" + fixed); }\n}\n\nafter(0.8, apply);\nevery(0.7, apply);\nonPrefs(function () { logged = false; apply(); });\nonSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });\n"
+}

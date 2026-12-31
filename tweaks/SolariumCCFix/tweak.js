@@ -1,171 +1,131 @@
-// SolariumCCFix 1.2.0 - material/color fix ONLY (0 hooks, 0 CGColor, 0 valueForKey_)
-// Never paints background on outer unclipped containers (fixes black square corners on Flashlight, Sliders, Volume HUD).
+// SolariumCCFix 2.0.0 - replaces ONLY the broken (white) module background material.
+// Buttons, toggles, glyphs and slider fills are never painted, so no square corners.
 var enabled = true;
+var PLATE = 770018;
+var plates = {};   // material pointer -> {m, p}
+var painted = {};  // plain view pointer -> {v, c}
+var seen = 0, fixed = 0, logged = false;
 
-function parseHex(hex, a) {
+function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
+function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
+function recipeOf(v) {
   try {
-    if (typeof hex !== "string") return null;
-    var h = hex.trim().replace(/^#/, "");
-    if (h.length !== 6) return null;
-    var r = parseInt(h.slice(0, 2), 16) / 255.0;
-    var g = parseInt(h.slice(2, 4), 16) / 255.0;
-    var b = parseInt(h.slice(4, 6), 16) / 255.0;
-    if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
-    return cls("UIColor").colorWithRed_green_blue_alpha_(r, g, b, a);
-  } catch (_) { return null; }
+    var l = v.layer();
+    if (className(l).indexOf("MTMaterial") < 0) return "";
+    return String(l.recipeName() || "").toLowerCase();
+  } catch (_) { return ""; }
 }
+function sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }
+function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
 
-function glassColor(a) {
-  var UIColor = cls("UIColor");
-  var mode = String(pref("tintMode") || "Dark Glass");
-  if (mode === "Pure Black") return UIColor.colorWithWhite_alpha_(0.0, a);
-  if (mode === "Clear Glass") return UIColor.clearColor();
-  if (mode === "Slate Blue") return UIColor.colorWithRed_green_blue_alpha_(0.10, 0.14, 0.22, a);
-  if (mode === "Custom") return parseHex(pref("customColor"), a) || UIColor.colorWithWhite_alpha_(0.08, a);
-  return UIColor.colorWithWhite_alpha_(0.08, a);
+function parseHex(hex) {
+  var h = String(hex || "").trim().replace(/^#/, "");
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
 }
-
-function isInVolumeHUD(v) {
-  try {
-    var cur = v;
-    for (var i = 0; i < 6 && cur; i++) {
-      var cn = String(cur.class() || "").toLowerCase();
-      if (cn.indexOf("volume") >= 0 && cn.indexOf("hud") >= 0) return true;
-      if (cn.indexOf("elasticvolume") >= 0 || cn.indexOf("sbvolume") >= 0) return true;
-      cur = cur.superview ? cur.superview() : null;
-    }
-  } catch (_) {}
-  return false;
+function glass() {
+  var op = Number(pref("bgOpacity"));
+  if (isNaN(op)) op = 55;
+  var a = Math.max(0, Math.min(100, op)) / 100;
+  var mode = String(pref("tintMode") || "Dark (iOS 18)");
+  var rgb = [0.11, 0.11, 0.12];
+  if (mode === "Pure Black") rgb = [0, 0, 0];
+  if (mode === "Custom") rgb = parseHex(pref("customColor")) || rgb;
+  return cls("UIColor").colorWithRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], a);
 }
-
-function isProtectedContent(low) {
-  return low.indexOf("imageview") >= 0 ||
-         low.indexOf("uilabel") >= 0 ||
-         low.indexOf("glyph") >= 0 ||
-         low.indexOf("capackage") >= 0 ||
-         low.indexOf("artwork") >= 0 ||
-         low.indexOf("symbol") >= 0 ||
-         low.indexOf("time") >= 0;
+function radiusFor(w, h) {
+  var s = Math.min(w, h);
+  return s <= 100 ? s / 2 : 32;   // circle / capsule, or large 2x2 squircle
 }
-
-function isBrightColor(col) {
+function isBright(col) {
   if (!col) return false;
-  try {
-    var desc = String(col || "");
-    if (desc.indexOf("UIExtendedGrayColorSpace 1 ") >= 0 ||
-        desc.indexOf("UIExtendedSRGBColorSpace 1 1 1 ") >= 0 ||
-        desc.indexOf("white") >= 0) {
-      return true;
-    }
-    var parts = desc.split(" ");
-    if (desc.indexOf("GrayColorSpace") >= 0 && parts.length >= 3) {
-      var g = parseFloat(parts[1]);
-      var a = parseFloat(parts[2]);
-      return !isNaN(g) && !isNaN(a) && g > 0.78 && a > 0.60;
-    }
-    if (desc.indexOf("RGBColorSpace") >= 0 && parts.length >= 5) {
-      var r = parseFloat(parts[1]);
-      var gr = parseFloat(parts[2]);
-      var b = parseFloat(parts[3]);
-      var al = parseFloat(parts[4]);
-      return !isNaN(r) && !isNaN(gr) && !isNaN(b) && !isNaN(al) && r > 0.78 && gr > 0.78 && b > 0.78 && al > 0.60;
-    }
-  } catch (_) {}
-  return false;
+  var p = String(col).split(" ");
+  var n = p.slice(1).map(parseFloat);
+  if (String(col).indexOf("Gray") >= 0) return n[0] > 0.85 && n[1] > 0.6;
+  return n.length >= 4 && n[0] > 0.85 && n[1] > 0.85 && n[2] > 0.85 && n[3] > 0.6;
 }
 
-function fixSubtree(v, bg, alpha, dimSliders, depth) {
-  if (!v || depth > 7) return;
+function handleMaterial(m, inSlider, color) {
+  var sz = sizeOf(m), w = sz[0], h = sz[1];
+  if (w < 40 || h < 40) return;
+  var recipe = recipeOf(m);
+  var highlight = recipe.indexOf("highlight") >= 0 || recipe.indexOf("modulefill") >= 0;
+  var bigBlock = w > 100 && h > 100 && h < w * 1.6;
+  // highlight = active toggle or slider fill: white is correct there (iOS 18),
+  // except on a big 2x2 block, which should never be solid white.
+  if (highlight && !(bigBlock && !inSlider)) return;
+  if (!highlight && recipe && recipe.indexOf("module") < 0) return;
+  if (!recipe && inSlider) return;
+
+  var key = ptr(m), rec = plates[key];
+  if (!rec) {
+    if (m.isHidden()) return;
+    var parent = m.superview();
+    if (!parent) return;
+    var p = cls("UIView").alloc().initWithFrame_(m.frame());
+    p.setTag_(PLATE);
+    p.setUserInteractionEnabled_(false);
+    p.setAutoresizingMask_(18);
+    whenGone(p, "setHidden:", 1);
+    whenGone(m, "setHidden:", 0);
+    parent.insertSubview_aboveSubview_(p, m);
+    rec = plates[key] = { m: m, p: p };
+  }
+  var r = radiusFor(w, h);
+  try { var own = Number(m.layer().cornerRadius()); if (own > r) r = own; } catch (_) {}
+  rec.p.setFrame_(m.frame());
+  rec.p.setBackgroundColor_(color);
+  rec.p.layer().setCornerRadius_(r);
+  rec.p.layer().setCornerCurve_(Math.abs(w - h) < 1 && w <= 100 ? "circular" : "continuous");
+  rec.p.setHidden_(false);
+  m.setHidden_(true);
+  fixed++;
+}
+
+function walk(v, color, inSlider, depth) {
+  if (!v || depth > 12) return;
   try {
-    var cname = String(v.class() || "");
-    var low = cname.toLowerCase();
-
-    // Never touch icons, labels, artwork, glyphs
-    if (isProtectedContent(low)) return;
-
-    // Never paint raw outer container rectangles (prevents black square corners)
-    var isOuterWrapper = low === "ccuicontentmodulecontainerview" ||
-                         low === "ccuicontentmodulecontentcontainerview" ||
-                         low === "ccuibuttonmoduleview" ||
-                         low === "ccuicontinuoussliderview" ||
-                         low === "ccuibasesliderview";
-    if (isOuterWrapper && depth === 0) {
-      try { v.setBackgroundColor_(cls("UIColor").clearColor()); } catch (_) {}
-    } else {
-      var isMat = low.indexOf("mtmaterial") >= 0 ||
-                  low.indexOf("visualeffect") >= 0 ||
-                  low.indexOf("backdrop") >= 0 ||
-                  low.indexOf("glass") >= 0 ||
-                  low.indexOf("solarium") >= 0 ||
-                  low.indexOf("captureonly") >= 0;
-
-      var isBg = low.indexOf("backgroundview") >= 0 ||
-                 low.indexOf("platterview") >= 0 ||
-                 low.indexOf("fillview") >= 0 ||
-                 low.indexOf("selectedstate") >= 0 ||
-                 low.indexOf("slidermodulebackground") >= 0;
-
-      var bright = false;
-      try { bright = isBrightColor(v.backgroundColor()); } catch (_) {}
-
-      if (isMat) {
-        // Broken Solarium MTMaterial / backdrop draws blinding white luminance:
-        // Replace with soft translucent dark glass and lower material alpha so white bleed is killed
-        v.setBackgroundColor_(bg);
-        v.setAlpha_(alpha === 0 ? 0.0 : 0.35);
-      } else if (low.indexOf("selectedstate") >= 0) {
-        if (dimSliders) {
-          v.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(1.0, 0.28));
-        }
-      } else if (isBg || bright) {
-        if (bright && !isBg && !dimSliders) {
-          // leave bright fills alone if user turned off dimSliders
-        } else {
-          v.setBackgroundColor_(bg);
+    if (v.tag() === PLATE) return;
+    var name = className(v).toLowerCase();
+    if (/imageview|label|glyph|capackage|artwork|roundbutton|volume/.test(name)) return;
+    seen++;
+    if (name.indexOf("slider") >= 0) inSlider = true;
+    if (name.indexOf("mtmaterial") >= 0) {
+      handleMaterial(v, inSlider, color);
+    } else if (!inSlider) {
+      // plain rounded view painted white on a big block
+      var sz = sizeOf(v);
+      if (sz[0] > 100 && sz[1] > 100 && (painted[ptr(v)] || isBright(v.backgroundColor()))) {
+        if (Number(v.layer().cornerRadius()) > 0) {
+          if (!painted[ptr(v)]) painted[ptr(v)] = { v: v, c: v.backgroundColor() };
+          v.setBackgroundColor_(color);
+          fixed++;
         }
       }
     }
+    var subs = subviewsOf(v);
+    for (var i = 0; i < subs.length; i++) walk(subs[i], color, inSlider, depth + 1);
+  } catch (e) { log("[SolariumCCFix] " + e); }
+}
 
-    var subs = v.subviews() || [];
-    for (var i = 0; i < subs.length; i++) {
-      fixSubtree(subs[i], bg, alpha, dimSliders, depth + 1);
-    }
-  } catch (_) {}
+function restore() {
+  var k;
+  for (k in plates) { try { plates[k].p.removeFromSuperview(); plates[k].m.setHidden_(false); } catch (_) {} }
+  for (k in painted) { try { painted[k].v.setBackgroundColor_(painted[k].c); } catch (_) {} }
+  plates = {}; painted = {};
 }
 
 function apply() {
   if (!enabled) return;
-  var op = Number(pref("bgOpacity"));
-  if (isNaN(op) || op < 0) op = 52;
-  if (op > 95) op = 95;
-  var alpha = op / 100.0;
-  var bg = glassColor(alpha);
-  var dimSliders = !!pref("dimWhiteSliders");
-
-  var ccClasses = [
-    "CCUIContentModuleContentContainerView",
-    "CCUIContentModuleContainerView",
-    "CCUIButtonModuleView",
-    "CCUIRoundButton",
-    "CCUIContinuousSliderView",
-    "CCUIBaseSliderView",
-    "CCUISelectedStateBackgroundView",
-    "MRUPlatterView",
-    "MRUNowPlayingControlsView",
-    "MRUNowPlayingView"
-  ];
-  for (var c = 0; c < ccClasses.length; c++) {
-    var list = views(ccClasses[c]) || [];
-    for (var i = 0; i < list.length; i++) {
-      var v = list[i];
-      if (!v) continue;
-      if (isInVolumeHUD(v)) continue;
-      fixSubtree(v, bg, alpha, dimSliders, 0);
-    }
-  }
+  var roots = views("CCUIContentModuleContentContainerView") || [];
+  if (!roots.length) return;
+  var color = glass();
+  seen = 0; fixed = 0;
+  for (var i = 0; i < roots.length; i++) walk(roots[i], color, false, 0);
+  if (!logged) { logged = true; log("[SolariumCCFix] modules=" + roots.length + " views=" + seen + " fixed=" + fixed); }
 }
 
 after(0.8, apply);
-every(2, apply);
-onPrefs(apply);
-onSwitch(function (s) { enabled = !!s; if (enabled) apply(); });
+every(0.7, apply);
+onPrefs(function () { logged = false; apply(); });
+onSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });
