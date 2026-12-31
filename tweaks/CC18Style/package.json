@@ -1,9 +1,9 @@
 {
   "id": "com.custom.cc18style",
   "name": "CC18 Style",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "custom (inspired by dvntm CC18)",
-  "description": "Round/customize Control Center modules (circle, soft rounded, or square) plus optional transparent background.",
+  "description": "Round/customize Control Center modules using proper UIView targets (1x1 circles, 2x2 squircles) plus optional transparent backdrop.",
   "section": "Control Center",
   "prefs": [
     {

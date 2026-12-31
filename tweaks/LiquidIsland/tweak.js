@@ -1,4 +1,4 @@
-// LiquidIsland 1.3.0 - ZERO valueForKey_, ZERO views("UIView"), ZERO hooks
+// LiquidIsland 1.4.0 - ZERO valueForKey_, ZERO views("UIView"), ZERO CGColor, ZERO hooks
 var enabled = true;
 
 function parseHex(hex, a) {
@@ -24,11 +24,39 @@ function tintColor(a) {
   return UIColor.colorWithWhite_alpha_(0.0, a);
 }
 
+function isDarkColor(col) {
+  if (!col) return false;
+  try {
+    var desc = String(col || "");
+    if (desc.indexOf("UIExtendedGrayColorSpace 0 ") >= 0 ||
+        desc.indexOf("UIExtendedSRGBColorSpace 0 0 0 ") >= 0) {
+      return true;
+    }
+    var parts = desc.split(" ");
+    if (desc.indexOf("GrayColorSpace") >= 0 && parts.length >= 3) {
+      var g = parseFloat(parts[1]);
+      var a = parseFloat(parts[2]);
+      return !isNaN(g) && !isNaN(a) && g < 0.12 && a > 0.70;
+    }
+    if (desc.indexOf("RGBColorSpace") >= 0 && parts.length >= 5) {
+      var r = parseFloat(parts[1]);
+      var gr = parseFloat(parts[2]);
+      var b = parseFloat(parts[3]);
+      var al = parseFloat(parts[4]);
+      return !isNaN(r) && !isNaN(gr) && !isNaN(b) && !isNaN(al) && r < 0.12 && gr < 0.12 && b < 0.12 && al > 0.70;
+    }
+  } catch (_) {}
+  return false;
+}
+
 function walkContainer(v, bgAlpha, bgColor, hideShadow, depth) {
-  if (!v || depth > 2) return;
+  if (!v || depth > 6) return;
   try {
     var low = String(v.class() || "").toLowerCase();
-    if (low.indexOf("imageview") >= 0 || low.indexOf("uilabel") >= 0) return;
+    if (low.indexOf("imageview") >= 0 || low.indexOf("uilabel") >= 0 ||
+        low.indexOf("uibutton") >= 0 || low.indexOf("glyph") >= 0) {
+      return;
+    }
 
     if (low.indexOf("shadow") >= 0 || low.indexOf("keyline") >= 0 || low.indexOf("border") >= 0) {
       whenGone(v, "setHidden:", 0);
@@ -36,15 +64,33 @@ function walkContainer(v, bgAlpha, bgColor, hideShadow, depth) {
       return;
     }
 
-    if (low.indexOf("background") >= 0 || low.indexOf("platter") >= 0 ||
-        low.indexOf("backdrop") >= 0 || low.indexOf("material") >= 0 ||
-        low.indexOf("curtain") >= 0 || low.indexOf("jello") >= 0 ||
-        low.indexOf("fill") >= 0) {
-      v.setBackgroundColor_(enabled ? bgColor : cls("UIColor").blackColor());
-      v.setAlpha_(enabled ? (bgAlpha === 0 ? 0.0 : 1.0) : 1.0);
+    if (low.indexOf("gainmap") >= 0) {
+      whenGone(v, "setHidden:", 0);
+      v.setHidden_(enabled && bgAlpha < 0.99);
       return;
     }
 
+    var isBgClass = low.indexOf("background") >= 0 ||
+                    low.indexOf("platter") >= 0 ||
+                    low.indexOf("backdrop") >= 0 ||
+                    low.indexOf("material") >= 0 ||
+                    low.indexOf("curtain") >= 0 ||
+                    low.indexOf("jello") >= 0 ||
+                    low.indexOf("fill") >= 0 ||
+                    low.indexOf("obsidian") >= 0 ||
+                    low.indexOf("chrome") >= 0;
+
+    var darkBg = false;
+    try { darkBg = isDarkColor(v.backgroundColor()); } catch (_) {}
+
+    if (isBgClass || darkBg) {
+      v.setBackgroundColor_(enabled ? bgColor : cls("UIColor").blackColor());
+      if (isBgClass && low.indexOf("backdrop") >= 0) {
+        v.setAlpha_(enabled ? (bgAlpha === 0 ? 0.0 : 0.85) : 1.0);
+      }
+    }
+
+    // Always recurse into subviews up to depth 6 so inner solid-black layers get updated
     var subs = v.subviews() || [];
     for (var i = 0; i < subs.length; i++) {
       walkContainer(subs[i], bgAlpha, bgColor, hideShadow, depth + 1);
@@ -60,7 +106,22 @@ function apply() {
   var bgColor = tintColor(bgAlpha);
   var hideShadow = !!pref("hideShadow");
 
-  var targets = ["SBSystemApertureContainerView", "SBSystemApertureCurtainView"];
+  // Hide _SBGainMapView directly if present
+  var gm = views("_SBGainMapView") || [];
+  for (var g = 0; g < gm.length; g++) {
+    try {
+      whenGone(gm[g], "setHidden:", 0);
+      gm[g].setHidden_(enabled && bgAlpha < 0.99);
+    } catch (_) {}
+  }
+
+  var targets = [
+    "SBSystemApertureContainerView",
+    "SBSystemApertureCurtainView",
+    "SBSystemApertureView",
+    "SAUIElementView",
+    "_SBSystemApertureIndicatorContainerView"
+  ];
   for (var t = 0; t < targets.length; t++) {
     var list = views(targets[t]) || [];
     for (var i = 0; i < list.length; i++) {
@@ -69,7 +130,7 @@ function apply() {
   }
 }
 
-after(3.0, apply);
-every(6, apply);
+after(1.5, apply);
+every(2, apply);
 onPrefs(apply);
 onSwitch(function (s) { enabled = !!s; apply(); });

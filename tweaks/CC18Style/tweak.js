@@ -1,4 +1,4 @@
-// CC18 Style - safe Control Center module corner radius & opacity (0 hooks, 0 CGColor)
+// CC18 Style 1.1.0 - proper UIView targets, iOS 18 1x1 circle / 2x2 squircle geometry (0 hooks, 0 CGColor, 0 valueForKey_)
 var enabled = true;
 
 function targetRadius(w, h) {
@@ -9,7 +9,8 @@ function targetRadius(w, h) {
     var cr = Number(pref("customRadius"));
     return isNaN(cr) || cr < 0 ? 24 : cr;
   }
-  // Round (iOS 18): half of smaller side for 1x1 / pill modules
+  // Round (iOS 18): 2x2 Connectivity & Media modules stay squircle (24), 1x1 buttons & sliders are full pill/circle
+  if (w > 110 && h > 110) return 24.0;
   return Math.min(w, h) / 2.0;
 }
 
@@ -23,8 +24,23 @@ function applyModule(v, alpha) {
     try {
       v.setClipsToBounds_(true);
       var lyr = v.layer();
-      if (lyr) lyr.setCornerRadius_(enabled ? r : 18);
+      if (lyr) lyr.setCornerRadius_(enabled ? r : 22);
     } catch (_) {}
+  } catch (_) {}
+}
+
+function clearBackdropIn(v, clearBg, depth) {
+  if (!v || depth > 3) return;
+  try {
+    var cname = String(v.class() || "");
+    if (cname.indexOf("MTMaterialView") >= 0 || cname.indexOf("Backdrop") >= 0) {
+      v.setAlpha_(clearBg ? 0.0 : 1.0);
+      return;
+    }
+    var subs = v.subviews() || [];
+    for (var i = 0; i < subs.length; i++) {
+      clearBackdropIn(subs[i], clearBg, depth + 1);
+    }
   } catch (_) {}
 }
 
@@ -37,10 +53,12 @@ function apply() {
 
   var modClasses = [
     "CCUIContentModuleContentContainerView",
+    "CCUIContentModuleContainerView",
     "CCUIContinuousSliderView",
-    "CCUIToggleViewController",
-    "CCUIMenuModuleViewController",
-    "CCUIButtonModuleView"
+    "CCUISliderModuleBackgroundView",
+    "CCUIButtonModuleView",
+    "CCUIRoundButton",
+    "MRUPlatterView"
   ];
   for (var c = 0; c < modClasses.length; c++) {
     var list = views(modClasses[c]) || [];
@@ -49,29 +67,16 @@ function apply() {
     }
   }
 
-  // Optional transparent CC background overlay
-  var bgClasses = ["CCUIModularControlCenterOverlayViewController", "CCUIHeaderPocketView"];
+  var bgClasses = ["CCUIHeaderPocketView", "CCUIModularControlCenterView"];
   for (var b = 0; b < bgClasses.length; b++) {
     var blist = views(bgClasses[b]) || [];
     for (var j = 0; j < blist.length; j++) {
-      var bv = blist[j];
-      if (!bv) continue;
-      try {
-        var subs = bv.subviews() || [];
-        for (var k = 0; k < subs.length; k++) {
-          var s = subs[k];
-          if (!s) continue;
-          var cname = String(s.class() || "");
-          if (cname.indexOf("MTMaterialView") >= 0 || cname.indexOf("Backdrop") >= 0) {
-            s.setAlpha_(clearBg ? 0.0 : 1.0);
-          }
-        }
-      } catch (_) {}
+      clearBackdropIn(blist[j], clearBg, 0);
     }
   }
 }
 
-after(1.5, apply);
-every(8, apply);
+after(1.0, apply);
+every(2, apply);
 onPrefs(apply);
 onSwitch(function (s) { enabled = !!s; apply(); });
