@@ -1,20 +1,41 @@
 {
   "id": "com.custom.gravitation",
   "name": "Gravitation",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Kritanta (jinsb port)",
-  "description": "Port 1-1 of KritantaDev/Gravitation: real native UIKit Dynamics (UIDynamicAnimator, UIGravityBehavior, UICollisionBehavior, UIDynamicItemBehavior) on SBIconListView icons. Cleanly restores exact icon positions when disabled.",
+  "description": "Port 1-1 of KritantaDev/Gravitation with pull-mode CoreMotion gyro + shake detection (no ObjC blocks needed) and native 60/120Hz UIKit Dynamics on SBIconListView.",
   "section": "Home Screen",
   "prefs": [
     {
-      "key": "gravityActive",
-      "title": "Bật trọng lực ngay",
+      "key": "gyroEnabled",
+      "title": "Dùng cảm biến xoay (Gyro)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "shakeToToggle",
+      "title": "Lắc máy để rớt / thu icon",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "shakeSensitivity",
+      "title": "Ngưỡng lắc (G, thấp = nhạy hơn)",
+      "kind": "slider",
+      "default": 1.15,
+      "min": 0.5,
+      "max": 2.5,
+      "step": 0.05
+    },
+    {
+      "key": "startDropped",
+      "title": "Rớt ngay khi bật tweak",
       "kind": "switch",
       "default": true
     },
     {
       "key": "direction",
-      "title": "Hướng trọng lực",
+      "title": "Hướng mặc định (khi tắt Gyro)",
       "kind": "choice",
       "default": "Xuống (Down)",
       "options": [
@@ -29,8 +50,8 @@
       "key": "magnitude",
       "title": "Cường độ trọng lực",
       "kind": "slider",
-      "default": 1.0,
-      "min": 0.2,
+      "default": 1.1,
+      "min": 0.3,
       "max": 2.5,
       "step": 0.1
     },
@@ -54,11 +75,6 @@
       "title": "Áp dụng cả Dock",
       "kind": "switch",
       "default": false
-    },
-    {
-      "key": "noteMotion",
-      "title": "Lưu ý: jinsb không truyền được ObjC block cho CMMotionManager, nên hướng trọng lực chỉnh ở đây.",
-      "kind": "note"
     }
   ]
 }

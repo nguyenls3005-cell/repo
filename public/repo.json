@@ -96,12 +96,12 @@
     {
       "id": "com.custom.gravitation",
       "name": "Gravitation",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Kritanta (jinsb port)",
-      "description": "Port 1-1 of KritantaDev/Gravitation: real native UIKit Dynamics (UIDynamicAnimator, UIGravityBehavior, UICollisionBehavior, UIDynamicItemBehavior) on SBIconListView icons. Cleanly restores exact icon positions when disabled.",
+      "description": "Port 1-1 of KritantaDev/Gravitation with pull-mode CoreMotion gyro + shake detection (no ObjC blocks needed) and native 60/120Hz UIKit Dynamics on SBIconListView.",
       "section": "Home Screen",
-      "file": "packages/com.custom.gravitation-1.0.0.json",
-      "sha256": "d1a355265ce1d5d146426ef97e4438aa5e5cf10ecd7182b64dcdc27cfdc0b3d8"
+      "file": "packages/com.custom.gravitation-1.1.0.json",
+      "sha256": "0c59c74597f71daf11bcf6f643ec1cc284886781f69e717c1defc4325855b570"
     }
   ]
 }
