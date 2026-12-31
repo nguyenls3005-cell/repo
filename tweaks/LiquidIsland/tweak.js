@@ -1,10 +1,12 @@
-// LiquidIsland 2.4.0 - fixes bgOpacity slider (0% -> 95% now visibly changes the Dynamic
-// Island background immediately) by applying the tint directly to SBSystemApertureContainerView
-// and clearing duplicate nested black layers. Keeps a clean solid-black camera/sensor cap so
-// screenshots never show a white hole over the hardware cutout. Zero log spam.
+// LiquidIsland 2.5.0 - fixes two bugs reported on iOS 27.2.1:
+// 1. bgOpacity (0% -> 95%) now visibly updates SBSystemApertureContainerView + its CALayer
+//    and clears stacked duplicate black backing views/layers (also hooked on layoutSubviews).
+// 2. Never paints MRUWaveformView / MRUHapticView / WaveformView (eliminates black square artifact),
+//    and hides sensorCap whenever any expanded or trailing/leading activity is showing.
 var enabled = true;
-var painted = {};  // view pointer -> {v, c}
-var hidden = {};   // view pointer -> v
+var painted = {};  // view ptr -> {v, c}
+var lpainted = {}; // layer ptr -> {l, c}
+var hidden = {};   // view ptr -> v
 var CAP = 770021, SPLIT = 770022;
 var wins = [], boxes = [], caps = {}, scannedAt = 0, boxedAt = 0;
 var autoRect = null;
@@ -33,22 +35,32 @@ function tintColor() {
 }
 function isBlack(col) {
   if (!col) return false;
-  var s = String(col), n = s.split(" ").slice(1).map(parseFloat);
-  if (s.indexOf("Gray") >= 0) return n.length >= 2 && n[0] < 0.08 && n[1] > 0.5;
-  return n.length >= 4 && n[0] < 0.08 && n[1] < 0.08 && n[2] < 0.08 && n[3] > 0.5;
+  var s = String(col);
+  if (s.indexOf("labelColor") >= 0) return false;
+  var n = s.split(" ").slice(1).map(parseFloat);
+  if (s.indexOf("Gray") >= 0) return n.length >= 2 && n[0] < 0.15 && n[1] > 0.5;
+  return n.length >= 4 && n[0] < 0.15 && n[1] < 0.15 && n[2] < 0.15 && n[3] > 0.5;
+}
+function isProtectedName(lower) {
+  return /imageview|label|glyph|capackage|button|artwork|waveform|haptic|mru|equalizer|visualizer|symbol/.test(lower);
 }
 function hide(v, on) {
   var k = ptr(v);
   if (on) { if (!hidden[k]) { whenGone(v, "setHidden:", 0); hidden[k] = v; } v.setHidden_(true); }
   else if (hidden[k]) { try { v.setHidden_(false); } catch (_) {} delete hidden[k]; }
 }
-function paint(v, col) {
+function paintView(v, col, cgColor) {
   var k = ptr(v);
   if (!painted[k]) painted[k] = { v: v, c: v.backgroundColor() };
   v.setBackgroundColor_(col);
+  try {
+    var l = v.layer();
+    var lk = ptr(l);
+    if (!lpainted[lk]) lpainted[lk] = { l: l, c: l.backgroundColor() };
+    l.setBackgroundColor_(cgColor);
+  } catch (_) {}
 }
 
-// Measure resting Dynamic Island pill directly from the device.
 function measureAuto(win) {
   for (var i = 0; i < boxes.length; i++) {
     try {
@@ -68,33 +80,55 @@ function measureAuto(win) {
   }
 }
 
-// Inside each SBSystemApertureContainerView, apply the single chosen tint color ONCE
-// (so 0% is truly clear, 50% is translucent, 95% is nearly opaque) and clear nested black layers.
-function walkContainer(v, color, covered, depth, state) {
-  if (!v || depth > 14 || state.count > 500) return covered;
+function styleContainer(container, color, cgColor) {
+  if (!enabled || !container) return;
+  try {
+    var clear = cls("UIColor").clearColor();
+    var clearCG = clear.CGColor();
+    walkContainer(container, color, cgColor, clear, clearCG, false, 0, { count: 0 });
+  } catch (_) {}
+}
+
+function walkContainer(v, color, cgColor, clear, clearCG, covered, depth, state) {
+  if (!v || depth > 10 || state.count > 260) return covered;
   try {
     var tag = v.tag();
     if (tag === CAP || tag === SPLIT) return covered;
     state.count++;
     var name = className(v);
     var lower = name.toLowerCase();
-    if (/imageview|label|glyph|capackage|button/.test(lower)) return covered;
+    // Never paint waveform/haptic/icon/label views (prevents black square behind audio waveform).
+    if (isProtectedName(lower)) {
+      if (painted[ptr(v)]) {
+        try { v.setBackgroundColor_(clear); } catch (_) {}
+      }
+      return covered;
+    }
     if (lower.indexOf("gainmap") >= 0) { hide(v, opacity() < 0.99); return covered; }
     if (/shadow|keyline/.test(lower)) { hide(v, !!pref("hideShadow")); return covered; }
 
     var k = ptr(v);
     if (name === "SBSystemApertureContainerView") {
-      // Force the main island container itself to always carry the user's chosen opacity!
-      paint(v, color);
+      paintView(v, color, cgColor);
       covered = true;
     } else if (painted[k] || isBlack(v.backgroundColor())) {
-      paint(v, covered ? cls("UIColor").clearColor() : color);
+      paintView(v, covered ? clear : color, covered ? clearCG : cgColor);
       covered = true;
+    } else if (covered) {
+      // Also clear pure-black CALayer backing inside the container so 0%-95% really shows.
+      try {
+        var l = v.layer();
+        if (l && isBlack(l.backgroundColor())) {
+          var lk = ptr(l);
+          if (!lpainted[lk]) lpainted[lk] = { l: l, c: l.backgroundColor() };
+          l.setBackgroundColor_(clearCG);
+        }
+      } catch (_) {}
     }
 
     var subs = subviewsOf(v);
     for (var i = 0; i < subs.length; i++) {
-      walkContainer(subs[i], color, covered, depth + 1, state);
+      walkContainer(subs[i], color, cgColor, clear, clearCG, covered, depth + 1, state);
     }
   } catch (_) {}
   return covered;
@@ -130,13 +164,17 @@ function findBoxes(v, out, depth) {
   for (var i = 0; i < subs.length; i++) findBoxes(subs[i], out, depth + 1);
 }
 function isActive(baseW, baseH) {
+  var visibleCount = 0;
   for (var i = 0; i < boxes.length; i++) {
     try {
       var b = boxes[i], sz = sizeOf(b);
-      if (!b.isHidden() && Number(b.alpha()) > 0.01 && (sz[0] > baseW + 12 || sz[1] > baseH + 8)) return true;
+      if (b.isHidden() || Number(b.alpha()) <= 0.01) continue;
+      if (sz[0] > 18 && sz[1] > 18) visibleCount++;
+      if (sz[0] > baseW + 10 || sz[1] > baseH + 8) return true;
     } catch (_) {}
   }
-  return false;
+  // If more than 1 visible aperture container exists (compact leading/trailing split), hide cap.
+  return visibleCount > 1;
 }
 
 function updateCap() {
@@ -176,7 +214,8 @@ function updateCap() {
       var splitShown = !!split && !split.isHidden();
       cap.setFrame_([(bounds[2] - w) / 2, y, w, h]);
       cap.layer().setCornerRadius_(h / 2);
-      cap.setHidden_(bounds[2] > bounds[3] || (!active && splitShown));
+      cap.setClipsToBounds_(true);
+      cap.setHidden_(bounds[2] > bounds[3] || active || splitShown);
     }
   } catch (_) {}
 }
@@ -184,22 +223,35 @@ function updateCap() {
 function restore() {
   var k;
   for (k in painted) { try { painted[k].v.setBackgroundColor_(painted[k].c); } catch (_) {} }
+  for (k in lpainted) { try { lpainted[k].l.setBackgroundColor_(lpainted[k].c); } catch (_) {} }
   for (k in hidden) { try { hidden[k].setHidden_(false); } catch (_) {} }
   for (k in caps) { try { caps[k].removeFromSuperview(); } catch (_) {} }
-  painted = {}; hidden = {}; caps = {};
+  painted = {}; lpainted = {}; hidden = {}; caps = {};
 }
 
 function apply() {
   if (!enabled) return;
   findWindows();
   var color = tintColor();
+  var cgColor = null;
+  try { cgColor = color.CGColor(); } catch (_) {}
+  var clear = cls("UIColor").clearColor();
+  var clearCG = clear.CGColor();
   var state = { count: 0 };
-  for (var i = 0; i < wins.length; i++) walkContainer(wins[i], color, false, 0, state);
+  for (var i = 0; i < wins.length; i++) walkContainer(wins[i], color, cgColor, clear, clearCG, false, 0, state);
   updateCap();
 }
 
+hook("SBSystemApertureContainerView", "layoutSubviews", function (self, orig) {
+  orig();
+  if (!enabled) return;
+  var color = tintColor();
+  var cgColor = null;
+  try { cgColor = color.CGColor(); } catch (_) {}
+  styleContainer(self, color, cgColor);
+});
+
 after(0.8, apply);
-every(0.45, apply);
-every(0.25, updateCap);
+every(0.5, apply);
 onPrefs(function () { apply(); });
 onSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });

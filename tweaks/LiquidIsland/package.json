@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "author": "custom",
-  "description": "Transparent Dynamic Island with live bgOpacity (0%-95%) applied directly to the island container, plus an auto-fitted solid black camera/sensor cap for screenshots. Zero log spam.",
+  "description": "Transparent Dynamic Island with live bgOpacity (0%-95%) applied directly to SBSystemApertureContainerView & its layer, clears nested duplicate black backing layers, and never paints a black square behind MRUWaveformView.",
   "section": "Status Bar",
   "prefs": [
     {

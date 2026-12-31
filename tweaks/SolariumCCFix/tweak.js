@@ -1,31 +1,27 @@
-// SolariumCCFix 2.3.0 - fixes solid-white CC modules/sliders WITHOUT hiding the full-screen
-// Control Center backdrop blur. Uses dark translucent glass plates behind glyphs so icons stay
-// visible and never get covered by solid white. Zero config, zero log spam.
+// SolariumCCFix 2.4.0 - root-cause fix from jinsb_log.txt on iOS 27.2.1:
+// In Light Mode, Control Center modules (CCUIContentModuleContentContainerView, CCUIPodLayoutView,
+// MediaControls.MediaControlsModuleSessionView, _CCUIBaseSliderContentView) use UIDynamicSystemColor
+// named "systemBackgroundColor" (no float values in description!), which v2.3.0 missed completely.
 var enabled = true;
 var PLATE = 770018;
-var plates = {};     // material pointer -> {m, p}
-var painted = {};    // view pointer -> {v, c}
-var lpainted = {};   // layer pointer -> {l, c}
+var plates = {};     // material ptr -> {m, p}
+var painted = {};    // view ptr -> {v, c}
+var lpainted = {};   // layer ptr -> {l, c}
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
 function sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }
 function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
-
-function isFullScreen(w, h) {
-  return (w > 330 && h > 480) || h > 650;
-}
+function isFullScreen(w, h) { return (w > 330 && h > 480) || h > 650; }
 
 function recipeOf(v) {
-  try {
-    if (typeof v.recipeName === "function") {
-      var vr = String(v.recipeName() || "").toLowerCase();
-      if (vr) return vr;
-    }
-  } catch (_) {}
+  var vn = className(v);
+  if (vn.indexOf("MTMaterial") >= 0) {
+    try { return String(v.recipeName() || "").toLowerCase(); } catch (_) {}
+  }
   try {
     var l = v.layer();
-    if (className(l).indexOf("MTMaterial") >= 0) {
+    if (l && className(l).indexOf("MTMaterial") >= 0) {
       return String(l.recipeName() || "").toLowerCase();
     }
   } catch (_) {}
@@ -49,11 +45,19 @@ function glassColor(alphaOverride) {
 }
 function radiusFor(w, h) {
   var s = Math.min(w, h);
-  return s <= 100 ? s / 2 : 32;
+  return s <= 100 ? s / 2 : 25;
 }
 function isBright(col) {
   if (!col) return false;
   var s = String(col);
+  // Explicit fix for iOS 27.2.1 UIDynamicSystemColor tiles that render pure white in Light Mode.
+  if (s.indexOf("systemBackgroundColor") >= 0 ||
+      s.indexOf("secondarySystemBackgroundColor") >= 0 ||
+      s.indexOf("tertiarySystemBackgroundColor") >= 0 ||
+      s.indexOf("systemGroupedBackgroundColor") >= 0) {
+    if (s.indexOf("alpha = 0,") >= 0 || s.indexOf("alpha=0") >= 0) return false;
+    return true;
+  }
   var n = s.split(" ").slice(1).map(parseFloat);
   if (s.indexOf("Gray") >= 0) return n.length >= 2 && n[0] > 0.78 && n[1] > 0.45;
   return n.length >= 4 && n[0] > 0.78 && n[1] > 0.78 && n[2] > 0.78 && n[3] > 0.45;
@@ -72,14 +76,11 @@ function makePlate(frame, color) {
 
 function handleMaterial(m, inSlider, color) {
   var sz = sizeOf(m), w = sz[0], h = sz[1];
-  if (w < 36 || h < 36) return;
-  // NEVER hide the full-screen Control Center background blur!
-  if (isFullScreen(w, h)) return;
+  if (w < 36 || h < 36 || isFullScreen(w, h)) return;
   var recipe = recipeOf(m);
   if (recipe.indexOf("overlay") >= 0 || recipe.indexOf("fullscreen") >= 0) return;
   var highlight = recipe.indexOf("highlight") >= 0 || recipe.indexOf("modulefill") >= 0;
   var bigBlock = w > 100 && h > 100;
-  // Keep small active toggle highlights & slider fill white like iOS 18.
   if (highlight && !bigBlock) return;
   if (inSlider && highlight) return;
 
@@ -91,7 +92,6 @@ function handleMaterial(m, inSlider, color) {
     var p = makePlate(m.frame(), color);
     whenGone(p, "setHidden:", 1);
     whenGone(m, "setHidden:", 0);
-    // Insert at the SAME level behind sibling icons/glyphs, never above them!
     try { parent.insertSubview_belowSubview_(p, m); }
     catch (_) { parent.insertSubview_atIndex_(p, 0); }
     rec = plates[key] = { m: m, p: p };
@@ -111,8 +111,17 @@ function handleMaterial(m, inSlider, color) {
   m.setHidden_(true);
 }
 
+function isModuleContainer(name) {
+  return name.indexOf("ccuicontentmodulecontentcontainerview") >= 0 ||
+         name.indexOf("ccuipodlayoutview") >= 0 ||
+         name.indexOf("mediacontrolsmodulesessionview") >= 0 ||
+         name.indexOf("_ccuibaseslidercontentview") >= 0 ||
+         name.indexOf("ccuicontroltemplateview") >= 0 ||
+         name.indexOf("ccuibuttonmoduleview") >= 0;
+}
+
 function fixLayerBg(l, cgColor, depth) {
-  if (!l || depth > 4) return;
+  if (!l || depth > 3) return;
   try {
     var b = l.bounds();
     if (!b || b[2] < 36 || b[3] < 36 || isFullScreen(b[2], b[3])) return;
@@ -132,12 +141,11 @@ function walk(v, color, cgColor, inSlider, inModule, depth) {
   try {
     if (v.tag() === PLATE) return;
     var name = className(v).toLowerCase();
-    if (/imageview|label|glyph|capackage|artwork|symbolview|marquee/.test(name)) return;
+    if (/imageview|label|glyph|capackage|artwork|symbolview|marquee|overlaybackground/.test(name)) return;
     var sz = sizeOf(v), w = sz[0], h = sz[1];
-    if (name.indexOf("ccuicontentmodulecontentcontainerview") >= 0) inModule = true;
+    if (isModuleContainer(name)) inModule = true;
     if (name.indexOf("slider") >= 0) inSlider = true;
 
-    // Only modify backgrounds INSIDE CC modules, never the full-screen CC overlay backdrop.
     if (inModule && !isFullScreen(w, h)) {
       if (name.indexOf("mtmaterial") >= 0) {
         handleMaterial(v, inSlider, color);
@@ -147,6 +155,7 @@ function walk(v, color, cgColor, inSlider, inModule, depth) {
         if (!isSliderFill && (painted[k] || isBright(v.backgroundColor()))) {
           if (!painted[k]) painted[k] = { v: v, c: v.backgroundColor() };
           v.setBackgroundColor_(color);
+          try { v.setClipsToBounds_(true); } catch (_) {}
         }
         if ((w > 100 && h > 100) || (inSlider && !isSliderFill)) {
           fixLayerBg(v.layer(), cgColor, 0);
@@ -193,8 +202,7 @@ function apply() {
   try { cgColor = color.CGColor(); } catch (_) {}
   for (var i = 0; i < roots.length; i++) {
     var rName = className(roots[i]).toLowerCase();
-    var startInMod = rName.indexOf("ccuicontentmodulecontentcontainerview") >= 0;
-    walk(roots[i], color, cgColor, false, startInMod, 0);
+    walk(roots[i], color, cgColor, false, isModuleContainer(rName), 0);
   }
 }
 

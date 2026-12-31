@@ -212,6 +212,10 @@ function refreshNet() {
   for (var i = 0; i < bars.length; i++) scanNetBar(bars[i], font, color, bg, pill, hide, 0);
 }
 
+function isAttrStr(o) {
+  try { return !!o && String(o.class() || "").indexOf("AttributedString") >= 0; } catch (_) { return false; }
+}
+
 hook("STUIStatusBarStringView", "setText:", function (self, orig, text) {
   try {
     if (enabled && typeof text === "string" && text.indexOf(":") !== -1) {
@@ -224,7 +228,7 @@ hook("STUIStatusBarStringView", "setText:", function (self, orig, text) {
 
 hook("STUIStatusBarStringView", "setAttributedText:", function (self, orig, attr) {
   try {
-    if (enabled && attr) {
+    if (enabled && isAttrStr(attr)) {
       var plain = String(attr.string() || "");
       if (plain.indexOf(":") !== -1 && plain.indexOf("\n") === -1) {
         var b = buildText(true);

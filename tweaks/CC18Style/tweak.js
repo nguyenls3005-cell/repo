@@ -1,8 +1,7 @@
-// CC18 Style 2.3.0 - clean iOS 18 Control Center module geometry with proper clipping.
-// Never rounds or clips the full-screen CC background blur. Zero config, zero log spam.
+// CC18 Style 2.4.0 - targets verified iOS 27.2.1 CC containers without calling recipeName on non-MTMaterial views.
 var enabled = true;
 var PLATE = 770018;
-var saved = {};  // layer pointer -> {l, r, c, m}
+var saved = {};
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
@@ -11,17 +10,12 @@ function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return [
 function isFullScreen(w, h) { return (w > 330 && h > 480) || h > 650; }
 
 function recipeOf(v) {
-  try {
-    if (typeof v.recipeName === "function") {
-      var vr = String(v.recipeName() || "").toLowerCase();
-      if (vr) return vr;
-    }
-  } catch (_) {}
+  if (className(v).indexOf("MTMaterial") >= 0) {
+    try { return String(v.recipeName() || "").toLowerCase(); } catch (_) {}
+  }
   try {
     var l = v.layer();
-    if (className(l).indexOf("MTMaterial") >= 0) {
-      return String(l.recipeName() || "").toLowerCase();
-    }
+    if (l && className(l).indexOf("MTMaterial") >= 0) return String(l.recipeName() || "").toLowerCase();
   } catch (_) {}
   return "";
 }
@@ -37,7 +31,7 @@ function radiusFor(w, h) {
 
 function shouldRound(v, name, recipe) {
   try { if (v.tag() === PLATE) return true; } catch (_) {}
-  if (/ccuicontentmodule|ccuiconnectivity|ccuibaseslider|ccuiroundbutton|mtmaterial/.test(name)) {
+  if (/ccuicontentmodule|ccuipodlayoutview|mediacontrolsmodulesessionview|ccuicontroltemplateview|ccuibuttonmoduleview|ccuiconnectivity|_ccuibaseslidercontentview|ccuiroundbutton|mtmaterial/.test(name)) {
     if (recipe.indexOf("highlight") >= 0 || recipe.indexOf("modulefill") >= 0 || recipe.indexOf("overlay") >= 0) return false;
     return true;
   }
@@ -46,8 +40,7 @@ function shouldRound(v, name, recipe) {
 
 function setRadius(v, name, recipe, w, h) {
   var r = radiusFor(w, h);
-  if (r === null) return;
-  if (!shouldRound(v, name, recipe)) return;
+  if (r === null || !shouldRound(v, name, recipe)) return;
   var l = v.layer();
   var oldR = Number(l.cornerRadius());
   var oldM = false, oldC = "continuous";
@@ -67,7 +60,7 @@ function walk(v, depth) {
   if (!v || depth > 14) return;
   try {
     var name = className(v).toLowerCase();
-    if (/imageview|label|glyph|capackage|artwork|symbolview/.test(name)) return;
+    if (/imageview|label|glyph|capackage|artwork|symbolview|overlaybackground/.test(name)) return;
     var sz = sizeOf(v);
     var recipe = recipeOf(v);
     setRadius(v, name, recipe, sz[0], sz[1]);

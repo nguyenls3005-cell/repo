@@ -1,7 +1,7 @@
 {
   "id": "com.custom.perfecttimenet",
   "name": "PerfectTime + NetSpeed",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "custom",
   "description": "Combines status bar Time + Date (PerfectTime / 2nd style) and NetHUD live network speed styling in a single crash-free tweak. Zero log spam.",
   "section": "Status Bar",
