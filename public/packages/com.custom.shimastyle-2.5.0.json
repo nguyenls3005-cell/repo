@@ -1,0 +1,59 @@
+{
+  "id": "com.custom.shimastyle",
+  "name": "ShimaStyle",
+  "version": "2.5.0",
+  "author": "34306",
+  "description": "Stable Dynamic Island background image: removes glitchy black CAShapeLayer border, clears inner black squares behind waveform & Face ID glyphs, hides image cleanly when collapsed, and keeps Pexels URLs under jinsb's 256KB bridge limit.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "customBackgroundEnabled",
+      "title": "Custom background",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "imagePreset",
+      "title": "Image preset",
+      "kind": "choice",
+      "default": "Orange Ocean (Pexels)",
+      "options": [
+        "Orange Ocean (Pexels)",
+        "Custom URL / Path",
+        "None"
+      ]
+    },
+    {
+      "key": "customBackgroundImagePath",
+      "title": "Custom image path or URL",
+      "kind": "text",
+      "default": "https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640"
+    },
+    {
+      "key": "backgroundOpacity",
+      "title": "Background opacity",
+      "kind": "slider",
+      "default": 0.85,
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "key": "borderStyle",
+      "title": "Border",
+      "kind": "choice",
+      "default": "None",
+      "options": [
+        "None",
+        "White Glass"
+      ]
+    },
+    {
+      "key": "showWhenCompact",
+      "title": "Show on wide compact pills",
+      "kind": "switch",
+      "default": true
+    }
+  ],
+  "script": "// ShimaStyle 2.5.0 - clean, stable Dynamic Island background image.\n// Fixes:\n// 1. Removes the broken black CAShapeLayer stroke border that stayed black and floated outside the pill.\n// 2. Clears inner opaque black backing views/layers (including waveform/haptic/Face ID glyph boxes)\n//    so the audio waveform and Face ID icon don't sit inside solid black squares over the photo.\n// 3. Hides the image cleanly on the resting pill so no slivers peek out above/below the cutout.\n// 4. Auto-optimizes Pexels URLs to stay under jinsb's 256 KB OS_dispatch_data bridge limit.\nvar enabled = true;\nvar BG_TAG = 770054;\nvar DEFAULT_PEXELS = \"https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640\";\nvar saved = {};        // container ptr -> {v, bg, iv, oldBg, oldCorner}\nvar clearedViews = {}; // inner view ptr -> {v, c}\nvar clearedLayers = {}; // inner layer ptr -> {l, c}\nvar cachedPath = \"\";\nvar cachedImg = null;\nvar triedPath = false;\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }\n\nfunction optimizeUrl(url) {\n  var u = String(url || \"\").trim();\n  if (!u) return \"\";\n  var m = u.match(/^https?:\\/\\/images\\.pexels\\.com\\/photos\\/(\\d+)\\/[^?]+/i);\n  if (m) {\n    return \"https://images.pexels.com/photos/\" + m[1] + \"/pexels-photo-\" + m[1] + \".jpeg?auto=compress&cs=tinysrgb&w=640\";\n  }\n  return u;\n}\n\nfunction selectedPath() {\n  var preset = String(pref(\"imagePreset\") || \"Orange Ocean (Pexels)\");\n  if (preset === \"None\") return \"\";\n  if (preset === \"Orange Ocean (Pexels)\") return DEFAULT_PEXELS;\n  var custom = String(pref(\"customBackgroundImagePath\") || \"\").trim();\n  return custom ? optimizeUrl(custom) : DEFAULT_PEXELS;\n}\n\nfunction loadBgImage() {\n  var path = selectedPath();\n  if (!path) { cachedPath = \"\"; cachedImg = null; triedPath = false; return null; }\n  if (path === cachedPath && triedPath) return cachedImg;\n  cachedPath = path;\n  triedPath = true;\n  cachedImg = null;\n  try {\n    if (/^https?:\\/\\//i.test(path)) {\n      var nsurl = cls(\"NSURL\").URLWithString_(path);\n      if (!nsurl) return null;\n      var data = cls(\"NSData\").dataWithContentsOfURL_(nsurl);\n      if (!data) return null;\n      var len = 0;\n      try { len = Number(data.length()); } catch (_) { len = 0; }\n      if (len > 0 && len <= 240000) {\n        cachedImg = cls(\"UIImage\").imageWithData_(data);\n      } else {\n        log(\"[ShimaStyle] image too large for jinsb bridge (\" + len + \" bytes), use <240KB URL\");\n      }\n    } else {\n      cachedImg = cls(\"UIImage\").imageWithContentsOfFile_(path);\n    }\n  } catch (e) {\n    cachedImg = null;\n  }\n  return cachedImg;\n}\n\nfunction bgOpacity() {\n  var op = Number(pref(\"backgroundOpacity\"));\n  if (isNaN(op)) op = 0.85;\n  return Math.max(0, Math.min(1, op > 1 ? op / 100 : op));\n}\n\nfunction isOpaqueDark(col) {\n  if (!col) return false;\n  var s = String(col);\n  if (s.indexOf(\"labelColor\") >= 0) return false;\n  var n = s.split(\" \").slice(1).map(parseFloat);\n  if (s.indexOf(\"Gray\") >= 0) return n.length >= 2 && n[0] < 0.12 && n[1] > 0.5;\n  return n.length >= 4 && n[0] < 0.12 && n[1] < 0.12 && n[2] < 0.12 && n[3] > 0.5;\n}\n\n// Clear opaque pure-black backing inside the island (including waveform & Face ID containers)\n// so icons/waveforms blend cleanly over the background photo with NO black square behind them.\nfunction clearInnerBlack(v, clear, clearCG, depth, state) {\n  if (!v || depth > 8 || state.count > 160) return;\n  try {\n    if (v.tag() === BG_TAG) return;\n    state.count++;\n    var name = className(v).toLowerCase();\n    // Skip image/artwork/text views themselves (only clear backgroundColor on views/layers).\n    var isImg = /imageview|artwork/.test(name);\n    if (!isImg && isOpaqueDark(v.backgroundColor())) {\n      var k = ptr(v);\n      if (!clearedViews[k]) clearedViews[k] = { v: v, c: v.backgroundColor() };\n      v.setBackgroundColor_(clear);\n    }\n    try {\n      var l = v.layer();\n      if (l && !isImg && isOpaqueDark(l.backgroundColor())) {\n        var lk = ptr(l);\n        if (!clearedLayers[lk]) clearedLayers[lk] = { l: l, c: l.backgroundColor() };\n        l.setBackgroundColor_(clearCG);\n      }\n    } catch (_) {}\n    var subs = subviewsOf(v);\n    for (var i = 0; i < subs.length; i++) {\n      clearInnerBlack(subs[i], clear, clearCG, depth + 1, state);\n    }\n  } catch (_) {}\n}\n\nfunction restoreInnerBlack() {\n  var k;\n  for (k in clearedViews) { try { clearedViews[k].v.setBackgroundColor_(clearedViews[k].c); } catch (_) {} }\n  for (k in clearedLayers) { try { clearedLayers[k].l.setBackgroundColor_(clearedLayers[k].c); } catch (_) {} }\n  clearedViews = {};\n  clearedLayers = {};\n}\n\nfunction ensureViews(self) {\n  var k = ptr(self);\n  if (saved[k]) return saved[k];\n\n  var bg = null, iv = null, oldBg = null;\n  if (pref(\"customBackgroundEnabled\") !== false && pref(\"customBackgroundEnabled\") !== 0) {\n    try { oldBg = self.backgroundColor(); } catch (_) {}\n    bg = cls(\"UIView\").alloc().initWithFrame_(self.bounds());\n    bg.setTag_(BG_TAG);\n    bg.setUserInteractionEnabled_(false);\n    bg.setClipsToBounds_(true);\n    bg.setAutoresizingMask_(18);\n    bg.setBackgroundColor_(cls(\"UIColor\").clearColor());\n\n    iv = cls(\"UIImageView\").alloc().initWithFrame_(bg.bounds());\n    iv.setContentMode_(2); // ScaleAspectFill\n    iv.setClipsToBounds_(true);\n    iv.setAutoresizingMask_(18);\n    iv.setAlpha_(bgOpacity());\n    var img = loadBgImage();\n    if (img) iv.setImage_(img);\n    bg.addSubview_(iv);\n\n    self.insertSubview_atIndex_(bg, 0);\n  }\n\n  saved[k] = { v: self, bg: bg, iv: iv, oldBg: oldBg };\n  return saved[k];\n}\n\nfunction syncLayout(self) {\n  if (!enabled || !self) return;\n  try {\n    var rec = ensureViews(self);\n    if (!rec.bg) return;\n\n    var bounds = self.bounds();\n    if (!bounds || bounds.length < 4) return;\n    var w = bounds[2], h = bounds[3];\n    // Treat expanded cards (h >= 50) OR wide compact pills (w > 148) as active.\n    var isResting = (w <= 148 && h < 50);\n    var showCompact = pref(\"showWhenCompact\") !== false && pref(\"showWhenCompact\") !== 0;\n    var showBg = !isResting && (h >= 50 || showCompact);\n\n    if (!showBg) {\n      rec.bg.setHidden_(true);\n      if (rec.oldBg) {\n        try { self.setBackgroundColor_(rec.oldBg); } catch (_) {}\n      }\n      return;\n    }\n\n    rec.bg.setHidden_(false);\n    rec.bg.setFrame_(bounds);\n    if (rec.iv) {\n      rec.iv.setFrame_(rec.bg.bounds());\n      rec.iv.setAlpha_(bgOpacity());\n      var img = loadBgImage();\n      if (img && !rec.iv.image()) rec.iv.setImage_(img);\n    }\n\n    var layer = self.layer();\n    var r = Number(layer.cornerRadius());\n    if (isNaN(r) || r <= 0) r = h / 2.0;\n    var bgLayer = rec.bg.layer();\n    bgLayer.setCornerRadius_(r);\n    bgLayer.setCornerCurve_(\"continuous\");\n    bgLayer.setMasksToBounds_(true);\n    rec.bg.setClipsToBounds_(true);\n    bgLayer.setMask_(null);\n\n    // Optional subtle border directly on bgLayer (NO floating CAShapeLayer sublayer!).\n    if (String(pref(\"borderStyle\") || \"None\") === \"White Glass\") {\n      bgLayer.setBorderWidth_(0.75);\n      try { bgLayer.setBorderColor_(cls(\"UIColor\").colorWithWhite_alpha_(1.0, 0.25).CGColor()); } catch (_) {}\n    } else {\n      bgLayer.setBorderWidth_(0);\n    }\n\n    // Clear opaque black backing on container + inner waveform/Face ID boxes.\n    var clear = cls(\"UIColor\").clearColor();\n    var clearCG = clear.CGColor();\n    clearInnerBlack(self, clear, clearCG, 0, { count: 0 });\n  } catch (_) {}\n}\n\nfunction restore() {\n  for (var k in saved) {\n    try {\n      if (saved[k].bg) saved[k].bg.removeFromSuperview();\n      if (saved[k].oldBg) saved[k].v.setBackgroundColor_(saved[k].oldBg);\n    } catch (_) {}\n  }\n  saved = {};\n  restoreInnerBlack();\n}\n\nhook(\"SBSystemApertureContainerView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  syncLayout(self);\n});\n\nfunction refreshExisting() {\n  if (!enabled) return;\n  try {\n    var list = views(\"SBSystemApertureContainerView\") || [];\n    for (var i = 0; i < list.length; i++) syncLayout(list[i]);\n  } catch (_) {}\n}\n\nafter(0.8, refreshExisting);\nevery(0.6, refreshExisting);\nonPrefs(function () { cachedPath = \"\"; triedPath = false; cachedImg = null; restore(); refreshExisting(); });\nonSwitch(function (s) { enabled = !!s; if (enabled) refreshExisting(); else restore(); });\n"
+}

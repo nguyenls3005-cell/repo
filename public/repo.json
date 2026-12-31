@@ -136,12 +136,12 @@
     {
       "id": "com.custom.liquidisland",
       "name": "LiquidIsland",
-      "version": "2.5.0",
+      "version": "2.7.0",
       "author": "custom",
-      "description": "Transparent Dynamic Island with live bgOpacity (0%-95%) applied directly to SBSystemApertureContainerView & its layer, clears nested duplicate black backing layers, and never paints a black square behind MRUWaveformView.",
+      "description": "Zero-flicker transparent Dynamic Island (0%-95%). Removes the 0.5s repaint loop that caused jitter, locks camera/sensor cap to resting geometry without animation drift (off by default), and yields cleanly to ShimaStyle.",
       "section": "Status Bar",
-      "file": "packages/com.custom.liquidisland-2.5.0.json",
-      "sha256": "22facb619339cdb37c6c7e121fd54725dd341ccdcb51be3f14c2aae39c3025b1"
+      "file": "packages/com.custom.liquidisland-2.7.0.json",
+      "sha256": "2de79c277c31fdcf6926c47d5f5e340829221e5373bae4691e071bfa0e1b64b2"
     },
     {
       "id": "com.custom.lockclockalpha",
@@ -246,12 +246,12 @@
     {
       "id": "com.custom.shimastyle",
       "name": "ShimaStyle",
-      "version": "2.4.0",
+      "version": "2.5.0",
       "author": "34306",
-      "description": "1:1 port of ShimaStyle SBSystemApertureContainerView layoutSubviews hook. Fixes jinsb OS_dispatch_data >256KB bridge bug by auto-optimizing Pexels URLs and keeping image data under bridge limit, plus preset/custom image selection.",
+      "description": "Stable Dynamic Island background image: removes glitchy black CAShapeLayer border, clears inner black squares behind waveform & Face ID glyphs, hides image cleanly when collapsed, and keeps Pexels URLs under jinsb's 256KB bridge limit.",
       "section": "Status Bar",
-      "file": "packages/com.custom.shimastyle-2.4.0.json",
-      "sha256": "fc6a2b33b303ee3119525b63e4c3b1d5570c1806ed5f0de812b036b6bd607f75"
+      "file": "packages/com.custom.shimastyle-2.5.0.json",
+      "sha256": "bf50d140fb6092b12cbc516e4ce5818e8131626a8245b50edd99b960d13be7bb"
     },
     {
       "id": "com.custom.solariumccfix",

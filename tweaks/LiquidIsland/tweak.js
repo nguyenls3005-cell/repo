@@ -1,15 +1,19 @@
-// LiquidIsland 2.5.0 - fixes two bugs reported on iOS 27.2.1:
-// 1. bgOpacity (0% -> 95%) now visibly updates SBSystemApertureContainerView + its CALayer
-//    and clears stacked duplicate black backing views/layers (also hooked on layoutSubviews).
-// 2. Never paints MRUWaveformView / MRUHapticView / WaveformView (eliminates black square artifact),
-//    and hides sensorCap whenever any expanded or trailing/leading activity is showing.
+// LiquidIsland 2.7.0 - zero-flicker fix:
+// 1. Removes the aggressive every(0.5s) full-tree repaint loop that caused jitter & flashing.
+// 2. Caches the last applied color key per container and skips redundant backgroundColor writes
+//    inside layoutSubviews so SpringBoard animations stay silky smooth.
+// 3. Disables sensorCap by default (hardware cutout is already black on screen); when enabled
+//    for screenshots, freezes resting pill geometry cleanly instead of drifting during spring bounces.
+// 4. Yields cleanly whenever ShimaStyle (tag 770054) is visible inside the container.
 var enabled = true;
-var painted = {};  // view ptr -> {v, c}
-var lpainted = {}; // layer ptr -> {l, c}
-var hidden = {};   // view ptr -> v
-var CAP = 770021, SPLIT = 770022;
-var wins = [], boxes = [], caps = {}, scannedAt = 0, boxedAt = 0;
-var autoRect = null;
+var painted = {};    // view ptr -> {v, c}
+var lpainted = {};   // layer ptr -> {l, c}
+var hidden = {};     // view ptr -> v
+var appliedKey = {}; // container ptr -> tintKey
+var CAP = 770021, SPLIT = 770022, SHIMA_BG = 770054;
+var wins = [], caps = {}, scannedAt = 0;
+var lockedRect = null; // frozen resting pill rect {w, h, y}
+var cachedTintKey = "", cachedColor = null, cachedCG = null, cachedClear = null, cachedClearCG = null;
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
@@ -26,112 +30,109 @@ function opacity() {
   if (isNaN(op)) op = 25;
   return Math.max(0, Math.min(100, op)) / 100;
 }
-function tintColor() {
+function ensureColors() {
   var mode = String(pref("tintMode") || "Black");
+  var custom = String(pref("customColor") || "");
+  var op = opacity();
+  var key = [mode, custom, op.toFixed(2)].join("|");
+  if (key === cachedTintKey && cachedColor && cachedClear) return key;
+  cachedTintKey = key;
   var rgb = [0, 0, 0];
   if (mode === "White") rgb = [1, 1, 1];
-  if (mode === "Custom") rgb = parseHex(pref("customColor")) || rgb;
-  return cls("UIColor").colorWithRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], opacity());
+  if (mode === "Custom") rgb = parseHex(custom) || rgb;
+  cachedColor = cls("UIColor").colorWithRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], op);
+  try { cachedCG = cachedColor.CGColor(); } catch (_) { cachedCG = null; }
+  cachedClear = cls("UIColor").clearColor();
+  try { cachedClearCG = cachedClear.CGColor(); } catch (_) { cachedClearCG = null; }
+  return key;
 }
 function isBlack(col) {
   if (!col) return false;
   var s = String(col);
   if (s.indexOf("labelColor") >= 0) return false;
   var n = s.split(" ").slice(1).map(parseFloat);
-  if (s.indexOf("Gray") >= 0) return n.length >= 2 && n[0] < 0.15 && n[1] > 0.5;
-  return n.length >= 4 && n[0] < 0.15 && n[1] < 0.15 && n[2] < 0.15 && n[3] > 0.5;
-}
-function isProtectedName(lower) {
-  return /imageview|label|glyph|capackage|button|artwork|waveform|haptic|mru|equalizer|visualizer|symbol/.test(lower);
+  if (s.indexOf("Gray") >= 0) return n.length >= 2 && n[0] < 0.14 && n[1] > 0.5;
+  return n.length >= 4 && n[0] < 0.14 && n[1] < 0.14 && n[2] < 0.14 && n[3] > 0.5;
 }
 function hide(v, on) {
   var k = ptr(v);
-  if (on) { if (!hidden[k]) { whenGone(v, "setHidden:", 0); hidden[k] = v; } v.setHidden_(true); }
-  else if (hidden[k]) { try { v.setHidden_(false); } catch (_) {} delete hidden[k]; }
+  if (on) {
+    if (!hidden[k]) { whenGone(v, "setHidden:", 0); hidden[k] = v; }
+    try { if (!v.isHidden()) v.setHidden_(true); } catch (_) {}
+  } else if (hidden[k]) {
+    try { v.setHidden_(false); } catch (_) {}
+    delete hidden[k];
+  }
 }
-function paintView(v, col, cgColor) {
+function saveAndSetBg(v, col, cgColor) {
   var k = ptr(v);
   if (!painted[k]) painted[k] = { v: v, c: v.backgroundColor() };
   v.setBackgroundColor_(col);
-  try {
-    var l = v.layer();
-    var lk = ptr(l);
-    if (!lpainted[lk]) lpainted[lk] = { l: l, c: l.backgroundColor() };
-    l.setBackgroundColor_(cgColor);
-  } catch (_) {}
-}
-
-function measureAuto(win) {
-  for (var i = 0; i < boxes.length; i++) {
+  if (cgColor) {
     try {
-      var b = boxes[i];
-      if (b.isHidden() || Number(b.alpha()) <= 0.01) continue;
-      var f = b.frame(), w = f[2], h = f[3];
-      if (w >= 95 && w <= 145 && h >= 28 && h <= 46) {
-        var y = f[1];
-        try {
-          var wf = b.convertRect_toView_(b.bounds(), win);
-          if (wf && wf.length === 4) { w = wf[2]; h = wf[3]; y = wf[1]; }
-        } catch (_) {}
-        autoRect = { w: w, h: h, y: y };
-        return;
-      }
+      var l = v.layer();
+      var lk = ptr(l);
+      if (!lpainted[lk]) lpainted[lk] = { l: l, c: l.backgroundColor() };
+      l.setBackgroundColor_(cgColor);
     } catch (_) {}
   }
 }
-
-function styleContainer(container, color, cgColor) {
-  if (!enabled || !container) return;
+function hasShimaBg(container) {
   try {
-    var clear = cls("UIColor").clearColor();
-    var clearCG = clear.CGColor();
-    walkContainer(container, color, cgColor, clear, clearCG, false, 0, { count: 0 });
+    var b = container.viewWithTag_(SHIMA_BG);
+    return !!b && !b.isHidden();
+  } catch (_) { return false; }
+}
+
+function clearNestedBlack(v, depth, state) {
+  if (!v || depth > 8 || state.count > 120) return;
+  try {
+    var tag = v.tag();
+    if (tag === CAP || tag === SPLIT || tag === SHIMA_BG) return;
+    state.count++;
+    var lower = className(v).toLowerCase();
+    if (lower.indexOf("gainmap") >= 0) { hide(v, opacity() < 0.99); return; }
+    if (/shadow|keyline/.test(lower)) { hide(v, !!pref("hideShadow")); return; }
+    if (!/imageview|artwork/.test(lower)) {
+      if (isBlack(v.backgroundColor())) {
+        saveAndSetBg(v, cachedClear, cachedClearCG);
+      } else {
+        try {
+          var l = v.layer();
+          if (l && isBlack(l.backgroundColor())) {
+            var lk = ptr(l);
+            if (!lpainted[lk]) lpainted[lk] = { l: l, c: l.backgroundColor() };
+            l.setBackgroundColor_(cachedClearCG);
+          }
+        } catch (_) {}
+      }
+    }
+    var subs = subviewsOf(v);
+    for (var i = 0; i < subs.length; i++) clearNestedBlack(subs[i], depth + 1, state);
   } catch (_) {}
 }
 
-function walkContainer(v, color, cgColor, clear, clearCG, covered, depth, state) {
-  if (!v || depth > 10 || state.count > 260) return covered;
+function styleContainer(container, force) {
+  if (!enabled || !container) return;
   try {
-    var tag = v.tag();
-    if (tag === CAP || tag === SPLIT) return covered;
-    state.count++;
-    var name = className(v);
-    var lower = name.toLowerCase();
-    // Never paint waveform/haptic/icon/label views (prevents black square behind audio waveform).
-    if (isProtectedName(lower)) {
-      if (painted[ptr(v)]) {
-        try { v.setBackgroundColor_(clear); } catch (_) {}
-      }
-      return covered;
+    var key = ensureColors();
+    var ck = ptr(container);
+    var shima = hasShimaBg(container);
+    var wantKey = key + (shima ? "|S" : "|L");
+    // Only write when prefs/state changed OR SpringBoard reset the container back to opaque black.
+    if (!force && appliedKey[ck] === wantKey && !isBlack(container.backgroundColor())) {
+      return;
     }
-    if (lower.indexOf("gainmap") >= 0) { hide(v, opacity() < 0.99); return covered; }
-    if (/shadow|keyline/.test(lower)) { hide(v, !!pref("hideShadow")); return covered; }
-
-    var k = ptr(v);
-    if (name === "SBSystemApertureContainerView") {
-      paintView(v, color, cgColor);
-      covered = true;
-    } else if (painted[k] || isBlack(v.backgroundColor())) {
-      paintView(v, covered ? clear : color, covered ? clearCG : cgColor);
-      covered = true;
-    } else if (covered) {
-      // Also clear pure-black CALayer backing inside the container so 0%-95% really shows.
-      try {
-        var l = v.layer();
-        if (l && isBlack(l.backgroundColor())) {
-          var lk = ptr(l);
-          if (!lpainted[lk]) lpainted[lk] = { l: l, c: l.backgroundColor() };
-          l.setBackgroundColor_(clearCG);
-        }
-      } catch (_) {}
+    appliedKey[ck] = wantKey;
+    if (shima) {
+      saveAndSetBg(container, cachedClear, cachedClearCG);
+    } else {
+      saveAndSetBg(container, cachedColor, cachedCG);
     }
-
-    var subs = subviewsOf(v);
-    for (var i = 0; i < subs.length; i++) {
-      walkContainer(subs[i], color, cgColor, clear, clearCG, covered, depth + 1, state);
-    }
+    var subs = subviewsOf(container);
+    var state = { count: 0 };
+    for (var i = 0; i < subs.length; i++) clearNestedBlack(subs[i], 1, state);
   } catch (_) {}
-  return covered;
 }
 
 function findWindows() {
@@ -157,65 +158,67 @@ function findWindows() {
   }
   if (found.length) wins = found;
 }
-function findBoxes(v, out, depth) {
-  if (!v || depth > 6) return;
-  if (className(v) === "SBSystemApertureContainerView") { out.push(v); return; }
-  var subs = subviewsOf(v);
-  for (var i = 0; i < subs.length; i++) findBoxes(subs[i], out, depth + 1);
-}
-function isActive(baseW, baseH) {
-  var visibleCount = 0;
-  for (var i = 0; i < boxes.length; i++) {
-    try {
-      var b = boxes[i], sz = sizeOf(b);
-      if (b.isHidden() || Number(b.alpha()) <= 0.01) continue;
-      if (sz[0] > 18 && sz[1] > 18) visibleCount++;
-      if (sz[0] > baseW + 10 || sz[1] > baseH + 8) return true;
-    } catch (_) {}
-  }
-  // If more than 1 visible aperture container exists (compact leading/trailing split), hide cap.
-  return visibleCount > 1;
-}
 
 function updateCap() {
   if (!enabled) return;
+  var on = !!pref("sensorCap");
+  if (!on) {
+    for (var ck in caps) { try { caps[ck].removeFromSuperview(); } catch (_) {} }
+    caps = {};
+    return;
+  }
   try {
-    var now = Date.now();
-    if (now - boxedAt > 1200) {
-      boxedAt = now; boxes = [];
-      for (var j = 0; j < wins.length; j++) findBoxes(wins[j], boxes, 0);
+    var containers = views("SBSystemApertureContainerView") || [];
+    // Lock resting pill geometry once (never drift during spring animations).
+    if (!lockedRect && containers.length) {
+      for (var j = 0; j < containers.length; j++) {
+        var b = containers[j];
+        if (b.isHidden() || Number(b.alpha()) <= 0.01) continue;
+        var sz = sizeOf(b);
+        if (sz[0] >= 100 && sz[0] <= 135 && sz[1] >= 32 && sz[1] <= 42) {
+          var f = b.frame();
+          var y = f[1];
+          try {
+            var w = b.window();
+            if (w) {
+              var wf = b.convertRect_toView_(b.bounds(), w);
+              if (wf && wf.length === 4) y = wf[1];
+            }
+          } catch (_) {}
+          lockedRect = { w: Math.round(sz[0]), h: Math.round(sz[1]), y: Math.round(y) };
+          break;
+        }
+      }
     }
-    var on = pref("sensorCap") !== false && pref("sensorCap") !== 0;
-    if (!on) {
-      for (var ck in caps) { try { caps[ck].removeFromSuperview(); } catch (_) {} }
-      caps = {};
-      return;
+    var wVal = lockedRect ? lockedRect.w : 125;
+    var hVal = lockedRect ? lockedRect.h : 37;
+    var yVal = lockedRect ? lockedRect.y : 14;
+    var expanded = false;
+    for (var m = 0; m < containers.length; m++) {
+      var cb = containers[m];
+      if (cb.isHidden() || Number(cb.alpha()) <= 0.01) continue;
+      var csz = sizeOf(cb);
+      if (csz[0] > wVal + 10 || csz[1] > hVal + 6) { expanded = true; break; }
     }
     for (var i = 0; i < wins.length; i++) {
       var win = wins[i], k = ptr(win), bounds = win.bounds();
-      measureAuto(win);
-      var w = autoRect ? autoRect.w : 124;
-      var h = autoRect ? autoRect.h : 37;
-      var y = autoRect ? autoRect.y : 14;
-      var active = isActive(w, h);
       var cap = caps[k];
       if (!cap) {
-        cap = cls("UIView").alloc().initWithFrame_([0, 0, w, h]);
+        cap = cls("UIView").alloc().initWithFrame_([(bounds[2] - wVal) / 2, yVal, wVal, hVal]);
         cap.setTag_(CAP);
         cap.setUserInteractionEnabled_(false);
         cap.setBackgroundColor_(cls("UIColor").blackColor());
+        cap.layer().setCornerRadius_(hVal / 2);
+        cap.setClipsToBounds_(true);
+        cap.layer().setZPosition_(10000);
         cap.setHidden_(true);
         whenGone(cap, "setHidden:", 1);
         win.addSubview_(cap);
-        cap.layer().setZPosition_(10000);
         caps[k] = cap;
       }
       var split = win.viewWithTag_(SPLIT);
       var splitShown = !!split && !split.isHidden();
-      cap.setFrame_([(bounds[2] - w) / 2, y, w, h]);
-      cap.layer().setCornerRadius_(h / 2);
-      cap.setClipsToBounds_(true);
-      cap.setHidden_(bounds[2] > bounds[3] || active || splitShown);
+      cap.setHidden_(bounds[2] > bounds[3] || expanded || splitShown);
     }
   } catch (_) {}
 }
@@ -226,32 +229,24 @@ function restore() {
   for (k in lpainted) { try { lpainted[k].l.setBackgroundColor_(lpainted[k].c); } catch (_) {} }
   for (k in hidden) { try { hidden[k].setHidden_(false); } catch (_) {} }
   for (k in caps) { try { caps[k].removeFromSuperview(); } catch (_) {} }
-  painted = {}; lpainted = {}; hidden = {}; caps = {};
+  painted = {}; lpainted = {}; hidden = {}; caps = {}; appliedKey = {}; lockedRect = null;
 }
 
-function apply() {
+function applyAll(force) {
   if (!enabled) return;
   findWindows();
-  var color = tintColor();
-  var cgColor = null;
-  try { cgColor = color.CGColor(); } catch (_) {}
-  var clear = cls("UIColor").clearColor();
-  var clearCG = clear.CGColor();
-  var state = { count: 0 };
-  for (var i = 0; i < wins.length; i++) walkContainer(wins[i], color, cgColor, clear, clearCG, false, 0, state);
+  var containers = views("SBSystemApertureContainerView") || [];
+  for (var i = 0; i < containers.length; i++) styleContainer(containers[i], force);
   updateCap();
 }
 
 hook("SBSystemApertureContainerView", "layoutSubviews", function (self, orig) {
   orig();
   if (!enabled) return;
-  var color = tintColor();
-  var cgColor = null;
-  try { cgColor = color.CGColor(); } catch (_) {}
-  styleContainer(self, color, cgColor);
+  styleContainer(self, false);
 });
 
-after(0.8, apply);
-every(0.5, apply);
-onPrefs(function () { apply(); });
-onSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });
+after(0.8, function () { applyAll(true); });
+every(2.5, function () { applyAll(false); });
+onPrefs(function () { appliedKey = {}; lockedRect = null; applyAll(true); });
+onSwitch(function (s) { enabled = !!s; if (enabled) applyAll(true); else restore(); });

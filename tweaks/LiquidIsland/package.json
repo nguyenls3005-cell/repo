@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "2.5.0",
+  "version": "2.7.0",
   "author": "custom",
-  "description": "Transparent Dynamic Island with live bgOpacity (0%-95%) applied directly to SBSystemApertureContainerView & its layer, clears nested duplicate black backing layers, and never paints a black square behind MRUWaveformView.",
+  "description": "Zero-flicker transparent Dynamic Island (0%-95%). Removes the 0.5s repaint loop that caused jitter, locks camera/sensor cap to resting geometry without animation drift (off by default), and yields cleanly to ShimaStyle.",
   "section": "Status Bar",
   "prefs": [
     {
@@ -40,9 +40,9 @@
     },
     {
       "key": "sensorCap",
-      "title": "Solid black over camera + sensors",
+      "title": "Solid black over camera + sensors (for screenshots)",
       "kind": "switch",
-      "default": true
+      "default": false
     }
   ]
 }

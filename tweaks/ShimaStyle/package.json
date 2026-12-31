@@ -1,9 +1,9 @@
 {
   "id": "com.custom.shimastyle",
   "name": "ShimaStyle",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "author": "34306",
-  "description": "1:1 port of ShimaStyle SBSystemApertureContainerView layoutSubviews hook. Fixes jinsb OS_dispatch_data >256KB bridge bug by auto-optimizing Pexels URLs and keeping image data under bridge limit, plus preset/custom image selection.",
+  "description": "Stable Dynamic Island background image: removes glitchy black CAShapeLayer border, clears inner black squares behind waveform & Face ID glyphs, hides image cleanly when collapsed, and keeps Pexels URLs under jinsb's 256KB bridge limit.",
   "section": "Status Bar",
   "prefs": [
     {
@@ -39,10 +39,20 @@
       "step": 0.05
     },
     {
+      "key": "borderStyle",
+      "title": "Border",
+      "kind": "choice",
+      "default": "None",
+      "options": [
+        "None",
+        "White Glass"
+      ]
+    },
+    {
       "key": "showWhenCompact",
-      "title": "Show when compact pill",
+      "title": "Show on wide compact pills",
       "kind": "switch",
-      "default": false
+      "default": true
     }
   ]
 }

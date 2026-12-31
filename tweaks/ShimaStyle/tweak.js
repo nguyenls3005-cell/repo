@@ -1,22 +1,27 @@
-// ShimaStyle 2.4.0 - 1:1 port of ShimaStyle-main/Tweak.x (SBSystemApertureContainerView)
-// Fixes jinsb's "cannot send a OS_dispatch_data to SpringBoard" error (Bridge.m drops NSData > 256 KB
-// and fails NSKeyedArchiver on OS_dispatch_data) by auto-downsizing Pexels URLs (?auto=compress&w=640)
-// and skipping unsendable >240 KB NSData objects before calling UIImage.imageWithData_.
+// ShimaStyle 2.5.0 - clean, stable Dynamic Island background image.
+// Fixes:
+// 1. Removes the broken black CAShapeLayer stroke border that stayed black and floated outside the pill.
+// 2. Clears inner opaque black backing views/layers (including waveform/haptic/Face ID glyph boxes)
+//    so the audio waveform and Face ID icon don't sit inside solid black squares over the photo.
+// 3. Hides the image cleanly on the resting pill so no slivers peek out above/below the cutout.
+// 4. Auto-optimizes Pexels URLs to stay under jinsb's 256 KB OS_dispatch_data bridge limit.
 var enabled = true;
 var BG_TAG = 770054;
 var DEFAULT_PEXELS = "https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640";
-var saved = {}; // container ptr -> {v, bg, iv, border, oldBg, lastMaskKey}
+var saved = {};        // container ptr -> {v, bg, iv, oldBg, oldCorner}
+var clearedViews = {}; // inner view ptr -> {v, c}
+var clearedLayers = {}; // inner layer ptr -> {l, c}
 var cachedPath = "";
 var cachedImg = null;
 var triedPath = false;
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
+function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
 
 function optimizeUrl(url) {
   var u = String(url || "").trim();
   if (!u) return "";
-  // Rewrite full-size Pexels URLs so the JPEG stays well under jinsb's 256 KB bridge limit.
   var m = u.match(/^https?:\/\/images\.pexels\.com\/photos\/(\d+)\/[^?]+/i);
   if (m) {
     return "https://images.pexels.com/photos/" + m[1] + "/pexels-photo-" + m[1] + ".jpeg?auto=compress&cs=tinysrgb&w=640";
@@ -44,25 +49,19 @@ function loadBgImage() {
       var nsurl = cls("NSURL").URLWithString_(path);
       if (!nsurl) return null;
       var data = cls("NSData").dataWithContentsOfURL_(nsurl);
-      if (!data) { log("[ShimaStyle] download returned nil for " + path); return null; }
+      if (!data) return null;
       var len = 0;
       try { len = Number(data.length()); } catch (_) { len = 0; }
       if (len > 0 && len <= 240000) {
         cachedImg = cls("UIImage").imageWithData_(data);
       } else {
-        // Fallback: encode in SpringBoard to NSString base64 if too big for raw NSData bridge.
-        log("[ShimaStyle] image too large for raw bridge (" + len + " bytes), use a smaller URL (<240KB)");
-      }
-      if (!cachedImg) {
-        log("[ShimaStyle] UIImage decode failed for " + path + " (bytes=" + len + ")");
+        log("[ShimaStyle] image too large for jinsb bridge (" + len + " bytes), use <240KB URL");
       }
     } else {
       cachedImg = cls("UIImage").imageWithContentsOfFile_(path);
-      if (!cachedImg) log("[ShimaStyle] image not found at " + path);
     }
   } catch (e) {
     cachedImg = null;
-    log("[ShimaStyle] load error: " + e);
   }
   return cachedImg;
 }
@@ -71,6 +70,53 @@ function bgOpacity() {
   var op = Number(pref("backgroundOpacity"));
   if (isNaN(op)) op = 0.85;
   return Math.max(0, Math.min(1, op > 1 ? op / 100 : op));
+}
+
+function isOpaqueDark(col) {
+  if (!col) return false;
+  var s = String(col);
+  if (s.indexOf("labelColor") >= 0) return false;
+  var n = s.split(" ").slice(1).map(parseFloat);
+  if (s.indexOf("Gray") >= 0) return n.length >= 2 && n[0] < 0.12 && n[1] > 0.5;
+  return n.length >= 4 && n[0] < 0.12 && n[1] < 0.12 && n[2] < 0.12 && n[3] > 0.5;
+}
+
+// Clear opaque pure-black backing inside the island (including waveform & Face ID containers)
+// so icons/waveforms blend cleanly over the background photo with NO black square behind them.
+function clearInnerBlack(v, clear, clearCG, depth, state) {
+  if (!v || depth > 8 || state.count > 160) return;
+  try {
+    if (v.tag() === BG_TAG) return;
+    state.count++;
+    var name = className(v).toLowerCase();
+    // Skip image/artwork/text views themselves (only clear backgroundColor on views/layers).
+    var isImg = /imageview|artwork/.test(name);
+    if (!isImg && isOpaqueDark(v.backgroundColor())) {
+      var k = ptr(v);
+      if (!clearedViews[k]) clearedViews[k] = { v: v, c: v.backgroundColor() };
+      v.setBackgroundColor_(clear);
+    }
+    try {
+      var l = v.layer();
+      if (l && !isImg && isOpaqueDark(l.backgroundColor())) {
+        var lk = ptr(l);
+        if (!clearedLayers[lk]) clearedLayers[lk] = { l: l, c: l.backgroundColor() };
+        l.setBackgroundColor_(clearCG);
+      }
+    } catch (_) {}
+    var subs = subviewsOf(v);
+    for (var i = 0; i < subs.length; i++) {
+      clearInnerBlack(subs[i], clear, clearCG, depth + 1, state);
+    }
+  } catch (_) {}
+}
+
+function restoreInnerBlack() {
+  var k;
+  for (k in clearedViews) { try { clearedViews[k].v.setBackgroundColor_(clearedViews[k].c); } catch (_) {} }
+  for (k in clearedLayers) { try { clearedLayers[k].l.setBackgroundColor_(clearedLayers[k].c); } catch (_) {} }
+  clearedViews = {};
+  clearedLayers = {};
 }
 
 function ensureViews(self) {
@@ -88,7 +134,7 @@ function ensureViews(self) {
     bg.setBackgroundColor_(cls("UIColor").clearColor());
 
     iv = cls("UIImageView").alloc().initWithFrame_(bg.bounds());
-    iv.setContentMode_(2); // UIViewContentModeScaleAspectFill
+    iv.setContentMode_(2); // ScaleAspectFill
     iv.setClipsToBounds_(true);
     iv.setAutoresizingMask_(18);
     iv.setAlpha_(bgOpacity());
@@ -99,81 +145,63 @@ function ensureViews(self) {
     self.insertSubview_atIndex_(bg, 0);
   }
 
-  var border = cls("CAShapeLayer").layer();
-  border.setFillColor_(cls("UIColor").clearColor().CGColor());
-  border.setStrokeColor_(cls("UIColor").colorWithWhite_alpha_(1.0, 0.15).CGColor());
-  border.setLineWidth_(1.5);
-  self.layer().addSublayer_(border);
-
-  saved[k] = { v: self, bg: bg, iv: iv, border: border, oldBg: oldBg, lastMaskKey: "" };
+  saved[k] = { v: self, bg: bg, iv: iv, oldBg: oldBg };
   return saved[k];
 }
 
-// Mirrors -[SBSystemApertureContainerView layoutSubviews] in ShimaStyle-main/Tweak.x
 function syncLayout(self) {
   if (!enabled || !self) return;
   try {
     var rec = ensureViews(self);
+    if (!rec.bg) return;
+
     var bounds = self.bounds();
     if (!bounds || bounds.length < 4) return;
     var w = bounds[2], h = bounds[3];
-    var expanded = h >= 50.0;
-    var showCompact = !!pref("showWhenCompact");
+    // Treat expanded cards (h >= 50) OR wide compact pills (w > 148) as active.
+    var isResting = (w <= 148 && h < 50);
+    var showCompact = pref("showWhenCompact") !== false && pref("showWhenCompact") !== 0;
+    var showBg = !isResting && (h >= 50 || showCompact);
 
-    var layer = self.layer();
-    var mask = null;
-    try { mask = layer.mask(); } catch (_) {}
-    var isShapeMask = mask && className(mask).indexOf("CAShapeLayer") >= 0;
-    var maskKey = [Math.round(w), Math.round(h), isShapeMask ? 1 : 0, Math.round(Number(layer.cornerRadius()) || 0)].join("|");
-
-    if (rec.bg) {
-      var showBg = expanded || showCompact;
-      rec.bg.setHidden_(!showBg);
-      if (showBg) {
-        rec.bg.setFrame_(bounds);
-        if (rec.iv) {
-          rec.iv.setFrame_(rec.bg.bounds());
-          rec.iv.setAlpha_(bgOpacity());
-          var img = loadBgImage();
-          if (img && !rec.iv.image()) rec.iv.setImage_(img);
-        }
-        // Clear opaque container background when showing our image so it isn't covered.
-        try { self.setBackgroundColor_(cls("UIColor").clearColor()); } catch (_) {}
-        if (maskKey !== rec.lastMaskKey) {
-          rec.lastMaskKey = maskKey;
-          if (isShapeMask) {
-            var bgMask = cls("CAShapeLayer").layer();
-            bgMask.setFrame_(bounds);
-            bgMask.setPath_(mask.path());
-            rec.bg.layer().setMask_(bgMask);
-          } else {
-            var r = Number(layer.cornerRadius());
-            if (isNaN(r) || r <= 0) r = h / 2.0;
-            rec.bg.layer().setCornerRadius_(r);
-            rec.bg.layer().setCornerCurve_("continuous");
-            rec.bg.setClipsToBounds_(true);
-            rec.bg.layer().setMask_(null);
-          }
-        }
+    if (!showBg) {
+      rec.bg.setHidden_(true);
+      if (rec.oldBg) {
+        try { self.setBackgroundColor_(rec.oldBg); } catch (_) {}
       }
-    }
-
-    var border = rec.border;
-    if (!border) return;
-    if (!expanded) {
-      border.setHidden_(true);
       return;
     }
-    border.setHidden_(false);
-    border.setFrame_(bounds);
-    if (isShapeMask) {
-      border.setPath_(mask.path());
-    } else {
-      var br = Number(layer.cornerRadius());
-      if (isNaN(br) || br <= 0) br = h / 2.0;
-      var path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(bounds, br);
-      border.setPath_(path.CGPath());
+
+    rec.bg.setHidden_(false);
+    rec.bg.setFrame_(bounds);
+    if (rec.iv) {
+      rec.iv.setFrame_(rec.bg.bounds());
+      rec.iv.setAlpha_(bgOpacity());
+      var img = loadBgImage();
+      if (img && !rec.iv.image()) rec.iv.setImage_(img);
     }
+
+    var layer = self.layer();
+    var r = Number(layer.cornerRadius());
+    if (isNaN(r) || r <= 0) r = h / 2.0;
+    var bgLayer = rec.bg.layer();
+    bgLayer.setCornerRadius_(r);
+    bgLayer.setCornerCurve_("continuous");
+    bgLayer.setMasksToBounds_(true);
+    rec.bg.setClipsToBounds_(true);
+    bgLayer.setMask_(null);
+
+    // Optional subtle border directly on bgLayer (NO floating CAShapeLayer sublayer!).
+    if (String(pref("borderStyle") || "None") === "White Glass") {
+      bgLayer.setBorderWidth_(0.75);
+      try { bgLayer.setBorderColor_(cls("UIColor").colorWithWhite_alpha_(1.0, 0.25).CGColor()); } catch (_) {}
+    } else {
+      bgLayer.setBorderWidth_(0);
+    }
+
+    // Clear opaque black backing on container + inner waveform/Face ID boxes.
+    var clear = cls("UIColor").clearColor();
+    var clearCG = clear.CGColor();
+    clearInnerBlack(self, clear, clearCG, 0, { count: 0 });
   } catch (_) {}
 }
 
@@ -181,11 +209,11 @@ function restore() {
   for (var k in saved) {
     try {
       if (saved[k].bg) saved[k].bg.removeFromSuperview();
-      if (saved[k].border) saved[k].border.removeFromSuperlayer();
       if (saved[k].oldBg) saved[k].v.setBackgroundColor_(saved[k].oldBg);
     } catch (_) {}
   }
   saved = {};
+  restoreInnerBlack();
 }
 
 hook("SBSystemApertureContainerView", "layoutSubviews", function (self, orig) {
@@ -202,5 +230,6 @@ function refreshExisting() {
 }
 
 after(0.8, refreshExisting);
+every(0.6, refreshExisting);
 onPrefs(function () { cachedPath = ""; triedPath = false; cachedImg = null; restore(); refreshExisting(); });
 onSwitch(function (s) { enabled = !!s; if (enabled) refreshExisting(); else restore(); });
