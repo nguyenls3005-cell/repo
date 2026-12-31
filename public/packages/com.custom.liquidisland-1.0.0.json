@@ -1,0 +1,54 @@
+{
+ "id": "com.custom.liquidisland",
+ "name": "LiquidIsland",
+ "version": "1.0.0",
+ "author": "custom",
+ "description": "Makes the Dynamic Island background translucent/transparent (Liquid Glass style) with customizable tint, opacity, and shadow toggle.",
+ "section": "Status Bar",
+ "prefs": [
+  {
+   "key": "bgOpacity",
+   "title": "Island background opacity (%)",
+   "kind": "slider",
+   "default": 20,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "key": "tintMode",
+   "title": "Glass tint",
+   "kind": "choice",
+   "default": "Glass Black",
+   "options": [
+    "Clear",
+    "Glass Black",
+    "Glass White",
+    "Cyan Glass",
+    "Custom"
+   ]
+  },
+  {
+   "key": "customColor",
+   "title": "Custom hex color",
+   "kind": "text",
+   "default": "#00E5FF"
+  },
+  {
+   "key": "hideShadow",
+   "title": "Hide shadow / keyline",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "contentOpacity",
+   "title": "Icons/content opacity (%)",
+   "kind": "slider",
+   "default": 100,
+   "min": 20,
+   "max": 100,
+   "step": 5
+  }
+ ],
+ "script": "// LiquidIsland - makes Dynamic Island platter translucent / Liquid Glass safely (0 hooks, 0 CGColor)\nvar enabled = true;\n\nfunction parseHex(hex, alpha) {\n  try {\n    if (typeof hex !== \"string\") return null;\n    var h = hex.trim().replace(/^#/, \"\");\n    if (h.length !== 6) return null;\n    var r = parseInt(h.slice(0, 2), 16) / 255.0;\n    var g = parseInt(h.slice(2, 4), 16) / 255.0;\n    var b = parseInt(h.slice(4, 6), 16) / 255.0;\n    if (isNaN(r) || isNaN(g) || isNaN(b)) return null;\n    return cls(\"UIColor\").colorWithRed_green_blue_alpha_(r, g, b, alpha);\n  } catch (_) { return null; }\n}\n\nfunction tintColor(alpha) {\n  var UIColor = cls(\"UIColor\");\n  var mode = String(pref(\"tintMode\") || \"Glass Black\");\n  if (mode === \"Clear\") return UIColor.clearColor();\n  if (mode === \"Glass White\") return UIColor.colorWithWhite_alpha_(1.0, alpha);\n  if (mode === \"Cyan Glass\") return UIColor.colorWithRed_green_blue_alpha_(0.0, 0.85, 1.0, alpha);\n  if (mode === \"Custom\") return parseHex(pref(\"customColor\"), alpha) || UIColor.colorWithWhite_alpha_(0.0, alpha);\n  return UIColor.colorWithWhite_alpha_(0.0, alpha);\n}\n\nfunction walkIsland(v, bgAlpha, contentAlpha, hideShadow, bgColor, depth) {\n  if (!v || depth > 3) return;\n  try {\n    var cname = String(v.class() || \"\");\n    var low = cname.toLowerCase();\n\n    // Platter / backdrop / background layers\n    if (low.indexOf(\"background\") >= 0 || low.indexOf(\"platter\") >= 0 ||\n        low.indexOf(\"backdrop\") >= 0 || low.indexOf(\"mtmaterial\") >= 0 ||\n        low.indexOf(\"jellopill\") >= 0 || low.indexOf(\"pill\") >= 0) {\n      if (enabled) {\n        v.setAlpha_(bgAlpha);\n        if (bgAlpha === 0) v.setBackgroundColor_(cls(\"UIColor\").clearColor());\n        else v.setBackgroundColor_(bgColor);\n      } else {\n        v.setAlpha_(1.0);\n        v.setBackgroundColor_(cls(\"UIColor\").blackColor());\n      }\n      return;\n    }\n\n    // Shadow / keyline layers\n    if (low.indexOf(\"shadow\") >= 0 || low.indexOf(\"keyline\") >= 0 || low.indexOf(\"border\") >= 0) {\n      whenGone(v, \"setHidden:\", 0);\n      v.setHidden_(enabled && hideShadow);\n      return;\n    }\n\n    // Container itself: keep clear so only glass shows, preserve content clarity\n    if (depth === 0) {\n      v.setBackgroundColor_(enabled ? bgColor : cls(\"UIColor\").blackColor());\n      v.setAlpha_(enabled ? contentAlpha : 1.0);\n    }\n\n    var subs = v.subviews() || [];\n    for (var i = 0; i < subs.length; i++) {\n      walkIsland(subs[i], bgAlpha, contentAlpha, hideShadow, bgColor, depth + 1);\n    }\n  } catch (_) {}\n}\n\nfunction apply() {\n  var bgOp = Number(pref(\"bgOpacity\"));\n  if (isNaN(bgOp) || bgOp < 0) bgOp = 0;\n  if (bgOp > 100) bgOp = 100;\n  var bgAlpha = bgOp / 100.0;\n\n  var cOp = Number(pref(\"contentOpacity\"));\n  if (isNaN(cOp) || cOp < 20) cOp = 100;\n  if (cOp > 100) cOp = 100;\n  var contentAlpha = cOp / 100.0;\n\n  var hideShadow = !!pref(\"hideShadow\");\n  var bgColor = tintColor(bgAlpha);\n\n  var clsNames = [\n    \"SBSystemApertureContainerView\",\n    \"_SBSystemApertureContainerView\",\n    \"SAUISystemApertureContainerView\",\n    \"SBSystemApertureCurtainView\",\n    \"SBSystemAperturePillView\"\n  ];\n  for (var c = 0; c < clsNames.length; c++) {\n    var list = views(clsNames[c]) || [];\n    for (var i = 0; i < list.length; i++) {\n      walkIsland(list[i], bgAlpha, contentAlpha, hideShadow, bgColor, 0);\n    }\n  }\n}\n\nafter(1.5, apply);\nevery(3, apply);\nonPrefs(apply);\nonSwitch(function (s) { enabled = !!s; apply(); });\n"
+}

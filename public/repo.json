@@ -1,0 +1,197 @@
+{
+ "name": "iOS 27 Custom Repo",
+ "description": "19 crash-free UI tweaks for jinsb (2nd, NetHUD Style, DuoBar 2.0, LiquidIsland, CC18 Style, CleanStatusBar, PureDarkStatus, DockStyle, and more).",
+ "packages": [
+  {
+   "id": "com.custom.2nd",
+   "name": "2nd (Free Move)",
+   "version": "1.0.2",
+   "author": "custom",
+   "description": "Adds date under the status bar clock with free X/Y movement and extra styling.",
+   "section": "Status Bar",
+   "file": "packages/com.custom.2nd-1.0.2.json",
+   "sha256": "71a59eb4bea54d81e481c6f6392951eba2b5b76990457ec7e937a4b6abd9343e"
+  },
+  {
+   "id": "com.custom.nethud",
+   "name": "NetHUD Style",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Full customization for NetHUD speed readout: font size, weight, color, background pill, X/Y position offset.",
+   "section": "Status Bar",
+   "file": "packages/com.custom.nethud-1.0.0.json",
+   "sha256": "eccad6b11a4170e756c61cd15732ebe35996b0a9665c5491d5111ac42095e5dd"
+  },
+  {
+   "id": "com.custom.duobar",
+   "name": "DuoBar (34306 Style)",
+   "version": "2.0.0",
+   "author": "34306 / custom",
+   "description": "Safe circular battery ring + % indicator attached directly inside STUIStatusBar. No UIWindow, no hooks, no respring crash.",
+   "section": "Status Bar",
+   "file": "packages/com.custom.duobar-2.0.0.json",
+   "sha256": "b6d02a6a5bcabae3f1df2574be5605fabfbc0fea2911dea40dd5bd6bce2d343a"
+  },
+  {
+   "id": "com.custom.liquidisland",
+   "name": "LiquidIsland",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Makes the Dynamic Island background translucent/transparent (Liquid Glass style) with customizable tint, opacity, and shadow toggle.",
+   "section": "Status Bar",
+   "file": "packages/com.custom.liquidisland-1.0.0.json",
+   "sha256": "b4165e78c783fd224cf0c0e728e28649da19cb58ce0e14a5251073bf4fe5d5ea"
+  },
+  {
+   "id": "com.custom.cc18style",
+   "name": "CC18 Style",
+   "version": "1.0.0",
+   "author": "custom (inspired by dvntm CC18)",
+   "description": "Round/customize Control Center modules (circle, soft rounded, or square) plus optional transparent background.",
+   "section": "Control Center",
+   "file": "packages/com.custom.cc18style-1.0.0.json",
+   "sha256": "82af881a8a5b1aa307753c5bd54ade52dac8aa51bb668f69fb8c14d0fd7b2e07"
+  },
+  {
+   "id": "com.custom.nosearchpill",
+   "name": "NoSearchPill",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Hides the Search pill button above the dock on the Home Screen.",
+   "section": "Home Screen",
+   "file": "packages/com.custom.nosearchpill-1.0.0.json",
+   "sha256": "b8606021545b3883a602a7703d6a5b746b4c29f9434213cf1eb124d550af5d8a"
+  },
+  {
+   "id": "com.custom.nobadges",
+   "name": "NoBadges",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Hides or fades red notification badges on Home Screen app icons.",
+   "section": "Home Screen",
+   "file": "packages/com.custom.nobadges-1.0.0.json",
+   "sha256": "751b208857ea3968bccbe7e1b112c0cf75782afb6103989b779a6fa0bf5ecff5"
+  },
+  {
+   "id": "com.custom.nohomebar",
+   "name": "NoHomeBar",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Hides or dims the bottom Home Indicator bar across SpringBoard.",
+   "section": "System",
+   "file": "packages/com.custom.nohomebar-1.0.0.json",
+   "sha256": "2fdbb37826b27411fae568868832c611dd22598ddb3597f546e0f0ac5423104c"
+  },
+  {
+   "id": "com.custom.dockstyle",
+   "name": "DockStyle",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Customize Dock background opacity and corner radius on floating or classic dock.",
+   "section": "Dock",
+   "file": "packages/com.custom.dockstyle-1.0.0.json",
+   "sha256": "01759fc332a2b1ce83086d4fd71d497cf748be580b5e6069688ac49549de420e"
+  },
+  {
+   "id": "com.custom.nofolderbg",
+   "name": "NoFolderBg",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Fades or hides the blurred background inside open folders and folder icons.",
+   "section": "Home Screen",
+   "file": "packages/com.custom.nofolderbg-1.0.0.json",
+   "sha256": "4ceea8aaada3c06beaea3a5445b2d3adb2af7d82f3cf76b7a0c54a0c952bffc9"
+  },
+  {
+   "id": "com.custom.iconalpha",
+   "name": "IconAlpha",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Adjust the transparency of Home Screen app icons for a clean minimalist wallpaper look.",
+   "section": "Home Screen",
+   "file": "packages/com.custom.iconalpha-1.0.0.json",
+   "sha256": "a11f2285b28b485cbfd68ce6e2946c0345cc9bb95a276690ae00e26d9214b749"
+  },
+  {
+   "id": "com.custom.customcarrier",
+   "name": "CustomCarrier",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Replace your carrier name in the status bar with any custom text or emoji.",
+   "section": "Status Bar",
+   "file": "packages/com.custom.customcarrier-1.0.0.json",
+   "sha256": "7ce03e51cb011b3200d8921469956fe4f22bb415a2ca82abf4c0397ad2128e1a"
+  },
+  {
+   "id": "com.custom.hidelockhint",
+   "name": "NoLockHint",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Hides the 'Swipe up to unlock' text and bottom grabber hint on the Lock Screen.",
+   "section": "Lock Screen",
+   "file": "packages/com.custom.hidelockhint-1.0.0.json",
+   "sha256": "69baae600ecd01ddb21173987f243dcda2066b7b0b05ba50e8ddf9aecd910bcc"
+  },
+  {
+   "id": "com.custom.lockclockalpha",
+   "name": "LockClockFade",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Fade the Lock Screen clock and date opacity for a subtle aesthetic.",
+   "section": "Lock Screen",
+   "file": "packages/com.custom.lockclockalpha-1.0.0.json",
+   "sha256": "da29ed1e8787403309a222f4f8fcf5ea875a745ef5945162fd388765faa53674"
+  },
+  {
+   "id": "com.custom.cleanstatusbar",
+   "name": "CleanStatusBar",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Hide individual status bar clutter (location arrow, alarm icon, Focus/DND moon, VPN label).",
+   "section": "Status Bar",
+   "file": "packages/com.custom.cleanstatusbar-1.0.0.json",
+   "sha256": "4d3b9373e36034acfcb699fa93547ecedda3912f6482d596b6f4f6c7fe8e2ee2"
+  },
+  {
+   "id": "com.custom.puredarkstatus",
+   "name": "PureDarkStatus",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Tint status bar text color (White, Cyan, Amber, Soft Gray, Black) for dark/AMOLED wallpapers.",
+   "section": "Status Bar",
+   "file": "packages/com.custom.puredarkstatus-1.0.0.json",
+   "sha256": "e487d5a4d893c860cc9c7c675e29754975f420f2959072af334479860485ab58"
+  },
+  {
+   "id": "com.custom.hidedockdivider",
+   "name": "HideDockDivider",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Hides the vertical divider line in the floating dock.",
+   "section": "Dock",
+   "file": "packages/com.custom.hidedockdivider-1.0.0.json",
+   "sha256": "32cb545dfdf22ad62cf74b9f3ff3d6f6e3fe317cbb171a820325c62513d1e783"
+  },
+  {
+   "id": "com.custom.nofolderlabels",
+   "name": "NoFolderLabels",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Hides the title text inside opened folders.",
+   "section": "Home Screen",
+   "file": "packages/com.custom.nofolderlabels-1.0.0.json",
+   "sha256": "a85dff04809e9235eb8b31944670574518ceb42976666a91218bbc1e80468fd0"
+  },
+  {
+   "id": "com.custom.nolockquickactions",
+   "name": "NoLockQuickButtons",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Hides the Flashlight and Camera buttons on the Lock Screen.",
+   "section": "Lock Screen",
+   "file": "packages/com.custom.nolockquickactions-1.0.0.json",
+   "sha256": "ec3dedccc95c8cb3dc1ec270bac5d3ae196347db9f062e659f6ef652e6b55ba9"
+  }
+ ],
+ "icon": "icon.png"
+}
