@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "2.9.0",
+  "version": "3.0.0",
   "author": "custom",
-  "description": "Permanent zero-lag Dynamic Island opacity (0%-95%). Hooks setBackgroundColor: directly on SBSystemApertureContainerView so SpringBoard can never revert it back to solid black after leaving Settings. Keeps 100% native UI & elasticity.",
+  "description": "Rebuilt from original LiquidIsland 1.3.0 core (SBSystemApertureContainerView + SBSystemApertureCurtainView + shallow depth<=3 backdrop/platter/curtain/jello/fill views). Real visible 0%-95% transparency, zero lag, keeps native icons/content sharp, optional sensor cap.",
   "section": "Status Bar",
   "prefs": [
     {
