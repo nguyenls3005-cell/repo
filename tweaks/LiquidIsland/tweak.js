@@ -1,18 +1,18 @@
-// LiquidIsland 2.3.0 - transparent Dynamic Island with automatic solid black camera/sensor cap
-// so screenshots never show a white hole over the hardware cutout. Auto-detects resting pill
-// geometry; zero manual config needed and zero log spam.
+// LiquidIsland 2.4.0 - fixes bgOpacity slider (0% -> 95% now visibly changes the Dynamic
+// Island background immediately) by applying the tint directly to SBSystemApertureContainerView
+// and clearing duplicate nested black layers. Keeps a clean solid-black camera/sensor cap so
+// screenshots never show a white hole over the hardware cutout. Zero log spam.
 var enabled = true;
 var painted = {};  // view pointer -> {v, c}
 var hidden = {};   // view pointer -> v
 var CAP = 770021, SPLIT = 770022;
 var wins = [], boxes = [], caps = {}, scannedAt = 0, boxedAt = 0;
-var autoRect = null; // {w, h, y} measured from resting SBSystemApertureContainerView
+var autoRect = null;
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
 function sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }
 function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
-function num(key, def) { var n = Number(pref(key)); return isNaN(n) || n <= 0 ? def : n; }
 
 function parseHex(hex) {
   var h = String(hex || "").trim().replace(/^#/, "");
@@ -24,7 +24,7 @@ function opacity() {
   if (isNaN(op)) op = 25;
   return Math.max(0, Math.min(100, op)) / 100;
 }
-function tint() {
+function tintColor() {
   var mode = String(pref("tintMode") || "Black");
   var rgb = [0, 0, 0];
   if (mode === "White") rgb = [1, 1, 1];
@@ -42,15 +42,19 @@ function hide(v, on) {
   if (on) { if (!hidden[k]) { whenGone(v, "setHidden:", 0); hidden[k] = v; } v.setHidden_(true); }
   else if (hidden[k]) { try { v.setHidden_(false); } catch (_) {} delete hidden[k]; }
 }
+function paint(v, col) {
+  var k = ptr(v);
+  if (!painted[k]) painted[k] = { v: v, c: v.backgroundColor() };
+  v.setBackgroundColor_(col);
+}
 
-// Measure resting Dynamic Island pill directly from the device (no manual tuning needed).
+// Measure resting Dynamic Island pill directly from the device.
 function measureAuto(win) {
   for (var i = 0; i < boxes.length; i++) {
     try {
       var b = boxes[i];
       if (b.isHidden() || Number(b.alpha()) <= 0.01) continue;
-      var f = b.frame();
-      var w = f[2], h = f[3];
+      var f = b.frame(), w = f[2], h = f[3];
       if (w >= 95 && w <= 145 && h >= 28 && h <= 46) {
         var y = f[1];
         try {
@@ -64,32 +68,37 @@ function measureAuto(win) {
   }
 }
 
-function walk(v, color, covered, depth, state) {
+// Inside each SBSystemApertureContainerView, apply the single chosen tint color ONCE
+// (so 0% is truly clear, 50% is translucent, 95% is nearly opaque) and clear nested black layers.
+function walkContainer(v, color, covered, depth, state) {
   if (!v || depth > 14 || state.count > 500) return covered;
   try {
     var tag = v.tag();
     if (tag === CAP || tag === SPLIT) return covered;
     state.count++;
-    var name = className(v).toLowerCase();
-    if (/imageview|label|glyph|capackage|button/.test(lowerOr(name))) return covered;
-    if (name.indexOf("gainmap") >= 0) { hide(v, opacity() < 0.99); return covered; }
-    if (/shadow|keyline/.test(name)) { hide(v, !!pref("hideShadow")); return covered; }
+    var name = className(v);
+    var lower = name.toLowerCase();
+    if (/imageview|label|glyph|capackage|button/.test(lower)) return covered;
+    if (lower.indexOf("gainmap") >= 0) { hide(v, opacity() < 0.99); return covered; }
+    if (/shadow|keyline/.test(lower)) { hide(v, !!pref("hideShadow")); return covered; }
 
     var k = ptr(v);
-    if (painted[k] || isBlack(v.backgroundColor())) {
-      if (!painted[k]) painted[k] = { v: v, c: v.backgroundColor() };
-      v.setBackgroundColor_(covered ? cls("UIColor").clearColor() : color);
+    if (name === "SBSystemApertureContainerView") {
+      // Force the main island container itself to always carry the user's chosen opacity!
+      paint(v, color);
+      covered = true;
+    } else if (painted[k] || isBlack(v.backgroundColor())) {
+      paint(v, covered ? cls("UIColor").clearColor() : color);
       covered = true;
     }
-    var subs = subviewsOf(v), sibling = {};
+
+    var subs = subviewsOf(v);
     for (var i = 0; i < subs.length; i++) {
-      var key = sizeOf(subs[i]).join("x");
-      if (walk(subs[i], color, covered || !!sibling[key], depth + 1, state)) sibling[key] = true;
+      walkContainer(subs[i], color, covered, depth + 1, state);
     }
   } catch (_) {}
   return covered;
 }
-function lowerOr(s) { return s || ""; }
 
 function findWindows() {
   var now = Date.now();
@@ -130,7 +139,6 @@ function isActive(baseW, baseH) {
   return false;
 }
 
-// Solid black pill kept over camera + sensors by default so screenshots stay black there.
 function updateCap() {
   if (!enabled) return;
   try {
@@ -148,9 +156,9 @@ function updateCap() {
     for (var i = 0; i < wins.length; i++) {
       var win = wins[i], k = ptr(win), bounds = win.bounds();
       measureAuto(win);
-      var w = autoRect ? autoRect.w : num("capWidth", 125);
-      var h = autoRect ? autoRect.h : num("capHeight", 37);
-      var y = autoRect ? autoRect.y : num("capY", 14);
+      var w = autoRect ? autoRect.w : 124;
+      var h = autoRect ? autoRect.h : 37;
+      var y = autoRect ? autoRect.y : 14;
       var active = isActive(w, h);
       var cap = caps[k];
       if (!cap) {
@@ -184,14 +192,14 @@ function restore() {
 function apply() {
   if (!enabled) return;
   findWindows();
-  var color = tint();
+  var color = tintColor();
   var state = { count: 0 };
-  for (var i = 0; i < wins.length; i++) walk(wins[i], color, false, 0, state);
+  for (var i = 0; i < wins.length; i++) walkContainer(wins[i], color, false, 0, state);
   updateCap();
 }
 
 after(0.8, apply);
-every(0.5, apply);
+every(0.45, apply);
 every(0.25, updateCap);
-onPrefs(function () { restore(); apply(); });
+onPrefs(function () { apply(); });
 onSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });

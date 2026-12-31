@@ -136,12 +136,12 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "2.3.0",
+   "version": "2.4.0",
    "author": "custom",
-   "description": "Transparent Dynamic Island with an auto-fitted solid black camera/sensor cap so screenshots never show a white island cutout. Zero config, no log spam.",
+   "description": "Transparent Dynamic Island with live bgOpacity (0%-95%) applied directly to the island container, plus an auto-fitted solid black camera/sensor cap for screenshots. Zero log spam.",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-2.3.0.json",
-   "sha256": "162c7cdebed1b58abec0f8fb6c7591e4cdd4b1b1517c9b3c421b1e1a6db0be0d"
+   "file": "packages/com.custom.liquidisland-2.4.0.json",
+   "sha256": "4f686b4dd5b4f7c5fee620440a104e4fb6189a8cc9fb6bfccc4b64625e7d5c29"
   },
   {
    "id": "com.custom.lockclockalpha",
@@ -246,12 +246,12 @@
   {
    "id": "com.custom.shimastyle",
    "name": "ShimaStyle",
-   "version": "2.0.0",
-   "author": "34306 / custom",
-   "description": "ShimaStyle for jinsb: custom image URL/file background OR automatic live album art clipped right inside the Dynamic Island with a crisp glass border ring. No log spam.",
+   "version": "2.3.0",
+   "author": "34306",
+   "description": "Direct 1:1 port of ShimaStyle's SBSystemApertureContainerView layoutSubviews hook: custom background image (insertSubview atIndex 0) + CAShapeLayer mask/border ring. No log spam.",
    "section": "Status Bar",
-   "file": "packages/com.custom.shimastyle-2.0.0.json",
-   "sha256": "095c048c4828e2f6851a63da7258556b7f37882f09268d689a02f432362c4669"
+   "file": "packages/com.custom.shimastyle-2.3.0.json",
+   "sha256": "4a420452f84d55709d050060a17b2b82a8f9f95d8fd557bdeb64571f2566dab0"
   },
   {
    "id": "com.custom.solariumccfix",

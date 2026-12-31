@@ -1,0 +1,32 @@
+{
+ "id": "com.custom.shimastyle",
+ "name": "ShimaStyle",
+ "version": "2.3.0",
+ "author": "34306",
+ "description": "Direct 1:1 port of ShimaStyle's SBSystemApertureContainerView layoutSubviews hook: custom background image (insertSubview atIndex 0) + CAShapeLayer mask/border ring. No log spam.",
+ "section": "Status Bar",
+ "prefs": [
+  {
+   "key": "customBackgroundEnabled",
+   "title": "Custom background",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "customBackgroundImagePath",
+   "title": "Image path or URL",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "backgroundOpacity",
+   "title": "Background opacity",
+   "kind": "slider",
+   "default": 0.85,
+   "min": 0.1,
+   "max": 1.0,
+   "step": 0.05
+  }
+ ],
+ "script": "// ShimaStyle 2.3.0 - direct 1:1 jinsb port of ShimaStyle-main/Tweak.x (SBSystemApertureContainerView)\n// No invented heuristics, no blend-mode hacks, no log spam.\nvar enabled = true;\nvar BG_TAG = 770054;\nvar saved = {}; // container ptr -> {v, bg, iv, border}\nvar cachedPath = \"\";\nvar cachedImg = null;\nvar triedPath = false;\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\n\nfunction loadBgImage() {\n  var path = String(pref(\"customBackgroundImagePath\") || \"\").trim();\n  if (!path) { cachedPath = \"\"; cachedImg = null; triedPath = false; return null; }\n  if (path === cachedPath && triedPath) return cachedImg;\n  cachedPath = path;\n  triedPath = true;\n  cachedImg = null;\n  try {\n    if (/^https?:\\/\\//i.test(path)) {\n      var data = cls(\"NSData\").dataWithContentsOfURL_(cls(\"NSURL\").URLWithString_(path));\n      if (data) cachedImg = cls(\"UIImage\").imageWithData_(data);\n    } else {\n      cachedImg = cls(\"UIImage\").imageWithContentsOfFile_(path);\n    }\n  } catch (_) { cachedImg = null; }\n  return cachedImg;\n}\n\nfunction bgOpacity() {\n  var op = Number(pref(\"backgroundOpacity\"));\n  if (isNaN(op)) op = 0.85;\n  return Math.max(0, Math.min(1, op > 1 ? op / 100 : op));\n}\n\nfunction ensureViews(self) {\n  var k = ptr(self);\n  if (saved[k]) return saved[k];\n\n  var bg = null, iv = null;\n  if (pref(\"customBackgroundEnabled\") !== false && pref(\"customBackgroundEnabled\") !== 0) {\n    bg = cls(\"UIView\").alloc().initWithFrame_(self.bounds());\n    bg.setTag_(BG_TAG);\n    bg.setUserInteractionEnabled_(false);\n    bg.setClipsToBounds_(true);\n    bg.setAutoresizingMask_(18);\n    bg.setBackgroundColor_(cls(\"UIColor\").clearColor());\n\n    iv = cls(\"UIImageView\").alloc().initWithFrame_(bg.bounds());\n    iv.setContentMode_(2); // UIViewContentModeScaleAspectFill\n    iv.setClipsToBounds_(true);\n    iv.setAutoresizingMask_(18);\n    iv.setAlpha_(bgOpacity());\n    var img = loadBgImage();\n    if (img) iv.setImage_(img);\n    bg.addSubview_(iv);\n\n    self.insertSubview_atIndex_(bg, 0);\n  }\n\n  var border = cls(\"CAShapeLayer\").layer();\n  border.setFillColor_(cls(\"UIColor\").clearColor().CGColor());\n  border.setStrokeColor_(cls(\"UIColor\").colorWithWhite_alpha_(1.0, 0.15).CGColor());\n  border.setLineWidth_(1.5);\n  self.layer().addSublayer_(border);\n\n  saved[k] = { v: self, bg: bg, iv: iv, border: border };\n  return saved[k];\n}\n\n// Mirrors -[SBSystemApertureContainerView layoutSubviews] in ShimaStyle-main/Tweak.x\nfunction syncLayout(self) {\n  if (!enabled || !self) return;\n  try {\n    var rec = ensureViews(self);\n    var bounds = self.bounds();\n    var layer = self.layer();\n    var mask = null;\n    try { mask = layer.mask(); } catch (_) {}\n    var isShapeMask = mask && className(mask).indexOf(\"CAShapeLayer\") >= 0;\n\n    if (rec.bg) {\n      rec.bg.setFrame_(bounds);\n      if (rec.iv) {\n        rec.iv.setFrame_(rec.bg.bounds());\n        rec.iv.setAlpha_(bgOpacity());\n        var img = loadBgImage();\n        if (img) rec.iv.setImage_(img);\n      }\n      if (isShapeMask) {\n        var bgMask = cls(\"CAShapeLayer\").layer();\n        bgMask.setFrame_(bounds);\n        bgMask.setPath_(mask.path());\n        rec.bg.layer().setMask_(bgMask);\n      } else {\n        var r = Number(layer.cornerRadius());\n        if (isNaN(r) || r <= 0) r = bounds[3] / 2.0;\n        rec.bg.layer().setCornerRadius_(r);\n        rec.bg.layer().setCornerCurve_(\"continuous\");\n        rec.bg.setClipsToBounds_(true);\n        rec.bg.layer().setMask_(null);\n      }\n      rec.bg.setHidden_(false);\n    }\n\n    var border = rec.border;\n    if (!border) return;\n    if (bounds[3] < 50.0) {\n      border.setHidden_(true);\n      return;\n    }\n    border.setHidden_(false);\n    border.setFrame_(bounds);\n    if (isShapeMask) {\n      border.setPath_(mask.path());\n    } else {\n      var br = Number(layer.cornerRadius());\n      if (isNaN(br) || br <= 0) br = bounds[3] / 2.0;\n      var path = cls(\"UIBezierPath\").bezierPathWithRoundedRect_cornerRadius_(bounds, br);\n      border.setPath_(path.CGPath());\n    }\n  } catch (_) {}\n}\n\nfunction restore() {\n  for (var k in saved) {\n    try {\n      if (saved[k].bg) saved[k].bg.removeFromSuperview();\n      if (saved[k].border) saved[k].border.removeFromSuperlayer();\n    } catch (_) {}\n  }\n  saved = {};\n}\n\nhook(\"SBSystemApertureContainerView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  syncLayout(self);\n});\n\nfunction refreshExisting() {\n  if (!enabled) return;\n  try {\n    var list = views(\"SBSystemApertureContainerView\") || [];\n    for (var i = 0; i < list.length; i++) syncLayout(list[i]);\n  } catch (_) {}\n}\n\nafter(0.8, refreshExisting);\nonPrefs(function () { cachedPath = \"\"; triedPath = false; cachedImg = null; restore(); refreshExisting(); });\nonSwitch(function (s) { enabled = !!s; if (enabled) refreshExisting(); else restore(); });\n"
+}
