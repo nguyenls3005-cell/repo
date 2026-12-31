@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "author": "custom",
-  "description": "Rebuilt from original LiquidIsland 1.3.0 core (SBSystemApertureContainerView + SBSystemApertureCurtainView + shallow depth<=3 backdrop/platter/curtain/jello/fill views). Real visible 0%-95% transparency, zero lag, keeps native icons/content sharp, optional sensor cap.",
+  "description": "Đảo trong suốt đúng 0-100%, khử nền đen đèn pin / sóng nhạc / pin yếu, viên đen che camera tự ẩn khi đảo hoạt động.",
   "section": "Status Bar",
   "prefs": [
     {
@@ -43,6 +43,12 @@
       "title": "Solid black over camera + sensors (for screenshots)",
       "kind": "switch",
       "default": false
+    },
+    {
+      "key": "blendContent",
+      "title": "Khử nền đen sóng nhạc / Live Activity",
+      "kind": "switch",
+      "default": true
     }
   ]
 }

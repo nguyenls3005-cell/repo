@@ -1,9 +1,9 @@
 {
   "id": "com.custom.shimastyle",
   "name": "ShimaStyle",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "author": "34306",
-  "description": "Clean, zero-lag rewrite faithful to ShimaStyle-main/Tweak.x. Eliminates recursive view walks and polling loops so Dynamic Island keeps 100% native elasticity and UI. Keeps Pexels optimization, presets, display mode, opacity, and optional sensor cap.",
+  "description": "Ảnh nền đảo chạy nhẹ hơn, khử nền đen đè lên ảnh, viên đen che camera tự ẩn khi đảo hoạt động.",
   "section": "Status Bar",
   "prefs": [
     {
@@ -63,6 +63,12 @@
       "title": "Solid black over camera + sensors (for screenshots)",
       "kind": "switch",
       "default": false
+    },
+    {
+      "key": "blendContent",
+      "title": "Khử nền đen sóng nhạc / Live Activity",
+      "kind": "switch",
+      "default": true
     }
   ]
 }

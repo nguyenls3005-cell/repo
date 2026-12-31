@@ -1,254 +1,280 @@
-// ShimaStyle 3.0.0 - clean, zero-lag rewrite faithful to ShimaStyle-main/Tweak.x
-// - Exact insertSubview_atIndex_(customBg, 0) architecture from Tweak.x.
-// - NO recursive view walking inside layoutSubviews (that was ~800 IPC calls/frame!).
-// - NO every() polling loops fighting SpringBoard animations.
-// - Early-exit geometry cache: skips layoutSubviews work if w/h/showBg haven't changed.
-// - Keeps all working features: Pexels URL optimization (<240KB bridge limit), presets,
-//   displayMode ("Bật tất cả mọi nơi" / "Bật khi ấn vào"), opacity, optional subtle border,
-//   and optional sensorCap (off by default).
+// ShimaStyle 3.1.0
+// - Không tải ảnh trong layoutSubviews; ảnh URL được lưu đĩa, lần sau khỏi tải.
+// - Ảnh tự co giãn theo animation gốc (autoresizing), không tự set frame.
+// - Khử nền đen của nội dung đè lên ảnh; viên đen che camera tự ẩn khi đảo hoạt động.
 var enabled = true;
-var BG_TAG = 770054;
-var CAP_TAG = 770055;
-var DEFAULT_PEXELS = "https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640";
-var saved = {}; // container ptr -> {v, bg, iv, oldBg, lastKey}
-var cachedPath = "", cachedImg = null, triedPath = false;
-var cachedClear = null;
-var caps = {}, lockedRect = null;
-
+var CAP_LI = 770021, CAP_SHIMA = 770055, BG_SHIMA = 770054, BG_LI = 770056;
+var MY_CAP = CAP_SHIMA;
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
+function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
+function flag(key, def) {
+  var v = pref(key);
+  if (v === undefined || v === null || v === "") return def;
+  return !(v === false || v === 0 || v === "0" || v === "false");
+}
+function isBlack(col) {
+  if (!col) return false;
+  var s = String(col);
+  if (/systemBackgroundColor/.test(s)) return true; // đảo luôn ở dark mode
+  var n = s.split(" ").slice(1).map(parseFloat);
+  if (/Gray|Monochrome/.test(s)) return n.length >= 2 && n[0] < 0.14 && n[1] > 0.5;
+  return n.length >= 4 && n[0] < 0.14 && n[1] < 0.14 && n[2] < 0.14 && n[3] > 0.5;
+}
 
-function optimizeUrl(url) {
-  var u = String(url || "").trim();
-  if (!u) return "";
-  var m = u.match(/^https?:\/\/images\.pexels\.com\/photos\/(\d+)\/[^?]+/i);
-  if (m) return "https://images.pexels.com/photos/" + m[1] + "/pexels-photo-" + m[1] + ".jpeg?auto=compress&cs=tinysrgb&w=640";
-  return u;
+// ---- khử nền đen của nội dung trong đảo (đèn pin, sóng nhạc, pin yếu) ----
+var cleared = {}, faded = {}, blended = {}, clearColor = null;
+function clearBg(v) {
+  var c = v.backgroundColor();
+  if (!isBlack(c)) return;
+  var k = ptr(v);
+  if (!cleared[k]) cleared[k] = { v: v, c: c };
+  if (!clearColor) clearColor = cls("UIColor").clearColor();
+  v.setBackgroundColor_(clearColor);
+}
+function fade(v) {
+  var k = ptr(v), a = Number(v.alpha());
+  if (a === 0) return; // hệ thống hoặc mình đã ẩn
+  if (!faded[k]) { faded[k] = { v: v, a: a }; whenGone(v, "setAlpha:", a); }
+  v.setAlpha_(0);
+}
+function blend(v) {
+  var k = ptr(v);
+  if (blended[k]) return;
+  blended[k] = v;
+  // screen: điểm ảnh đen thành trong suốt, màu sáng giữ lại
+  v.layer().setCompositingFilter_("screenBlendMode");
+}
+function walk(v, opt, depth, budget) {
+  if (!v || depth > 10 || budget.n-- <= 0) return;
+  try {
+    var tag = Number(v.tag());
+    if (tag === CAP_LI || tag === CAP_SHIMA || tag === BG_SHIMA || tag === BG_LI) return;
+    var low = className(v).toLowerCase();
+    if (/imageview|uilabel|label|glyph|capackage|artwork|button/.test(low)) return;
+    if (/shadow|keyline|border/.test(low)) { if (opt.hideShadow) fade(v); return; }
+    clearBg(v);
+    // sóng nhạc + nội dung do app khác vẽ (nền đen nằm trong ảnh, không xoá bằng màu được)
+    if (/waveform|scenepresentationview|scenehost|layerhost/.test(low)) {
+      if (opt.blend) blend(v);
+      return;
+    }
+    var subs = v.subviews() || [];
+    // lớp nền thuần: gain map / curtain là thứ giữ đảo đen đặc
+    if (/gainmap|curtain/.test(low) ||
+        (!subs.length && /background|platter|backdrop|material|jello/.test(low))) {
+      fade(v);
+      return;
+    }
+    for (var i = 0; i < subs.length; i++) walk(subs[i], opt, depth + 1, budget);
+  } catch (_) {}
+}
+function restoreBlack() {
+  var k;
+  for (k in cleared) { try { cleared[k].v.setBackgroundColor_(cleared[k].c); } catch (_) {} }
+  for (k in faded) { try { faded[k].v.setAlpha_(faded[k].a); } catch (_) {} }
+  for (k in blended) { try { blended[k].layer().setCompositingFilter_(null); } catch (_) {} }
+  cleared = {}; faded = {}; blended = {};
+}
+function cornerFor(v, h) {
+  var r = 0;
+  try { r = Number(v.layer().cornerRadius()); } catch (_) {}
+  return (!isNaN(r) && r > 0) ? r : Math.min(h / 2, 44);
+}
+
+// ---- viên thuốc đen che camera ----
+var idle = { w: 125, h: 37, y: 14, locked: false };
+// quét theo tag để gỡ cả viên còn sót từ lần chạy trước
+function removeCaps(containers) {
+  var seen = {};
+  for (var i = 0; i < containers.length; i++) {
+    try {
+      var win = containers[i].window();
+      if (!win || seen[ptr(win)]) continue;
+      seen[ptr(win)] = 1;
+      var subs = win.subviews() || [];
+      for (var j = 0; j < subs.length; j++)
+        if (Number(subs[j].tag()) === MY_CAP) subs[j].removeFromSuperview();
+    } catch (_) {}
+  }
+  for (var k in caps) { try { caps[k].v.removeFromSuperview(); } catch (_) {} }
+  caps = {};
+}
+var caps = {}, swept = false;
+function updateCap(containers) {
+  if (!enabled || !flag("sensorCap", false)) {
+    if (!swept && containers.length) { removeCaps(containers); swept = true; }
+    return;
+  }
+  swept = false;
+  var active = false, wins = {}, i;
+  for (i = 0; i < containers.length; i++) {
+    try {
+      var c = containers[i], win = c.window();
+      if (win) wins[ptr(win)] = win;
+      if (c.isHidden() || Number(c.alpha()) <= 0.01) continue;
+      var f = c.frame();
+      if (!idle.locked && f[2] >= 100 && f[2] <= 135 && f[3] >= 32 && f[3] <= 42) {
+        var wf = win ? c.convertRect_toView_(c.bounds(), win) : f;
+        idle = { w: Math.round(f[2]), h: Math.round(f[3]), y: Math.round(wf[1]), locked: true };
+      }
+      if (f[2] > idle.w + 10 || f[3] > idle.h + 6) active = true;
+    } catch (_) {}
+  }
+  for (var k in wins) {
+    try {
+      var w = wins[k], wb = w.bounds(), rec = caps[k];
+      if (!rec) {
+        var cap = cls("UIView").alloc().initWithFrame_([(wb[2] - idle.w) / 2, idle.y, idle.w, idle.h]);
+        cap.setTag_(MY_CAP);
+        cap.setUserInteractionEnabled_(false);
+        cap.setBackgroundColor_(cls("UIColor").blackColor());
+        cap.layer().setCornerRadius_(idle.h / 2);
+        cap.layer().setZPosition_(10000);
+        cap.setHidden_(true);
+        whenGone(cap, "setHidden:", 1);
+        w.addSubview_(cap);
+        rec = caps[k] = { v: cap, hidden: true };
+      }
+      var hide = active || wb[2] > wb[3]; // có hoạt động hoặc xoay ngang thì ẩn
+      if (hide !== rec.hidden) { rec.v.setHidden_(hide); rec.hidden = hide; }
+    } catch (_) {}
+  }
+}
+
+var DEFAULT_URL = "https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640";
+var saved = {}; // ptr -> {v, bg, iv, key, show}
+var image = null, cfg = null, pending = false, retried = false;
+
+function readCfg() {
+  var op = Number(pref("backgroundOpacity"));
+  if (isNaN(op)) op = 0.85;
+  cfg = {
+    on: flag("customBackgroundEnabled", true),
+    opacity: Math.max(0, Math.min(1, op > 1 ? op / 100 : op)),
+    tapOnly: String(pref("displayMode") || "") === "Bật khi ấn vào",
+    border: String(pref("borderStyle") || "None") === "White Glass",
+    blend: flag("blendContent", true)
+  };
 }
 
 function selectedPath() {
   var preset = String(pref("imagePreset") || "Orange Ocean (Pexels)");
   if (preset === "None") return "";
-  if (preset === "Orange Ocean (Pexels)") return DEFAULT_PEXELS;
-  var custom = String(pref("customBackgroundImagePath") || "").trim();
-  return custom ? optimizeUrl(custom) : DEFAULT_PEXELS;
+  if (preset === "Orange Ocean (Pexels)") return DEFAULT_URL;
+  var u = String(pref("customBackgroundImagePath") || "").trim();
+  var m = u.match(/^https?:\/\/images\.pexels\.com\/photos\/(\d+)\//i);
+  if (m) return "https://images.pexels.com/photos/" + m[1] + "/pexels-photo-" + m[1] + ".jpeg?auto=compress&cs=tinysrgb&w=640";
+  return u || DEFAULT_URL;
 }
 
-function loadBgImage() {
+function loadImage() {
+  image = null;
   var path = selectedPath();
-  if (!path) { cachedPath = ""; cachedImg = null; triedPath = false; return null; }
-  if (path === cachedPath && triedPath) return cachedImg;
-  cachedPath = path;
-  triedPath = true;
-  cachedImg = null;
+  if (!path) return;
   try {
-    if (/^https?:\/\//i.test(path)) {
-      var nsurl = cls("NSURL").URLWithString_(path);
-      if (!nsurl) return null;
-      var data = cls("NSData").dataWithContentsOfURL_(nsurl);
-      if (!data) return null;
-      var len = 0;
-      try { len = Number(data.length()); } catch (_) { len = 0; }
-      if (len > 0 && len <= 240000) {
-        cachedImg = cls("UIImage").imageWithData_(data);
-      } else {
-        log("[ShimaStyle] image too large for jinsb bridge (" + len + " bytes), use <240KB URL");
-      }
-    } else {
-      cachedImg = cls("UIImage").imageWithContentsOfFile_(path);
-    }
-  } catch (_) { cachedImg = null; }
-  return cachedImg;
+    var UIImage = cls("UIImage");
+    if (!/^https?:\/\//i.test(path)) { image = UIImage.imageWithContentsOfFile_(path); return; }
+    var h = 0;
+    for (var i = 0; i < path.length; i++) h = (h * 31 + path.charCodeAt(i)) >>> 0;
+    var file = "/var/mobile/Library/Caches/shima_" + h + ".img";
+    image = UIImage.imageWithContentsOfFile_(file);
+    if (image) return;
+    var data = cls("NSData").dataWithContentsOfURL_(cls("NSURL").URLWithString_(path));
+    var len = data ? Number(data.length()) : 0;
+    if (len > 0 && len <= 240000) {
+      image = UIImage.imageWithData_(data);
+      try { data.writeToFile_atomically_(file, true); } catch (_) {}
+    } else log("[ShimaStyle] không tải được ảnh hoặc ảnh > 240KB (" + len + " byte)");
+  } catch (e) { log("[ShimaStyle] " + e); }
 }
 
-function bgOpacity() {
-  var op = Number(pref("backgroundOpacity"));
-  if (isNaN(op)) op = 0.85;
-  return Math.max(0, Math.min(1, op > 1 ? op / 100 : op));
-}
-
-function shouldShowForBounds(w, h) {
-  if (w < 10 || h < 10) return false;
-  if (String(pref("displayMode") || "Bật tất cả mọi nơi") === "Bật khi ấn vào") {
-    return h >= 50;
-  }
-  return true;
-}
-
-function ensureViews(self) {
-  var k = ptr(self);
-  if (saved[k]) return saved[k];
-  if (pref("customBackgroundEnabled") === false || pref("customBackgroundEnabled") === 0) return null;
-
-  if (!cachedClear) cachedClear = cls("UIColor").clearColor();
-  var oldBg = null;
-  try { oldBg = self.backgroundColor(); } catch (_) {}
-
-  var bounds = self.bounds();
-  var bg = cls("UIView").alloc().initWithFrame_(bounds);
-  bg.setTag_(BG_TAG);
-  bg.setUserInteractionEnabled_(false);
-  bg.setClipsToBounds_(true);
-  bg.setAutoresizingMask_(18);
-  bg.setBackgroundColor_(cachedClear);
-
-  var iv = cls("UIImageView").alloc().initWithFrame_(bg.bounds());
-  iv.setContentMode_(2); // UIViewContentModeScaleAspectFill
-  iv.setClipsToBounds_(true);
-  iv.setAutoresizingMask_(18);
-  iv.setAlpha_(bgOpacity());
-  var img = loadBgImage();
-  if (img) iv.setImage_(img);
-  bg.addSubview_(iv);
-
-  // Subtle optional border directly on bg layer (never a lagging CAShapeLayer sublayer).
-  var bLayer = bg.layer();
-  bLayer.setCornerCurve_("continuous");
-  bLayer.setMasksToBounds_(true);
-  if (String(pref("borderStyle") || "None") === "White Glass") {
-    bLayer.setBorderWidth_(0.75);
-    try { bLayer.setBorderColor_(cls("UIColor").colorWithWhite_alpha_(1.0, 0.25).CGColor()); } catch (_) {}
-  } else {
-    bLayer.setBorderWidth_(0);
-  }
-
-  // Exact ShimaStyle-main/Tweak.x placement.
-  self.insertSubview_atIndex_(bg, 0);
-  saved[k] = { v: self, bg: bg, iv: iv, oldBg: oldBg, lastKey: "" };
-  return saved[k];
-}
-
-// Fast O(1) layout sync — exits immediately when geometry/mode didn't change.
-function syncLayout(self) {
-  if (!enabled || !self) return;
+function syncLayout(c) {
+  if (!enabled || !c || !cfg || !cfg.on || !image) return;
   try {
-    var rec = ensureViews(self);
-    if (!rec) return;
-
-    var bounds = self.bounds();
-    if (!bounds || bounds.length < 4) return;
-    var w = bounds[2], h = bounds[3];
-    var showBg = shouldShowForBounds(w, h);
-    var stateKey = Math.round(w) + "x" + Math.round(h) + "|" + (showBg ? 1 : 0);
-    if (stateKey === rec.lastKey) return;
-    rec.lastKey = stateKey;
-
-    if (!showBg) {
-      rec.bg.setHidden_(true);
-      if (rec.oldBg) {
-        try { self.setBackgroundColor_(rec.oldBg); } catch (_) {}
+    var b = c.bounds();
+    if (!b || b[2] < 10 || b[3] < 10) return;
+    var k = ptr(c), rec = saved[k];
+    if (!rec) {
+      var bg = cls("UIView").alloc().initWithFrame_(b);
+      bg.setTag_(BG_SHIMA);
+      bg.setUserInteractionEnabled_(false);
+      bg.setClipsToBounds_(true);
+      bg.setAutoresizingMask_(18);
+      var iv = cls("UIImageView").alloc().initWithFrame_(bg.bounds());
+      iv.setContentMode_(2);
+      iv.setClipsToBounds_(true);
+      iv.setAutoresizingMask_(18);
+      iv.setAlpha_(cfg.opacity);
+      iv.setImage_(image);
+      bg.addSubview_(iv);
+      var l = bg.layer();
+      l.setCornerCurve_("continuous");
+      if (cfg.border) {
+        l.setBorderWidth_(0.75);
+        try { l.setBorderColor_(cls("UIColor").colorWithWhite_alpha_(1, 0.25).CGColor()); } catch (_) {}
       }
-      return;
+      whenGone(bg, "setHidden:", 1);
+      c.insertSubview_atIndex_(bg, 0);
+      rec = saved[k] = { v: c, bg: bg, key: "", show: false };
     }
-
-    // Clear ONLY the container itself (never walk native Flashlight/FaceID/LowBattery/Waveform subviews!).
-    try { self.setBackgroundColor_(cachedClear); } catch (_) {}
-
-    rec.bg.setHidden_(false);
-    rec.bg.setFrame_(bounds);
-    rec.iv.setFrame_([0, 0, w, h]);
-
-    var r = 0;
-    try { r = Number(self.layer().cornerRadius()); } catch (_) {}
-    if (isNaN(r) || r <= 0) r = h / 2.0;
-    rec.bg.layer().setCornerRadius_(r);
+    var key = Math.round(b[2]) + "x" + Math.round(b[3]);
+    if (key === rec.key) return; // thoát sớm, rất rẻ
+    rec.key = key;
+    rec.show = !cfg.tapOnly || b[3] >= 50;
+    rec.bg.setHidden_(!rec.show);
+    rec.bg.layer().setCornerRadius_(cornerFor(c, b[3]));
   } catch (_) {}
 }
 
-function updateCap() {
-  if (!enabled) return;
-  var on = !!pref("sensorCap");
-  if (!on) {
-    removeCaps();
-    return;
-  }
+function apply() {
   try {
-    var containers = views("SBSystemApertureContainerView") || [];
-    if (!lockedRect && containers.length) {
-      for (var j = 0; j < containers.length; j++) {
-        var b = containers[j];
-        if (b.isHidden() || Number(b.alpha()) <= 0.01) continue;
-        var f = b.frame();
-        if (f[2] >= 100 && f[2] <= 135 && f[3] >= 32 && f[3] <= 42) {
-          var y = f[1];
-          try {
-            var bw = b.window();
-            if (bw) {
-              var wf = b.convertRect_toView_(b.bounds(), bw);
-              if (wf && wf.length === 4) y = wf[1];
-            }
-          } catch (_) {}
-          lockedRect = { w: Math.round(f[2]), h: Math.round(f[3]), y: Math.round(y) };
-          break;
+    var list = views("SBSystemApertureContainerView") || [];
+    if (enabled) {
+      var shown = false, i;
+      for (i = 0; i < list.length; i++) {
+        syncLayout(list[i]);
+        var rec = saved[ptr(list[i])];
+        if (rec && rec.show) {
+          shown = true;
+          walk(list[i], { hideShadow: false, blend: cfg.blend }, 0, { n: 160 });
         }
       }
+      if (!shown) restoreBlack(); // chế độ "ấn vào": trả lại đảo gốc
     }
-    var wVal = lockedRect ? lockedRect.w : 125;
-    var hVal = lockedRect ? lockedRect.h : 37;
-    var yVal = lockedRect ? lockedRect.y : 14;
-    var active = false, seen = {}, wins = [];
-    for (var m = 0; m < containers.length; m++) {
-      var cb = containers[m];
-      try {
-        var cw = cb.window();
-        if (cw && !seen[ptr(cw)]) { seen[ptr(cw)] = 1; wins.push(cw); }
-        if (!cb.isHidden() && Number(cb.alpha()) > 0.01) {
-          var cf = cb.frame();
-          if (cf[2] > wVal + 10 || cf[3] > hVal + 6) active = true;
-        }
-      } catch (_) {}
-    }
-    for (var i = 0; i < wins.length; i++) {
-      var win = wins[i], k = ptr(win), wb = win.bounds();
-      var cap = caps[k];
-      if (!cap) {
-        cap = cls("UIView").alloc().initWithFrame_([(wb[2] - wVal) / 2, yVal, wVal, hVal]);
-        cap.setTag_(CAP_TAG);
-        cap.setUserInteractionEnabled_(false);
-        cap.setBackgroundColor_(cls("UIColor").blackColor());
-        cap.layer().setCornerRadius_(hVal / 2);
-        cap.setClipsToBounds_(true);
-        cap.layer().setZPosition_(10000);
-        cap.setHidden_(true);
-        whenGone(cap, "setHidden:", 1);
-        win.addSubview_(cap);
-        caps[k] = cap;
-      }
-      cap.setHidden_(wb[2] > wb[3] || active);
-    }
-  } catch (_) {}
+    updateCap(list);
+  } catch (e) { log("[ShimaStyle] " + e); }
 }
 
-function removeCaps() {
-  for (var ck in caps) { try { caps[ck].removeFromSuperview(); } catch (_) {} }
-  caps = {};
-  lockedRect = null;
+function schedule() {
+  if (pending || !enabled) return;
+  pending = true;
+  after(0.08, function () { pending = false; apply(); });
 }
 
 function restore() {
-  for (var k in saved) {
-    try {
-      if (saved[k].bg) saved[k].bg.removeFromSuperview();
-      if (saved[k].oldBg) saved[k].v.setBackgroundColor_(saved[k].oldBg);
-    } catch (_) {}
-  }
+  for (var k in saved) { try { saved[k].bg.removeFromSuperview(); } catch (_) {} }
   saved = {};
-  removeCaps();
+  restoreBlack();
+  removeCaps(views("SBSystemApertureContainerView") || []);
+  swept = false;
+  idle.locked = false;
 }
 
-function refreshExisting() {
-  if (!enabled) return;
-  try {
-    var list = views("SBSystemApertureContainerView") || [];
-    for (var i = 0; i < list.length; i++) syncLayout(list[i]);
-    if (pref("sensorCap")) updateCap();
-  } catch (_) {}
+function reload() {
+  restore();
+  readCfg();
+  if (enabled && cfg.on) loadImage();
+  apply();
 }
 
 hook("SBSystemApertureContainerView", "layoutSubviews", function (self, orig) {
   orig();
   syncLayout(self);
+  schedule();
 });
-
-after(0.8, refreshExisting);
-onPrefs(function () { cachedPath = ""; triedPath = false; cachedImg = null; restore(); refreshExisting(); });
-onSwitch(function (s) { enabled = !!s; if (enabled) refreshExisting(); else restore(); });
+readCfg();
+after(1.0, reload);
+after(20.0, function () { if (enabled && cfg.on && !image && !retried) { retried = true; reload(); } });
+every(2.0, apply);
+onPrefs(function () { retried = false; reload(); });
+onSwitch(function (s) { enabled = !!s; if (enabled) reload(); else restore(); });
