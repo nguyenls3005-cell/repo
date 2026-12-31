@@ -86,12 +86,12 @@
     {
       "id": "com.custom.cameracontrol",
       "name": "CameraControl",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": "custom",
-      "description": "Camera Control style Dynamic Island: opacity thực sự ăn, khử mạnh cục đen (đèn pin / control / waveform), floating pill sạch giống video.",
+      "description": "Light-press nút Camera Control → dock đen giống video. Vuốt chọn, double light-press kích hoạt. Hard press vẫn mở Camera. Actions: Screenshot, Flashlight, Facebook, YouTube + custom.",
       "section": "Status Bar",
-      "file": "packages/com.custom.cameracontrol-1.0.0.json",
-      "sha256": "placeholder"
+      "file": "packages/com.custom.cameracontrol-2.0.0.json",
+      "sha256": "da2fa4c0cf804f329c57127871eab32e4e29dce07949082e83da2dd28e269b85"
     }
   ]
 }

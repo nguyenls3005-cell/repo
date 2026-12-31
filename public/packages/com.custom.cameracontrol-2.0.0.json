@@ -1,0 +1,48 @@
+{
+  "id": "com.custom.cameracontrol",
+  "name": "CameraControl",
+  "version": "2.0.0",
+  "author": "custom",
+  "description": "Light-press nút Camera Control → dock đen giống video. Vuốt chọn, double light-press kích hoạt. Hard press vẫn mở Camera. Actions: Screenshot, Flashlight, Facebook, YouTube + custom.",
+  "section": "Status Bar",
+  "file": "packages/com.custom.cameracontrol-2.0.0.json",
+  "sha256": "da2fa4c0cf804f329c57127871eab32e4e29dce07949082e83da2dd28e269b85",
+  "prefs": [
+    {
+      "key": "useHardware",
+      "title": "Dùng nút Camera Control (hardware)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "actScreenshot",
+      "title": "Screenshot",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "actFlashlight",
+      "title": "Flashlight / Đèn pin",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "actFacebook",
+      "title": "Facebook",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "actYoutube",
+      "title": "YouTube",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "customActions",
+      "title": "Custom actions (mỗi dòng: Title|scheme://)",
+      "kind": "text",
+      "default": "Messages|sms://\nSafari|https://\nZalo|zalo://"
+    }
+  ]
+}
