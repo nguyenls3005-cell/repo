@@ -91,7 +91,7 @@
       "description": "Light-press nút Camera Control → dock đen giống video. Vuốt chọn, double light-press kích hoạt. Hard press vẫn mở Camera. Actions: Screenshot, Flashlight, Facebook, YouTube + custom.",
       "section": "Status Bar",
       "file": "packages/com.custom.cameracontrol-2.0.0.json",
-      "sha256": "da2fa4c0cf804f329c57127871eab32e4e29dce07949082e83da2dd28e269b85"
+      "sha256": "50a5e70f5597c755b68f3499b94b4fc7bd0625e72b684d68602c24ae730926f6"
     }
   ]
 }
