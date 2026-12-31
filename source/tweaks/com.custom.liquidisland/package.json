@@ -1,0 +1,53 @@
+{
+  "id": "com.custom.liquidisland",
+  "name": "LiquidIsland",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Makes the Dynamic Island background translucent/transparent (Liquid Glass style) with customizable tint, opacity, and shadow toggle.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "bgOpacity",
+      "title": "Island background opacity (%)",
+      "kind": "slider",
+      "default": 20,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "tintMode",
+      "title": "Glass tint",
+      "kind": "choice",
+      "default": "Glass Black",
+      "options": [
+        "Clear",
+        "Glass Black",
+        "Glass White",
+        "Cyan Glass",
+        "Custom"
+      ]
+    },
+    {
+      "key": "customColor",
+      "title": "Custom hex color",
+      "kind": "text",
+      "default": "#00E5FF"
+    },
+    {
+      "key": "hideShadow",
+      "title": "Hide shadow / keyline",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "contentOpacity",
+      "title": "Icons/content opacity (%)",
+      "kind": "slider",
+      "default": 100,
+      "min": 20,
+      "max": 100,
+      "step": 5
+    }
+  ]
+}

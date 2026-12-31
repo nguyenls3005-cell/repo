@@ -1,0 +1,29 @@
+{
+  "id": "com.custom.nofolderbg",
+  "name": "NoFolderBg",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Fades or hides the blurred background inside open folders and folder icons.",
+  "section": "Home Screen",
+  "prefs": [
+    {
+      "key": "openFolderOpacity",
+      "title": "Open folder bg opacity (%)",
+      "kind": "slider",
+      "default": 20,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "iconFolderOpacity",
+      "title": "Folder icon bg opacity (%)",
+      "kind": "slider",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    }
+  ],
+  "script": "// NoFolderBg - fades open folder and folder icon backgrounds safely\nfunction apply(on) {\n  var openAlpha = on ? (Number(pref(\"openFolderOpacity\")) / 100) : 1;\n  var iconAlpha = on ? (Number(pref(\"iconFolderOpacity\")) / 100) : 1;\n\n  var openList = views(\"SBFolderBackgroundView\");\n  for (var i = 0; i < openList.length; i++) {\n    var v = openList[i];\n    if (!v) continue;\n    v.setAlpha_(openAlpha);\n  }\n\n  var iconList = views(\"SBFolderIconImageView\");\n  for (var k = 0; k < iconList.length; k++) {\n    var fv = iconList[k];\n    if (!fv) continue;\n    var subs = fv.subviews() || [];\n    for (var j = 0; j < subs.length; j++) {\n      var s = subs[j];\n      if (!s) continue;\n      var cname = String(s.class());\n      if (cname.indexOf(\"Background\") >= 0 || cname.indexOf(\"MTMaterial\") >= 0) {\n        s.setAlpha_(iconAlpha);\n      }\n    }\n  }\n}\nvar on = true;\napply(on);\nonPrefs(function () { apply(on); });\nonSwitch(function (s) { on = !!s; apply(on); });\nevery(3, function () { apply(on); });\n"
+}

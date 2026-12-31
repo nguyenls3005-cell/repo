@@ -1,0 +1,19 @@
+{
+  "id": "com.custom.nohomebar",
+  "name": "NoHomeBar",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Hides or dims the bottom Home Indicator bar across SpringBoard.",
+  "section": "System",
+  "prefs": [
+    {
+      "key": "opacity",
+      "title": "Home bar opacity (%)",
+      "kind": "slider",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    }
+  ]
+}

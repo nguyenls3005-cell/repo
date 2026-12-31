@@ -1,0 +1,46 @@
+{
+  "id": "com.custom.cc18style",
+  "name": "CC18 Style",
+  "version": "1.0.0",
+  "author": "custom (inspired by dvntm CC18)",
+  "description": "Round/customize Control Center modules (circle, soft rounded, or square) plus optional transparent background.",
+  "section": "Control Center",
+  "prefs": [
+    {
+      "key": "shape",
+      "title": "Module shape",
+      "kind": "choice",
+      "default": "Round (iOS 18)",
+      "options": [
+        "Round (iOS 18)",
+        "Soft Rounded",
+        "Square",
+        "Custom Radius"
+      ]
+    },
+    {
+      "key": "customRadius",
+      "title": "Custom corner radius",
+      "kind": "slider",
+      "default": 24,
+      "min": 0,
+      "max": 40,
+      "step": 2
+    },
+    {
+      "key": "moduleOpacity",
+      "title": "Module opacity (%)",
+      "kind": "slider",
+      "default": 100,
+      "min": 20,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "clearBackdrop",
+      "title": "Transparent CC backdrop",
+      "kind": "switch",
+      "default": false
+    }
+  ]
+}

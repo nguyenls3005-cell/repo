@@ -1,0 +1,23 @@
+{
+  "id": "com.custom.puredarkstatus",
+  "name": "PureDarkStatus",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Tint status bar text color (White, Cyan, Amber, Soft Gray, Black) for dark/AMOLED wallpapers.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "mode",
+      "title": "Color",
+      "kind": "choice",
+      "default": "Pure White",
+      "options": [
+        "Pure White",
+        "Cyan",
+        "Amber",
+        "Soft Gray",
+        "Pure Black"
+      ]
+    }
+  ]
+}

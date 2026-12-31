@@ -1,0 +1,24 @@
+{
+  "id": "com.custom.puredarkstatus",
+  "name": "PureDarkStatus",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Tint status bar text color (White, Cyan, Amber, Soft Gray, Black) for dark/AMOLED wallpapers.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "mode",
+      "title": "Color",
+      "kind": "choice",
+      "default": "Pure White",
+      "options": [
+        "Pure White",
+        "Cyan",
+        "Amber",
+        "Soft Gray",
+        "Pure Black"
+      ]
+    }
+  ],
+  "script": "function colorOf(mode) {\n  var UIColor = cls(\"UIColor\");\n  if (mode === \"Cyan\") return UIColor.colorWithRed_green_blue_alpha_(0.35, 0.9, 1.0, 1.0);\n  if (mode === \"Amber\") return UIColor.colorWithRed_green_blue_alpha_(1.0, 0.78, 0.25, 1.0);\n  if (mode === \"Soft Gray\") return UIColor.colorWithRed_green_blue_alpha_(0.72, 0.72, 0.76, 1.0);\n  if (mode === \"Pure Black\") return UIColor.blackColor();\n  return UIColor.whiteColor();\n}\nfunction apply(on) {\n  if (!on) return;\n  var c = colorOf(String(pref(\"mode\") || \"Pure White\"));\n  var list = views(\"_UIStatusBarStringView\") || [];\n  for (var i = 0; i < list.length; i++) {\n    try { list[i].setTextColor_(c); } catch (_) {}\n  }\n}\nvar on = true;\napply(on);\nonPrefs(function () { apply(on); });\nonSwitch(function (s) { on = !!s; apply(on); });\nevery(5, function () { apply(on); });\n"
+}

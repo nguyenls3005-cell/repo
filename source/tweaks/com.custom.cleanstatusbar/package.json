@@ -1,0 +1,34 @@
+{
+  "id": "com.custom.cleanstatusbar",
+  "name": "CleanStatusBar",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Hide individual status bar clutter (location arrow, alarm icon, Focus/DND moon, VPN label).",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "hideLocation",
+      "title": "Hide location arrow",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "hideAlarm",
+      "title": "Hide alarm icon",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "hideDND",
+      "title": "Hide Focus/DND icon",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "hideVPN",
+      "title": "Hide VPN label",
+      "kind": "switch",
+      "default": false
+    }
+  ]
+}
