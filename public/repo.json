@@ -246,12 +246,12 @@
     {
       "id": "com.custom.shimastyle",
       "name": "ShimaStyle",
-      "version": "2.5.0",
+      "version": "2.7.0",
       "author": "34306",
-      "description": "Stable Dynamic Island background image: removes glitchy black CAShapeLayer border, clears inner black squares behind waveform & Face ID glyphs, hides image cleanly when collapsed, and keeps Pexels URLs under jinsb's 256KB bridge limit.",
+      "description": "Dynamic Island background image with two display modes: show everywhere (resting, compact music, expanded) or only when tapped/expanded. Clears inner black squares (waveform, Face ID, dark gray backing), no black outline, optional sensor cap (off by default).",
       "section": "Status Bar",
-      "file": "packages/com.custom.shimastyle-2.5.0.json",
-      "sha256": "bf50d140fb6092b12cbc516e4ce5818e8131626a8245b50edd99b960d13be7bb"
+      "file": "packages/com.custom.shimastyle-2.7.0.json",
+      "sha256": "1ff8f421c1765d773965d41212d0aa79c160b8ec8bb652509ee10dfb31d7d6aa"
     },
     {
       "id": "com.custom.solariumccfix",
@@ -262,6 +262,16 @@
       "section": "Control Center",
       "file": "packages/com.custom.solariumccfix-2.4.0.json",
       "sha256": "3804ac417ab8455fae20f43e8e6a73302e52253e96a0d568ce9c45d014e8876b"
+    },
+    {
+      "id": "com.custom.dynamicnotland",
+      "name": "DynamicNotLand",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Tắt/ẩn Dynamic Island khi không sử dụng (nghỉ), tự hiện lại ngay khi có nhạc, Face ID, thông báo, timer hoặc khi mở rộng.",
+      "section": "Status Bar",
+      "file": "packages/com.custom.dynamicnotland-1.0.0.json",
+      "sha256": "2e5810b1bd49974c5c77f5689fdec9018409f1d2b74ffc53877801fb26bde811"
     }
   ],
   "icon": "icon.png"

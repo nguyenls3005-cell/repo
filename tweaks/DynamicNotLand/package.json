@@ -1,0 +1,20 @@
+{
+  "id": "com.custom.dynamicnotland",
+  "name": "DynamicNotLand",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Tắt/ẩn Dynamic Island khi không sử dụng (nghỉ), tự hiện lại ngay khi có nhạc, Face ID, thông báo, timer hoặc khi mở rộng.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "hideMode",
+      "title": "Cách ẩn khi nghỉ",
+      "kind": "choice",
+      "default": "Ẩn hoàn toàn",
+      "options": [
+        "Ẩn hoàn toàn",
+        "Làm trong suốt (alpha 0)"
+      ]
+    }
+  ]
+}

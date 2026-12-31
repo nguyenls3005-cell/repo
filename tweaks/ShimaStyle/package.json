@@ -1,9 +1,9 @@
 {
   "id": "com.custom.shimastyle",
   "name": "ShimaStyle",
-  "version": "2.5.0",
+  "version": "2.7.0",
   "author": "34306",
-  "description": "Stable Dynamic Island background image: removes glitchy black CAShapeLayer border, clears inner black squares behind waveform & Face ID glyphs, hides image cleanly when collapsed, and keeps Pexels URLs under jinsb's 256KB bridge limit.",
+  "description": "Dynamic Island background image with two display modes: show everywhere (resting, compact music, expanded) or only when tapped/expanded. Clears inner black squares (waveform, Face ID, dark gray backing), no black outline, optional sensor cap (off by default).",
   "section": "Status Bar",
   "prefs": [
     {
@@ -11,6 +11,16 @@
       "title": "Custom background",
       "kind": "switch",
       "default": true
+    },
+    {
+      "key": "displayMode",
+      "title": "Chế độ hiển thị",
+      "kind": "choice",
+      "default": "Bật tất cả mọi nơi",
+      "options": [
+        "Bật tất cả mọi nơi",
+        "Bật khi ấn vào"
+      ]
     },
     {
       "key": "imagePreset",
@@ -49,10 +59,10 @@
       ]
     },
     {
-      "key": "showWhenCompact",
-      "title": "Show on wide compact pills",
+      "key": "sensorCap",
+      "title": "Solid black over camera + sensors (for screenshots)",
       "kind": "switch",
-      "default": true
+      "default": false
     }
   ]
 }
