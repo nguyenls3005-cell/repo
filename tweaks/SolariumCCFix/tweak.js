@@ -38,7 +38,7 @@ function isMaterialLike(cname) {
 }
 
 function fixNode(v, bg, alpha, roundFix, depth) {
-  if (!v || depth > 4) return;
+  if (!v || depth > 3) return;
   try {
     var cname = String(v.class() || "");
     var low = cname.toLowerCase();
@@ -128,6 +128,6 @@ function apply() {
 }
 
 after(1.2, apply);
-every(2.5, apply);
+every(4.0, apply);
 onPrefs(apply);
 onSwitch(function (s) { enabled = !!s; if (enabled) apply(); });

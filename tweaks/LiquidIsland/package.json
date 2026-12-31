@@ -1,16 +1,16 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "custom",
-  "description": "Makes the Dynamic Island software platter translucent/transparent (Liquid Glass style) with geometry fallback for iOS 27.",
+  "description": "Makes expanded Dynamic Island / Live Activity black backgrounds translucent or transparent. Safe: zero views('UIView'), zero hooks.",
   "section": "Status Bar",
   "prefs": [
     {
       "key": "bgOpacity",
-      "title": "Island background opacity (%)",
+      "title": "Background opacity (%)",
       "kind": "slider",
-      "default": 18,
+      "default": 25,
       "min": 0,
       "max": 100,
       "step": 5
@@ -19,7 +19,7 @@
       "key": "tintMode",
       "title": "Glass tint",
       "kind": "choice",
-      "default": "Clear",
+      "default": "Glass Black",
       "options": [
         "Clear",
         "Glass Black",

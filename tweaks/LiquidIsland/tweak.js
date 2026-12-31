@@ -1,4 +1,5 @@
-// LiquidIsland 1.1.0 - broader iOS 27 Dynamic Island matching + pill geometry fallback (0 hooks)
+// LiquidIsland 1.2.0 - Lightweight & crash-free (NEVER calls views("UIView"))
+// Only targets SBSystemApertureContainerView & SBSystemApertureCurtainView directly.
 var enabled = true;
 
 function parseHex(hex, a) {
@@ -16,7 +17,7 @@ function parseHex(hex, a) {
 
 function tintColor(a) {
   var UIColor = cls("UIColor");
-  var mode = String(pref("tintMode") || "Clear");
+  var mode = String(pref("tintMode") || "Glass Black");
   if (mode === "Clear") return UIColor.clearColor();
   if (mode === "Glass White") return UIColor.colorWithWhite_alpha_(1.0, a);
   if (mode === "Cyan Glass") return UIColor.colorWithRed_green_blue_alpha_(0.0, 0.85, 1.0, a);
@@ -24,30 +25,37 @@ function tintColor(a) {
   return UIColor.colorWithWhite_alpha_(0.0, a);
 }
 
-function walkIsland(v, bgAlpha, bgColor, hideShadow, depth) {
-  if (!v || depth > 4) return;
+function styleBG(v, bgAlpha, bgColor) {
+  if (!v) return;
   try {
-    var cname = String(v.class() || "").toLowerCase();
-    if (cname.indexOf("imageview") >= 0 || cname.indexOf("uilabel") >= 0) return;
+    v.setBackgroundColor_(enabled ? bgColor : cls("UIColor").blackColor());
+    v.setAlpha_(enabled ? (bgAlpha === 0 ? 0.0 : 1.0) : 1.0);
+  } catch (_) {}
+}
 
-    if (cname.indexOf("shadow") >= 0 || cname.indexOf("keyline") >= 0 || cname.indexOf("border") >= 0) {
+function walkContainer(v, bgAlpha, bgColor, hideShadow, depth) {
+  if (!v || depth > 2) return;
+  try {
+    var low = String(v.class() || "").toLowerCase();
+    if (low.indexOf("imageview") >= 0 || low.indexOf("uilabel") >= 0) return;
+
+    if (low.indexOf("shadow") >= 0 || low.indexOf("keyline") >= 0 || low.indexOf("border") >= 0) {
       whenGone(v, "setHidden:", 0);
       v.setHidden_(enabled && hideShadow);
       return;
     }
 
-    if (depth === 0 ||
-        cname.indexOf("background") >= 0 || cname.indexOf("platter") >= 0 ||
-        cname.indexOf("backdrop") >= 0 || cname.indexOf("material") >= 0 ||
-        cname.indexOf("jello") >= 0 || cname.indexOf("curtain") >= 0 ||
-        cname.indexOf("pill") >= 0 || cname.indexOf("aperture") >= 0) {
-      v.setBackgroundColor_(enabled ? bgColor : cls("UIColor").blackColor());
-      v.setAlpha_(enabled ? (bgAlpha === 0 ? 0.0 : 1.0) : 1.0);
+    if (low.indexOf("background") >= 0 || low.indexOf("platter") >= 0 ||
+        low.indexOf("backdrop") >= 0 || low.indexOf("material") >= 0 ||
+        low.indexOf("curtain") >= 0 || low.indexOf("jello") >= 0 ||
+        low.indexOf("fill") >= 0) {
+      styleBG(v, bgAlpha, bgColor);
+      return;
     }
 
     var subs = v.subviews() || [];
     for (var i = 0; i < subs.length; i++) {
-      walkIsland(subs[i], bgAlpha, bgColor, hideShadow, depth + 1);
+      walkContainer(subs[i], bgAlpha, bgColor, hideShadow, depth + 1);
     }
   } catch (_) {}
 }
@@ -60,46 +68,23 @@ function apply() {
   var bgColor = tintColor(bgAlpha);
   var hideShadow = !!pref("hideShadow");
 
-  var clsNames = [
-    "SBSystemApertureContainerView",
-    "_SBSystemApertureContainerView",
-    "SAUISystemApertureContainerView",
-    "SBSystemApertureCurtainView",
-    "SBSystemAperturePillView",
-    "SBSystemApertureBackgroundView",
-    "SAUILayoutSpecifyingView",
-    "SBSAView"
-  ];
-  var hit = 0;
-  for (var c = 0; c < clsNames.length; c++) {
-    var list = views(clsNames[c]) || [];
+  var targets = ["SBSystemApertureContainerView", "SBSystemApertureCurtainView"];
+  for (var t = 0; t < targets.length; t++) {
+    var list = views(targets[t]) || [];
     for (var i = 0; i < list.length; i++) {
-      walkIsland(list[i], bgAlpha, bgColor, hideShadow, 0);
-      hit++;
-    }
-  }
-
-  // Geometry fallback: top-center pill UIView inside SpringBoard
-  if (hit === 0) {
-    var w = Number(device.width) || 393;
-    var allViews = views("UIView") || [];
-    for (var j = 0; j < allViews.length; j++) {
-      var u = allViews[j];
-      if (!u) continue;
+      var c = list[i];
+      if (!c) continue;
+      // Direct backgroundView property if exposed on SBSystemApertureContainerView
       try {
-        var f = u.frame();
-        if (!f) continue;
-        var vw = f[2], vh = f[3], vx = f[0], vy = f[1];
-        var cx = vx + vw / 2.0;
-        if (vw >= 90 && vw <= 260 && vh >= 26 && vh <= 48 && vy >= 0 && vy <= 30 && Math.abs(cx - w / 2.0) <= 12) {
-          walkIsland(u, bgAlpha, bgColor, hideShadow, 0);
-        }
+        var bgv = c.valueForKey_("_backgroundView");
+        if (bgv) styleBG(bgv, bgAlpha, bgColor);
       } catch (_) {}
+      walkContainer(c, bgAlpha, bgColor, hideShadow, 0);
     }
   }
 }
 
-after(1.5, apply);
-every(3, apply);
+after(2.0, apply);
+every(4, apply);
 onPrefs(apply);
 onSwitch(function (s) { enabled = !!s; apply(); });
