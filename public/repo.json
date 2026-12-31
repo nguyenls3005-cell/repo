@@ -15,12 +15,12 @@
   {
    "id": "com.custom.cc18style",
    "name": "CC18 Style",
-   "version": "2.0.0",
+   "version": "2.1.0",
    "author": "custom",
-   "description": "iOS 18 module corners, based on dayanch96/CC18. Corner radius only.",
+   "description": "Clean iOS 18 Control Center module geometry with proper clipping so no black sharp corners leak behind rounded buttons or sliders. Zero config, no log spam.",
    "section": "Control Center",
-   "file": "packages/com.custom.cc18style-2.0.0.json",
-   "sha256": "6bd1c1acb173a8ce13b29c3d672aabe8452c00c0fa7ccc04526d2eb58be0d59e"
+   "file": "packages/com.custom.cc18style-2.1.0.json",
+   "sha256": "c220e93e1e296f77a4c1e76b8b8c7aaecaa49713a2f5729e77bc2f36bc04cefc"
   },
   {
    "id": "com.custom.ccdump",
@@ -126,12 +126,12 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "2.1.0",
+   "version": "2.2.0",
    "author": "custom",
-   "description": "Transparent Dynamic Island, with the camera and sensor area kept solid black.",
+   "description": "Transparent expanded/active Dynamic Island while keeping the resting camera pill native default (no overlapping black bar). Zero config, no log spam.",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-2.1.0.json",
-   "sha256": "9a94e51a1d473acce59442bae95fa0c3c7813e48bc7e42237dc1388d4427548c"
+   "file": "packages/com.custom.liquidisland-2.2.0.json",
+   "sha256": "1ec06119be8c0b37c6ff3bffbd5180e567a8f4762348ddae9a41646a4c61d59e"
   },
   {
    "id": "com.custom.lockclockalpha",
@@ -236,12 +236,12 @@
   {
    "id": "com.custom.solariumccfix",
    "name": "SolariumCCFix",
-   "version": "2.0.0",
+   "version": "2.1.0",
    "author": "custom",
-   "description": "Replaces the broken white module backgrounds with iOS 18 dark glass. Buttons and slider fills are left untouched.",
+   "description": "Fixes broken solid-white Control Center modules, sliders, and buttons when Solarium is disabled using native iOS 18 dark blur/glass. Zero config, no log spam.",
    "section": "Control Center",
-   "file": "packages/com.custom.solariumccfix-2.0.0.json",
-   "sha256": "0074142ca429d1ed625fef854a3f4f9eb0e8392f8a934ab78611bd632c48f6ae"
+   "file": "packages/com.custom.solariumccfix-2.1.0.json",
+   "sha256": "0e57a50e1629152e8e11b48d860086b51e9d84fa9650b637443b69492545701f"
   }
  ],
  "icon": "icon.png"

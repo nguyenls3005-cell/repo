@@ -1,0 +1,30 @@
+{
+ "id": "com.custom.cc18style",
+ "name": "CC18 Style",
+ "version": "2.1.0",
+ "author": "custom",
+ "description": "Clean iOS 18 Control Center module geometry with proper clipping so no black sharp corners leak behind rounded buttons or sliders. Zero config, no log spam.",
+ "section": "Control Center",
+ "prefs": [
+  {
+   "key": "shape",
+   "title": "Shape",
+   "kind": "choice",
+   "default": "iOS 18",
+   "options": [
+    "iOS 18",
+    "Original CC18 (25)"
+   ]
+  },
+  {
+   "key": "largeRadius",
+   "title": "2x2 corner radius",
+   "kind": "slider",
+   "default": 32,
+   "min": 20,
+   "max": 44,
+   "step": 2
+  }
+ ],
+ "script": "// CC18 Style 2.1.0 - clean iOS 18 Control Center geometry with proper layer clipping.\n// Fixes black rectangular corner bleed on buttons, sliders, and 2x2 modules. Zero log spam.\nvar enabled = true;\nvar PLATE = 770018;\nvar saved = {};  // layer pointer -> {l, r, c, m}\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction recipeOf(v) {\n  try {\n    if (typeof v.recipeName === \"function\") {\n      var vr = String(v.recipeName() || \"\").toLowerCase();\n      if (vr) return vr;\n    }\n  } catch (_) {}\n  try {\n    var l = v.layer();\n    if (className(l).indexOf(\"MTMaterial\") >= 0) {\n      return String(l.recipeName() || \"\").toLowerCase();\n    }\n  } catch (_) {}\n  return \"\";\n}\nfunction sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }\nfunction subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }\n\nfunction radiusFor(w, h) {\n  if (w <= 56 || h <= 56) return null;                                    // small inner buttons\n  if (h >= 300 && h <= 420 && w >= 90 && w <= 200) return null;           // expanded slider\n  if (Math.min(w, h) <= 100) return Math.floor(Math.min(w, h) / 2);       // 1x1 circle, 1x2 / 2x1 capsule\n  if (String(pref(\"shape\")) === \"Original CC18 (25)\") return 25;\n  var big = Number(pref(\"largeRadius\"));\n  return isNaN(big) ? 32 : big;                                           // 2x2 squircle\n}\n\nfunction shouldRound(v, name, recipe) {\n  try { if (v.tag() === PLATE) return true; } catch (_) {}\n  if (name.indexOf(\"ccuicontentmodulecontentcontainerview\") >= 0) return true;\n  if (name.indexOf(\"ccuiconnectivitymoduleview\") >= 0) return true;\n  if (name.indexOf(\"mtmaterial\") >= 0) {\n    if (recipe.indexOf(\"highlight\") >= 0 || recipe.indexOf(\"modulefill\") >= 0) return false;\n    return true;\n  }\n  return false;\n}\n\nfunction setRadius(v, name, recipe, w, h) {\n  var r = radiusFor(w, h);\n  if (r === null) return;\n  if (!shouldRound(v, name, recipe)) return;\n  var l = v.layer();\n  var oldR = Number(l.cornerRadius());\n  var oldM = false;\n  var oldC = \"continuous\";\n  try { oldM = !!l.masksToBounds(); } catch (_) {}\n  try { oldC = String(l.cornerCurve() || \"continuous\"); } catch (_) {}\n  var key = ptr(l);\n  if (!saved[key]) saved[key] = { l: l, r: oldR, c: oldC, m: oldM };\n\n  var curve = (Math.abs(w - h) < 2 && w <= 100) ? \"circular\" : \"continuous\";\n  if (oldR !== r) l.setCornerRadius_(r);\n  l.setCornerCurve_(curve);\n  // Clip children so no sharp black corners stick out behind rounded modules or sliders.\n  l.setMasksToBounds_(true);\n  try { v.setClipsToBounds_(true); } catch (_) {}\n}\n\nfunction walk(v, depth) {\n  if (!v || depth > 10) return;\n  try {\n    var name = className(v).toLowerCase();\n    if (/imageview|label|glyph|capackage|artwork|symbolview/.test(name)) return;\n    var sz = sizeOf(v);\n    var recipe = recipeOf(v);\n    setRadius(v, name, recipe, sz[0], sz[1]);\n    var subs = subviewsOf(v);\n    for (var i = 0; i < subs.length; i++) walk(subs[i], depth + 1);\n  } catch (_) {}\n}\n\nfunction restore() {\n  for (var k in saved) {\n    try {\n      var rec = saved[k];\n      rec.l.setCornerRadius_(rec.r);\n      rec.l.setCornerCurve_(rec.c);\n      rec.l.setMasksToBounds_(rec.m);\n    } catch (_) {}\n  }\n  saved = {};\n}\n\nfunction apply() {\n  if (!enabled) return;\n  var roots = views(\"CCUIContentModuleContentContainerView\") || [];\n  for (var i = 0; i < roots.length; i++) walk(roots[i], 0);\n}\n\nafter(0.9, apply);\nevery(0.6, apply);\nonPrefs(function () { restore(); apply(); });\nonSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });\n"
+}

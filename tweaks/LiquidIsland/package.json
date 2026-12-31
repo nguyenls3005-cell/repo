@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "custom",
-  "description": "Transparent Dynamic Island, with the camera and sensor area kept solid black.",
+  "description": "Transparent expanded/active Dynamic Island while keeping the resting camera pill native default (no overlapping black bar). Zero config, no log spam.",
   "section": "Status Bar",
   "prefs": [
     {
@@ -40,13 +40,13 @@
     },
     {
       "key": "sensorCap",
-      "title": "Solid black over camera + sensors",
+      "title": "Force black overlay (optional)",
       "kind": "switch",
-      "default": true
+      "default": false
     },
     {
       "key": "capWidth",
-      "title": "Black area width (pt)",
+      "title": "Resting pill width (pt)",
       "kind": "slider",
       "default": 125,
       "min": 100,
@@ -55,7 +55,7 @@
     },
     {
       "key": "capHeight",
-      "title": "Black area height (pt)",
+      "title": "Resting pill height (pt)",
       "kind": "slider",
       "default": 37,
       "min": 30,
@@ -64,7 +64,7 @@
     },
     {
       "key": "capY",
-      "title": "Black area top (pt)",
+      "title": "Overlay top (pt)",
       "kind": "slider",
       "default": 14,
       "min": 8,
