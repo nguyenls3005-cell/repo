@@ -1,9 +1,9 @@
 {
   "id": "com.custom.ccdump",
   "name": "CCDump",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "custom",
-  "description": "Read-only: writes the real view tree of Control Center or the Island to the jinsb log.",
+  "description": "Read-only: writes the full view tree of Control Center or the Island to the jinsb log.",
   "section": "Debug",
   "prefs": [
     {

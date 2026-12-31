@@ -1,0 +1,76 @@
+{
+ "id": "com.custom.liquidisland",
+ "name": "LiquidIsland",
+ "version": "2.1.0",
+ "author": "custom",
+ "description": "Transparent Dynamic Island, with the camera and sensor area kept solid black.",
+ "section": "Status Bar",
+ "prefs": [
+  {
+   "key": "bgOpacity",
+   "title": "Background opacity (%)",
+   "kind": "slider",
+   "default": 25,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "key": "tintMode",
+   "title": "Tint",
+   "kind": "choice",
+   "default": "Black",
+   "options": [
+    "Black",
+    "White",
+    "Custom"
+   ]
+  },
+  {
+   "key": "customColor",
+   "title": "Custom hex color",
+   "kind": "text",
+   "default": "#00E5FF"
+  },
+  {
+   "key": "hideShadow",
+   "title": "Hide shadow / keyline",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "sensorCap",
+   "title": "Solid black over camera + sensors",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "capWidth",
+   "title": "Black area width (pt)",
+   "kind": "slider",
+   "default": 125,
+   "min": 100,
+   "max": 140,
+   "step": 1
+  },
+  {
+   "key": "capHeight",
+   "title": "Black area height (pt)",
+   "kind": "slider",
+   "default": 37,
+   "min": 30,
+   "max": 42,
+   "step": 0.5
+  },
+  {
+   "key": "capY",
+   "title": "Black area top (pt)",
+   "kind": "slider",
+   "default": 14,
+   "min": 8,
+   "max": 20,
+   "step": 0.5
+  }
+ ],
+ "script": "// LiquidIsland 2.1.0 - recolors the island's BLACK backgrounds, keeps the camera/sensor area solid black.\n// Opacity is applied once (color alpha); view alpha is never changed, so content stays sharp.\nvar enabled = true;\nvar painted = {};  // view pointer -> {v, c}\nvar hidden = {};   // view pointer -> v\nvar logged = false, count = 0;\nvar CAP = 770021, SPLIT = 770022;\nvar wins = [], boxes = [], caps = {}, scannedAt = 0, boxedAt = 0;\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction recipeOf(v) {\n  try {\n    var l = v.layer();\n    if (className(l).indexOf(\"MTMaterial\") < 0) return \"\";\n    return String(l.recipeName() || \"\").toLowerCase();\n  } catch (_) { return \"\"; }\n}\nfunction sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }\nfunction subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }\n\nfunction parseHex(hex) {\n  var h = String(hex || \"\").trim().replace(/^#/, \"\");\n  if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;\n  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];\n}\nfunction opacity() {\n  var op = Number(pref(\"bgOpacity\"));\n  if (isNaN(op)) op = 25;\n  return Math.max(0, Math.min(100, op)) / 100;\n}\nfunction tint() {\n  var mode = String(pref(\"tintMode\") || \"Black\");\n  var rgb = [0, 0, 0];\n  if (mode === \"White\") rgb = [1, 1, 1];\n  if (mode === \"Custom\") rgb = parseHex(pref(\"customColor\")) || rgb;\n  return cls(\"UIColor\").colorWithRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], opacity());\n}\nfunction isBlack(col) {\n  if (!col) return false;\n  var s = String(col), n = s.split(\" \").slice(1).map(parseFloat);\n  if (s.indexOf(\"Gray\") >= 0) return n[0] < 0.08 && n[1] > 0.5;\n  return n.length >= 4 && n[0] < 0.08 && n[1] < 0.08 && n[2] < 0.08 && n[3] > 0.5;\n}\nfunction hide(v, on) {\n  var k = ptr(v);\n  if (on) { if (!hidden[k]) { whenGone(v, \"setHidden:\", 0); hidden[k] = v; } v.setHidden_(true); }\n  else if (hidden[k]) { v.setHidden_(false); delete hidden[k]; }\n}\n\n// covered = an ancestor already carries the tint, so deeper black layers become clear\n// (otherwise two 25% layers stack into ~44%).\nfunction walk(v, color, covered, depth) {\n  if (!v || depth > 14 || count > 500) return covered;\n  try {\n    var tag = v.tag();\n    if (tag === CAP || tag === SPLIT) return covered;   // our own solid black shapes\n    count++;\n    var name = className(v).toLowerCase();\n    if (/imageview|label|glyph|capackage|button/.test(name)) return covered;\n    if (name.indexOf(\"gainmap\") >= 0) { hide(v, opacity() < 0.99); return covered; }\n    if (/shadow|keyline/.test(name)) { hide(v, !!pref(\"hideShadow\")); return covered; }\n\n    var k = ptr(v);\n    if (painted[k] || isBlack(v.backgroundColor())) {\n      if (!painted[k]) painted[k] = { v: v, c: v.backgroundColor() };\n      v.setBackgroundColor_(covered ? cls(\"UIColor\").clearColor() : color);\n      covered = true;\n    }\n    var subs = subviewsOf(v), sibling = {};\n    for (var i = 0; i < subs.length; i++) {\n      var key = sizeOf(subs[i]).join(\"x\");\n      if (walk(subs[i], color, covered || !!sibling[key], depth + 1)) sibling[key] = true;\n    }\n  } catch (e) { log(\"[LiquidIsland] \" + e); }\n  return covered;\n}\n\n// views() walks every window of SpringBoard, so it only runs to find the island windows.\nfunction findWindows() {\n  var now = Date.now();\n  if (wins.length && now - scannedAt < 30000) return;\n  scannedAt = now;\n  var seen = {}, list = views(\"SBSystemApertureContainerView\") || [];\n  var found = [];\n  for (var i = 0; i < list.length; i++) {\n    try { var w = list[i].window(); if (w && !seen[ptr(w)]) { seen[ptr(w)] = 1; found.push(w); } } catch (_) {}\n  }\n  if (found.length) wins = found;\n}\nfunction findBoxes(v, out, depth) {\n  if (!v || depth > 5) return;\n  if (className(v) === \"SBSystemApertureContainerView\") { out.push(v); return; }\n  var subs = subviewsOf(v);\n  for (var i = 0; i < subs.length; i++) findBoxes(subs[i], out, depth + 1);\n}\nfunction num(key, def) { var n = Number(pref(key)); return isNaN(n) || n <= 0 ? def : n; }\n\n// true while the island shows something (it is then wider than the resting pill)\nfunction isActive() {\n  for (var i = 0; i < boxes.length; i++) {\n    try {\n      var b = boxes[i];\n      if (!b.isHidden() && Number(b.alpha()) > 0.01 && b.frame()[2] > num(\"capWidth\", 125) + 15) return true;\n    } catch (_) {}\n  }\n  return false;\n}\n// solid black pill over the camera + sensors, so screenshots look like the hardware\nfunction updateCap() {\n  if (!enabled) return;\n  try {\n    var now = Date.now();\n    if (now - boxedAt > 1500) {\n      boxedAt = now; boxes = [];\n      for (var j = 0; j < wins.length; j++) findBoxes(wins[j], boxes, 0);\n    }\n    var on = pref(\"sensorCap\") !== false && pref(\"sensorCap\") !== 0;\n    var active = isActive();\n    var w = num(\"capWidth\", 125), h = num(\"capHeight\", 37), y = num(\"capY\", 14);\n    for (var i = 0; i < wins.length; i++) {\n      var win = wins[i], k = ptr(win), cap = caps[k];\n      if (!cap) {\n        cap = cls(\"UIView\").alloc().initWithFrame_([0, 0, w, h]);\n        cap.setTag_(CAP);\n        cap.setUserInteractionEnabled_(false);\n        cap.setBackgroundColor_(cls(\"UIColor\").blackColor());\n        cap.setHidden_(true);\n        whenGone(cap, \"setHidden:\", 1);\n        win.addSubview_(cap);\n        cap.layer().setZPosition_(10000);\n        caps[k] = cap;\n      }\n      var bounds = win.bounds();\n      // while resting, IslandSplit (if it is on) draws the two cutouts instead\n      var split = win.viewWithTag_(SPLIT);\n      var splitShown = !!split && !split.isHidden();\n      cap.setFrame_([(bounds[2] - w) / 2, y, w, h]);\n      cap.layer().setCornerRadius_(h / 2);\n      cap.setHidden_(!on || bounds[2] > bounds[3] || (!active && splitShown));\n    }\n  } catch (e) { log(\"[LiquidIsland] cap: \" + e); }\n}\n\nfunction restore() {\n  var k;\n  for (k in painted) { try { painted[k].v.setBackgroundColor_(painted[k].c); } catch (_) {} }\n  for (k in hidden) { try { hidden[k].setHidden_(false); } catch (_) {} }\n  for (k in caps) { try { caps[k].removeFromSuperview(); } catch (_) {} }\n  painted = {}; hidden = {}; caps = {};\n}\n\nfunction apply() {\n  if (!enabled) return;\n  findWindows();\n  var color = tint();\n  count = 0;\n  for (var i = 0; i < wins.length; i++) walk(wins[i], color, false, 0);\n  updateCap();\n  if (!logged && count) { logged = true; log(\"[LiquidIsland] scanned=\" + count + \" black=\" + Object.keys(painted).length + \" windows=\" + wins.length); }\n}\n\nafter(1.0, apply);\nevery(0.6, apply);\nevery(0.25, updateCap);\nonPrefs(function () { logged = false; apply(); });\nonSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });\n"
+}

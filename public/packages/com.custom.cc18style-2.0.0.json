@@ -1,30 +1,30 @@
 {
-  "id": "com.custom.cc18style",
-  "name": "CC18 Style",
-  "version": "2.0.0",
-  "author": "custom",
-  "description": "iOS 18 module corners, based on dayanch96/CC18. Corner radius only.",
-  "section": "Control Center",
-  "prefs": [
-    {
-      "key": "shape",
-      "title": "Shape",
-      "kind": "choice",
-      "default": "iOS 18",
-      "options": [
-        "iOS 18",
-        "Original CC18 (25)"
-      ]
-    },
-    {
-      "key": "largeRadius",
-      "title": "2x2 corner radius",
-      "kind": "slider",
-      "default": 32,
-      "min": 20,
-      "max": 44,
-      "step": 2
-    }
-  ],
-  "script": "// CC18 Style 2.0.0 - port of dayanch96/CC18 geometry rules: corner radius ONLY.\n// No clipsToBounds, no alpha, no colors; views with square corners stay untouched.\nvar enabled = true;\nvar saved = {};  // layer pointer -> {l, r}\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction recipeOf(v) {\n  try {\n    var l = v.layer();\n    if (className(l).indexOf(\"MTMaterial\") < 0) return \"\";\n    return String(l.recipeName() || \"\").toLowerCase();\n  } catch (_) { return \"\"; }\n}\nfunction sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }\nfunction subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }\n\nfunction radiusFor(w, h) {\n  if (w <= 60 || h <= 60) return null;                                   // small inner buttons\n  if (h >= 300 && h <= 400 && w >= 100 && w <= 200) return null;         // expanded slider\n  if (Math.min(w, h) <= 100) return Math.floor(Math.min(w, h) / 2);      // 1x1, 2x1, 1x2\n  var big = Number(pref(\"largeRadius\"));\n  if (String(pref(\"shape\")) === \"Original CC18 (25)\") return 25;\n  return isNaN(big) ? 32 : big;                                          // 2x2\n}\n\nfunction setRadius(v, w, h) {\n  var r = radiusFor(w, h);\n  if (r === null) return;\n  var l = v.layer();\n  var old = Number(l.cornerRadius());\n  var material = recipeOf(v).indexOf(\"module\") >= 0;\n  if (!(old > 0) && !material) return;\n  var key = ptr(l);\n  if (!saved[key]) saved[key] = { l: l, r: old };\n  if (old !== r) l.setCornerRadius_(r);\n  l.setCornerCurve_(Math.abs(w - h) < 1 && w <= 100 ? \"circular\" : \"continuous\");\n}\n\nfunction walk(v, depth) {\n  if (!v || depth > 10) return;\n  try {\n    var name = className(v).toLowerCase();\n    if (/imageview|label|glyph|capackage|artwork|roundbutton|volume/.test(name)) return;\n    var sz = sizeOf(v);\n    setRadius(v, sz[0], sz[1]);\n    var subs = subviewsOf(v);\n    for (var i = 0; i < subs.length; i++) walk(subs[i], depth + 1);\n  } catch (e) { log(\"[CC18] \" + e); }\n}\n\nfunction restore() {\n  for (var k in saved) { try { saved[k].l.setCornerRadius_(saved[k].r); } catch (_) {} }\n  saved = {};\n}\n\nfunction apply() {\n  if (!enabled) return;\n  var roots = views(\"CCUIContentModuleContentContainerView\") || [];\n  for (var i = 0; i < roots.length; i++) walk(roots[i], 0);\n}\n\nafter(1.0, apply);\nevery(0.7, apply);\nonPrefs(function () { restore(); apply(); });\nonSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });\n"
+ "id": "com.custom.cc18style",
+ "name": "CC18 Style",
+ "version": "2.0.0",
+ "author": "custom",
+ "description": "iOS 18 module corners, based on dayanch96/CC18. Corner radius only.",
+ "section": "Control Center",
+ "prefs": [
+  {
+   "key": "shape",
+   "title": "Shape",
+   "kind": "choice",
+   "default": "iOS 18",
+   "options": [
+    "iOS 18",
+    "Original CC18 (25)"
+   ]
+  },
+  {
+   "key": "largeRadius",
+   "title": "2x2 corner radius",
+   "kind": "slider",
+   "default": 32,
+   "min": 20,
+   "max": 44,
+   "step": 2
+  }
+ ],
+ "script": "// CC18 Style 2.0.0 - port of dayanch96/CC18 geometry rules: corner radius ONLY.\n// No clipsToBounds, no alpha, no colors; views with square corners stay untouched.\nvar enabled = true;\nvar saved = {};  // layer pointer -> {l, r}\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction recipeOf(v) {\n  try {\n    var l = v.layer();\n    if (className(l).indexOf(\"MTMaterial\") < 0) return \"\";\n    return String(l.recipeName() || \"\").toLowerCase();\n  } catch (_) { return \"\"; }\n}\nfunction sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }\nfunction subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }\n\nfunction radiusFor(w, h) {\n  if (w <= 60 || h <= 60) return null;                                   // small inner buttons\n  if (h >= 300 && h <= 400 && w >= 100 && w <= 200) return null;         // expanded slider\n  if (Math.min(w, h) <= 100) return Math.floor(Math.min(w, h) / 2);      // 1x1, 2x1, 1x2\n  var big = Number(pref(\"largeRadius\"));\n  if (String(pref(\"shape\")) === \"Original CC18 (25)\") return 25;\n  return isNaN(big) ? 32 : big;                                          // 2x2\n}\n\nfunction setRadius(v, w, h) {\n  var r = radiusFor(w, h);\n  if (r === null) return;\n  var l = v.layer();\n  var old = Number(l.cornerRadius());\n  var material = recipeOf(v).indexOf(\"module\") >= 0;\n  if (!(old > 0) && !material) return;\n  var key = ptr(l);\n  if (!saved[key]) saved[key] = { l: l, r: old };\n  if (old !== r) l.setCornerRadius_(r);\n  l.setCornerCurve_(Math.abs(w - h) < 1 && w <= 100 ? \"circular\" : \"continuous\");\n}\n\nfunction walk(v, depth) {\n  if (!v || depth > 10) return;\n  try {\n    var name = className(v).toLowerCase();\n    if (/imageview|label|glyph|capackage|artwork|roundbutton|volume/.test(name)) return;\n    var sz = sizeOf(v);\n    setRadius(v, sz[0], sz[1]);\n    var subs = subviewsOf(v);\n    for (var i = 0; i < subs.length; i++) walk(subs[i], depth + 1);\n  } catch (e) { log(\"[CC18] \" + e); }\n}\n\nfunction restore() {\n  for (var k in saved) { try { saved[k].l.setCornerRadius_(saved[k].r); } catch (_) {} }\n  saved = {};\n}\n\nfunction apply() {\n  if (!enabled) return;\n  var roots = views(\"CCUIContentModuleContentContainerView\") || [];\n  for (var i = 0; i < roots.length; i++) walk(roots[i], 0);\n}\n\nafter(1.0, apply);\nevery(0.7, apply);\nonPrefs(function () { restore(); apply(); });\nonSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });\n"
 }

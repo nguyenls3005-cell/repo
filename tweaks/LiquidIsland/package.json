@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "custom",
-  "description": "Adjustable transparency for Dynamic Island / Live Activity black backgrounds.",
+  "description": "Transparent Dynamic Island, with the camera and sensor area kept solid black.",
   "section": "Status Bar",
   "prefs": [
     {
@@ -37,6 +37,39 @@
       "title": "Hide shadow / keyline",
       "kind": "switch",
       "default": true
+    },
+    {
+      "key": "sensorCap",
+      "title": "Solid black over camera + sensors",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "capWidth",
+      "title": "Black area width (pt)",
+      "kind": "slider",
+      "default": 125,
+      "min": 100,
+      "max": 140,
+      "step": 1
+    },
+    {
+      "key": "capHeight",
+      "title": "Black area height (pt)",
+      "kind": "slider",
+      "default": 37,
+      "min": 30,
+      "max": 42,
+      "step": 0.5
+    },
+    {
+      "key": "capY",
+      "title": "Black area top (pt)",
+      "kind": "slider",
+      "default": 14,
+      "min": 8,
+      "max": 20,
+      "step": 0.5
     }
   ]
 }

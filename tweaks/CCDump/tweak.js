@@ -1,42 +1,39 @@
-// CCDump 1.0.0 - read-only: logs the real view tree of Control Center or the Dynamic Island.
-var on = true, done = false, lines = 0;
-function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
+// CCDump 1.1.0 - read-only: logs the full view tree of Control Center or the Dynamic Island.
+var on = true, done = false;
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
-function recipeOf(v) {
-  try {
-    var l = v.layer();
-    if (className(l).indexOf("MTMaterial") < 0) return "";
-    return String(l.recipeName() || "").toLowerCase();
-  } catch (_) { return ""; }
-}
-function sizeOf(v) { try { var f = v.frame(); return [f[2], f[3]]; } catch (_) { return [0, 0]; } }
-function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
-function dump(v, depth) {
-  if (!v || depth > 12 || lines >= 250) return;
-  var info = "";
-  try { var f = v.frame(); info += " " + [f[2], f[3]].map(Math.round).join("x"); } catch (_) {}
-  try { info += " r=" + Math.round(Number(v.layer().cornerRadius())); } catch (_) {}
-  try { info += " a=" + Number(v.alpha()).toFixed(2) + (v.isHidden() ? " HIDDEN" : ""); } catch (_) {}
-  try { var c = v.backgroundColor(); if (c) info += " bg=" + String(c).replace("UIExtended", "").replace("ColorSpace", ""); } catch (_) {}
-  var rc = recipeOf(v); if (rc) info += " recipe=" + rc;
-  lines++;
-  log("[D] " + depth + " " + className(v) + info);
-  var s = subviewsOf(v);
-  for (var i = 0; i < s.length; i++) dump(s[i], depth + 1);
+function layers(l, depth, out) {
+  if (!l || depth > 8 || out.n >= 150) return;
+  out.n++;
+  var s = "[L] " + depth + " " + className(l);
+  try { if (l.name()) s += " name=" + l.name(); } catch (_) {}
+  try { if (l.compositingFilter()) s += " comp=" + String(l.compositingFilter()); } catch (_) {}
+  try { s += " r=" + Math.round(Number(l.cornerRadius())) + (l.isHidden() ? " HIDDEN" : ""); } catch (_) {}
+  log(s);
+  var subs = l.sublayers() || [];
+  for (var i = 0; i < subs.length; i++) layers(subs[i], depth + 1, out);
 }
 function run() {
   if (!on || done) return;
   var island = String(pref("target")) === "Dynamic Island";
-  var list = views(island ? "SBSystemApertureContainerView" : "CCUIContentModuleContentContainerView") || [];
-  var roots = [], i;
-  for (i = 0; i < list.length; i++) {
-    try { var w = list[i].window(); if (w) roots.push(island ? w : list[i]); } catch (_) {}
-    if (island && roots.length) break;
+  var want = island ? /Aperture/ : /ControlCenter|CCUI/;
+  var all = views("UIWindow") || [], wins = [], i;
+  for (i = 0; i < all.length; i++) {
+    if (!want.test(className(all[i]))) continue;
+    // Control Center is only dumped while it is open
+    if (!island && (all[i].isHidden() || Number(all[i].alpha()) < 0.01)) continue;
+    wins.push(all[i]);
   }
-  if (!roots.length) return;
-  done = true; lines = 0;
-  for (i = 0; i < roots.length; i++) dump(roots[i], 0);
-  log("[D] end, lines=" + lines);
+  if (!wins.length) return;
+  done = true;
+  for (i = 0; i < wins.length; i++) {
+    var lines = String(wins[i].recursiveDescription()).split("\n");
+    log("[D] window " + i + " " + className(wins[i]) + " lines=" + lines.length);
+    for (var j = 0; j < lines.length && j < 700; j++) log("[D] " + lines[j]);
+  }
+  var mods = views("CCUIContentModuleContentContainerView") || [];
+  log("[D] modules=" + mods.length);
+  if (!island && mods.length) layers(mods[0].layer(), 0, { n: 0 });
+  log("[D] end");
 }
 every(3, run);
 onPrefs(function () { done = false; });
