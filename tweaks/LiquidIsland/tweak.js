@@ -1,7 +1,7 @@
-// LiquidIsland - makes Dynamic Island platter translucent / Liquid Glass safely (0 hooks, 0 CGColor)
+// LiquidIsland 1.1.0 - broader iOS 27 Dynamic Island matching + pill geometry fallback (0 hooks)
 var enabled = true;
 
-function parseHex(hex, alpha) {
+function parseHex(hex, a) {
   try {
     if (typeof hex !== "string") return null;
     var h = hex.trim().replace(/^#/, "");
@@ -10,86 +10,91 @@ function parseHex(hex, alpha) {
     var g = parseInt(h.slice(2, 4), 16) / 255.0;
     var b = parseInt(h.slice(4, 6), 16) / 255.0;
     if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
-    return cls("UIColor").colorWithRed_green_blue_alpha_(r, g, b, alpha);
+    return cls("UIColor").colorWithRed_green_blue_alpha_(r, g, b, a);
   } catch (_) { return null; }
 }
 
-function tintColor(alpha) {
+function tintColor(a) {
   var UIColor = cls("UIColor");
-  var mode = String(pref("tintMode") || "Glass Black");
+  var mode = String(pref("tintMode") || "Clear");
   if (mode === "Clear") return UIColor.clearColor();
-  if (mode === "Glass White") return UIColor.colorWithWhite_alpha_(1.0, alpha);
-  if (mode === "Cyan Glass") return UIColor.colorWithRed_green_blue_alpha_(0.0, 0.85, 1.0, alpha);
-  if (mode === "Custom") return parseHex(pref("customColor"), alpha) || UIColor.colorWithWhite_alpha_(0.0, alpha);
-  return UIColor.colorWithWhite_alpha_(0.0, alpha);
+  if (mode === "Glass White") return UIColor.colorWithWhite_alpha_(1.0, a);
+  if (mode === "Cyan Glass") return UIColor.colorWithRed_green_blue_alpha_(0.0, 0.85, 1.0, a);
+  if (mode === "Custom") return parseHex(pref("customColor"), a) || UIColor.colorWithWhite_alpha_(0.0, a);
+  return UIColor.colorWithWhite_alpha_(0.0, a);
 }
 
-function walkIsland(v, bgAlpha, contentAlpha, hideShadow, bgColor, depth) {
-  if (!v || depth > 3) return;
+function walkIsland(v, bgAlpha, bgColor, hideShadow, depth) {
+  if (!v || depth > 4) return;
   try {
-    var cname = String(v.class() || "");
-    var low = cname.toLowerCase();
+    var cname = String(v.class() || "").toLowerCase();
+    if (cname.indexOf("imageview") >= 0 || cname.indexOf("uilabel") >= 0) return;
 
-    // Platter / backdrop / background layers
-    if (low.indexOf("background") >= 0 || low.indexOf("platter") >= 0 ||
-        low.indexOf("backdrop") >= 0 || low.indexOf("mtmaterial") >= 0 ||
-        low.indexOf("jellopill") >= 0 || low.indexOf("pill") >= 0) {
-      if (enabled) {
-        v.setAlpha_(bgAlpha);
-        if (bgAlpha === 0) v.setBackgroundColor_(cls("UIColor").clearColor());
-        else v.setBackgroundColor_(bgColor);
-      } else {
-        v.setAlpha_(1.0);
-        v.setBackgroundColor_(cls("UIColor").blackColor());
-      }
-      return;
-    }
-
-    // Shadow / keyline layers
-    if (low.indexOf("shadow") >= 0 || low.indexOf("keyline") >= 0 || low.indexOf("border") >= 0) {
+    if (cname.indexOf("shadow") >= 0 || cname.indexOf("keyline") >= 0 || cname.indexOf("border") >= 0) {
       whenGone(v, "setHidden:", 0);
       v.setHidden_(enabled && hideShadow);
       return;
     }
 
-    // Container itself: keep clear so only glass shows, preserve content clarity
-    if (depth === 0) {
+    if (depth === 0 ||
+        cname.indexOf("background") >= 0 || cname.indexOf("platter") >= 0 ||
+        cname.indexOf("backdrop") >= 0 || cname.indexOf("material") >= 0 ||
+        cname.indexOf("jello") >= 0 || cname.indexOf("curtain") >= 0 ||
+        cname.indexOf("pill") >= 0 || cname.indexOf("aperture") >= 0) {
       v.setBackgroundColor_(enabled ? bgColor : cls("UIColor").blackColor());
-      v.setAlpha_(enabled ? contentAlpha : 1.0);
+      v.setAlpha_(enabled ? (bgAlpha === 0 ? 0.0 : 1.0) : 1.0);
     }
 
     var subs = v.subviews() || [];
     for (var i = 0; i < subs.length; i++) {
-      walkIsland(subs[i], bgAlpha, contentAlpha, hideShadow, bgColor, depth + 1);
+      walkIsland(subs[i], bgAlpha, bgColor, hideShadow, depth + 1);
     }
   } catch (_) {}
 }
 
 function apply() {
-  var bgOp = Number(pref("bgOpacity"));
-  if (isNaN(bgOp) || bgOp < 0) bgOp = 0;
-  if (bgOp > 100) bgOp = 100;
-  var bgAlpha = bgOp / 100.0;
-
-  var cOp = Number(pref("contentOpacity"));
-  if (isNaN(cOp) || cOp < 20) cOp = 100;
-  if (cOp > 100) cOp = 100;
-  var contentAlpha = cOp / 100.0;
-
-  var hideShadow = !!pref("hideShadow");
+  var op = Number(pref("bgOpacity"));
+  if (isNaN(op) || op < 0) op = 0;
+  if (op > 100) op = 100;
+  var bgAlpha = op / 100.0;
   var bgColor = tintColor(bgAlpha);
+  var hideShadow = !!pref("hideShadow");
 
   var clsNames = [
     "SBSystemApertureContainerView",
     "_SBSystemApertureContainerView",
     "SAUISystemApertureContainerView",
     "SBSystemApertureCurtainView",
-    "SBSystemAperturePillView"
+    "SBSystemAperturePillView",
+    "SBSystemApertureBackgroundView",
+    "SAUILayoutSpecifyingView",
+    "SBSAView"
   ];
+  var hit = 0;
   for (var c = 0; c < clsNames.length; c++) {
     var list = views(clsNames[c]) || [];
     for (var i = 0; i < list.length; i++) {
-      walkIsland(list[i], bgAlpha, contentAlpha, hideShadow, bgColor, 0);
+      walkIsland(list[i], bgAlpha, bgColor, hideShadow, 0);
+      hit++;
+    }
+  }
+
+  // Geometry fallback: top-center pill UIView inside SpringBoard
+  if (hit === 0) {
+    var w = Number(device.width) || 393;
+    var allViews = views("UIView") || [];
+    for (var j = 0; j < allViews.length; j++) {
+      var u = allViews[j];
+      if (!u) continue;
+      try {
+        var f = u.frame();
+        if (!f) continue;
+        var vw = f[2], vh = f[3], vx = f[0], vy = f[1];
+        var cx = vx + vw / 2.0;
+        if (vw >= 90 && vw <= 260 && vh >= 26 && vh <= 48 && vy >= 0 && vy <= 30 && Math.abs(cx - w / 2.0) <= 12) {
+          walkIsland(u, bgAlpha, bgColor, hideShadow, 0);
+        }
+      } catch (_) {}
     }
   }
 }

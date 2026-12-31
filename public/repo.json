@@ -1,6 +1,6 @@
 {
  "name": "iOS 27 Custom Repo",
- "description": "19 crash-free UI tweaks for jinsb (2nd, NetHUD Style, DuoBar 2.0, LiquidIsland, CC18 Style, CleanStatusBar, PureDarkStatus, DockStyle, and more).",
+ "description": "21 crash-free UI tweaks for jinsb (SolariumCCFix, LiquidIsland 1.1, IslandPic, CC18 Style, NetHUD Style, DuoBar 2.0, 2nd, and more).",
  "packages": [
   {
    "id": "com.custom.2nd",
@@ -35,12 +35,32 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
+   "version": "1.1.0",
+   "author": "custom",
+   "description": "Makes the Dynamic Island software platter translucent/transparent (Liquid Glass style) with geometry fallback for iOS 27.",
+   "section": "Status Bar",
+   "file": "packages/com.custom.liquidisland-1.1.0.json",
+   "sha256": "f2e9c3da983eea78d4a21de14c558c7b8717a94c539cf926e45da27594e2e8ae"
+  },
+  {
+   "id": "com.custom.islandpic",
+   "name": "IslandPic",
    "version": "1.0.0",
    "author": "custom",
-   "description": "Makes the Dynamic Island background translucent/transparent (Liquid Glass style) with customizable tint, opacity, and shadow toggle.",
+   "description": "Adds a customizable icon, SF Symbol, or emoji mascot right beside/above the Dynamic Island (DynamicPets style).",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-1.0.0.json",
-   "sha256": "b4165e78c783fd224cf0c0e728e28649da19cb58ce0e14a5251073bf4fe5d5ea"
+   "file": "packages/com.custom.islandpic-1.0.0.json",
+   "sha256": "b8e691387bc35dba9dd8b2bb8f6ec9958a2e2e51bac8a30db4720b38b91cbc19"
+  },
+  {
+   "id": "com.custom.solariumccfix",
+   "name": "SolariumCCFix",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Fixes solid-white Control Center modules/sliders/toggles when Solarium (Liquid Glass) is disabled, restoring sleek dark translucent glass.",
+   "section": "Control Center",
+   "file": "packages/com.custom.solariumccfix-1.0.0.json",
+   "sha256": "60f278ba1ec8e37ca62f4af486bd7acd5e5eaf94684621a808d739f7d6ddc655"
   },
   {
    "id": "com.custom.cc18style",

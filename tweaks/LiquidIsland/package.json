@@ -1,16 +1,16 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "custom",
-  "description": "Makes the Dynamic Island background translucent/transparent (Liquid Glass style) with customizable tint, opacity, and shadow toggle.",
+  "description": "Makes the Dynamic Island software platter translucent/transparent (Liquid Glass style) with geometry fallback for iOS 27.",
   "section": "Status Bar",
   "prefs": [
     {
       "key": "bgOpacity",
       "title": "Island background opacity (%)",
       "kind": "slider",
-      "default": 20,
+      "default": 18,
       "min": 0,
       "max": 100,
       "step": 5
@@ -19,7 +19,7 @@
       "key": "tintMode",
       "title": "Glass tint",
       "kind": "choice",
-      "default": "Glass Black",
+      "default": "Clear",
       "options": [
         "Clear",
         "Glass Black",
@@ -39,15 +39,6 @@
       "title": "Hide shadow / keyline",
       "kind": "switch",
       "default": true
-    },
-    {
-      "key": "contentOpacity",
-      "title": "Icons/content opacity (%)",
-      "kind": "slider",
-      "default": 100,
-      "min": 20,
-      "max": 100,
-      "step": 5
     }
   ]
 }

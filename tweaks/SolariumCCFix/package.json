@@ -1,0 +1,50 @@
+{
+  "id": "com.custom.solariumccfix",
+  "name": "SolariumCCFix",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Fixes solid-white Control Center modules/sliders/toggles when Solarium (Liquid Glass) is disabled, restoring sleek dark translucent glass.",
+  "section": "Control Center",
+  "prefs": [
+    {
+      "key": "bgOpacity",
+      "title": "Glass darkness / opacity (%)",
+      "kind": "slider",
+      "default": 42,
+      "min": 0,
+      "max": 95,
+      "step": 3
+    },
+    {
+      "key": "tintMode",
+      "title": "Glass style",
+      "kind": "choice",
+      "default": "Dark Glass",
+      "options": [
+        "Dark Glass",
+        "Pure Black",
+        "Clear Glass",
+        "Slate Blue",
+        "Custom"
+      ]
+    },
+    {
+      "key": "customColor",
+      "title": "Custom hex color",
+      "kind": "text",
+      "default": "#1C1C24"
+    },
+    {
+      "key": "iconFix",
+      "title": "Keep icons crisp white",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "roundFix",
+      "title": "Match CC18 round corners",
+      "kind": "switch",
+      "default": true
+    }
+  ]
+}
