@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "2.7.0",
+  "version": "2.9.0",
   "author": "custom",
-  "description": "Zero-flicker transparent Dynamic Island (0%-95%). Removes the 0.5s repaint loop that caused jitter, locks camera/sensor cap to resting geometry without animation drift (off by default), and yields cleanly to ShimaStyle.",
+  "description": "Permanent zero-lag Dynamic Island opacity (0%-95%). Hooks setBackgroundColor: directly on SBSystemApertureContainerView so SpringBoard can never revert it back to solid black after leaving Settings. Keeps 100% native UI & elasticity.",
   "section": "Status Bar",
   "prefs": [
     {

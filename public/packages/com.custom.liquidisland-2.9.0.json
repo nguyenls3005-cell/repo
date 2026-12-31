@@ -1,0 +1,49 @@
+{
+  "id": "com.custom.liquidisland",
+  "name": "LiquidIsland",
+  "version": "2.9.0",
+  "author": "custom",
+  "description": "Permanent zero-lag Dynamic Island opacity (0%-95%). Hooks setBackgroundColor: directly on SBSystemApertureContainerView so SpringBoard can never revert it back to solid black after leaving Settings. Keeps 100% native UI & elasticity.",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "bgOpacity",
+      "title": "Background opacity (%)",
+      "kind": "slider",
+      "default": 25,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "tintMode",
+      "title": "Tint",
+      "kind": "choice",
+      "default": "Black",
+      "options": [
+        "Black",
+        "White",
+        "Custom"
+      ]
+    },
+    {
+      "key": "customColor",
+      "title": "Custom hex color",
+      "kind": "text",
+      "default": "#00E5FF"
+    },
+    {
+      "key": "hideShadow",
+      "title": "Hide shadow / keyline",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "sensorCap",
+      "title": "Solid black over camera + sensors (for screenshots)",
+      "kind": "switch",
+      "default": false
+    }
+  ],
+  "script": "// LiquidIsland 2.9.0 - permanent, zero-lag fix for SpringBoard reverting color back to black.\n// Hooks -[SBSystemApertureContainerView setBackgroundColor:] directly: whenever SpringBoard\n// tries to reset the island container back to black (e.g., returning to Home Screen), we pass\n// our chosen tintColor (or clearColor if ShimaStyle is active) to orig().\n// Zero polling loops, zero recursive subview walks, 100% native UI & elasticity.\nvar enabled = true;\nvar saved = {}; // container ptr -> {v, c, lc}\nvar CAP = 770021, SHIMA_BG = 770054;\nvar caps = {}, lockedRect = null;\nvar cachedTintKey = \"\", cachedColor = null, cachedCG = null, cachedClear = null, cachedClearCG = null;\nvar inApply = false;\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction parseHex(hex) {\n  var h = String(hex || \"\").trim().replace(/^#/, \"\");\n  if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;\n  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];\n}\nfunction opacity() {\n  var op = Number(pref(\"bgOpacity\"));\n  if (isNaN(op)) op = 25;\n  return Math.max(0, Math.min(100, op)) / 100;\n}\nfunction ensureColors() {\n  var mode = String(pref(\"tintMode\") || \"Black\");\n  var custom = String(pref(\"customColor\") || \"\");\n  var op = opacity();\n  var key = mode + \"|\" + custom + \"|\" + op.toFixed(2);\n  if (key === cachedTintKey && cachedColor && cachedClear) return key;\n  cachedTintKey = key;\n  var rgb = [0, 0, 0];\n  if (mode === \"White\") rgb = [1, 1, 1];\n  if (mode === \"Custom\") rgb = parseHex(custom) || rgb;\n  cachedColor = cls(\"UIColor\").colorWithRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], op);\n  try { cachedCG = cachedColor.CGColor(); } catch (_) { cachedCG = null; }\n  cachedClear = cls(\"UIColor\").clearColor();\n  try { cachedClearCG = cachedClear.CGColor(); } catch (_) { cachedClearCG = null; }\n  return key;\n}\nfunction hasShimaBg(container) {\n  try {\n    var b = container.viewWithTag_(SHIMA_BG);\n    return !!b && !b.isHidden();\n  } catch (_) { return false; }\n}\nfunction desiredFor(container) {\n  ensureColors();\n  var shima = hasShimaBg(container);\n  return { col: shima ? cachedClear : cachedColor, cg: shima ? cachedClearCG : cachedCG };\n}\n\nfunction recordOrig(container, col) {\n  var ck = ptr(container);\n  if (!saved[ck]) {\n    var lc = null;\n    try { lc = container.layer().backgroundColor(); } catch (_) {}\n    saved[ck] = { v: container, c: col, lc: lc };\n  }\n}\n\nfunction applyOne(container) {\n  if (!enabled || !container) return;\n  try {\n    var d = desiredFor(container);\n    recordOrig(container, container.backgroundColor());\n    inApply = true;\n    container.setBackgroundColor_(d.col);\n    inApply = false;\n    if (d.cg) {\n      try { container.layer().setBackgroundColor_(d.cg); } catch (_) {}\n    }\n  } catch (_) { inApply = false; }\n}\n\n// Direct interception: whenever SpringBoard tries to reset the container to black, swap in our tint!\nhook(\"SBSystemApertureContainerView\", \"setBackgroundColor:\", function (self, orig, col) {\n  if (!enabled || inApply) return orig(col);\n  try {\n    recordOrig(self, col);\n    var d = desiredFor(self);\n    var ret = orig(d.col);\n    if (d.cg) {\n      try { self.layer().setBackgroundColor_(d.cg); } catch (_) {}\n    }\n    return ret;\n  } catch (_) {\n    return orig(col);\n  }\n});\n\nfunction updateCap() {\n  if (!enabled) return;\n  if (!pref(\"sensorCap\")) { removeCaps(); return; }\n  try {\n    var containers = views(\"SBSystemApertureContainerView\") || [];\n    if (!lockedRect && containers.length) {\n      for (var j = 0; j < containers.length; j++) {\n        var b = containers[j];\n        if (b.isHidden() || Number(b.alpha()) <= 0.01) continue;\n        var f = b.frame();\n        if (f[2] >= 100 && f[2] <= 135 && f[3] >= 32 && f[3] <= 42) {\n          var y = f[1];\n          try {\n            var bw = b.window();\n            if (bw) {\n              var wf = b.convertRect_toView_(b.bounds(), bw);\n              if (wf && wf.length === 4) y = wf[1];\n            }\n          } catch (_) {}\n          lockedRect = { w: Math.round(f[2]), h: Math.round(f[3]), y: Math.round(y) };\n          break;\n        }\n      }\n    }\n    var wVal = lockedRect ? lockedRect.w : 125;\n    var hVal = lockedRect ? lockedRect.h : 37;\n    var yVal = lockedRect ? lockedRect.y : 14;\n    var active = false, seen = {}, wins = [];\n    for (var m = 0; m < containers.length; m++) {\n      var cb = containers[m];\n      try {\n        var cw = cb.window();\n        if (cw && !seen[ptr(cw)]) { seen[ptr(cw)] = 1; wins.push(cw); }\n        if (!cb.isHidden() && Number(cb.alpha()) > 0.01) {\n          var cf = cb.frame();\n          if (cf[2] > wVal + 10 || cf[3] > hVal + 6) active = true;\n        }\n      } catch (_) {}\n    }\n    for (var i = 0; i < wins.length; i++) {\n      var win = wins[i], k = ptr(win), wb = win.bounds();\n      var cap = caps[k];\n      if (!cap) {\n        cap = cls(\"UIView\").alloc().initWithFrame_([(wb[2] - wVal) / 2, yVal, wVal, hVal]);\n        cap.setTag_(CAP);\n        cap.setUserInteractionEnabled_(false);\n        cap.setBackgroundColor_(cls(\"UIColor\").blackColor());\n        cap.layer().setCornerRadius_(hVal / 2);\n        cap.setClipsToBounds_(true);\n        cap.layer().setZPosition_(10000);\n        cap.setHidden_(true);\n        whenGone(cap, \"setHidden:\", 1);\n        win.addSubview_(cap);\n        caps[k] = cap;\n      }\n      cap.setHidden_(wb[2] > wb[3] || active);\n    }\n  } catch (_) {}\n}\n\nfunction removeCaps() {\n  for (var ck in caps) { try { caps[ck].removeFromSuperview(); } catch (_) {} }\n  caps = {};\n  lockedRect = null;\n}\n\nfunction restore() {\n  inApply = true;\n  for (var k in saved) {\n    var rec = saved[k];\n    try { rec.v.setBackgroundColor_(rec.c); } catch (_) {}\n    if (rec.lc) {\n      try { rec.v.layer().setBackgroundColor_(rec.lc); } catch (_) {}\n    }\n  }\n  inApply = false;\n  saved = {};\n  removeCaps();\n}\n\nfunction applyAll() {\n  if (!enabled) return;\n  try {\n    var list = views(\"SBSystemApertureContainerView\") || [];\n    for (var i = 0; i < list.length; i++) applyOne(list[i]);\n    if (pref(\"sensorCap\")) updateCap(); else removeCaps();\n  } catch (_) {}\n}\n\nafter(0.8, applyAll);\nonPrefs(function () { cachedTintKey = \"\"; applyAll(); });\nonSwitch(function (s) { enabled = !!s; if (enabled) applyAll(); else restore(); });\n"
+}

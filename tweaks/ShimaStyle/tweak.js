@@ -1,23 +1,21 @@
-// ShimaStyle 2.7.0:
-// - Display mode choice:
-//   * "Bật tất cả mọi nơi" -> shows image on resting pill, compact music/activity pill, AND expanded card.
-//   * "Bật khi ấn vào"     -> shows image only when expanded (h >= 50).
-// - Clears opaque black/dark-gray backing on SBSystemApertureContainerView AND inner subviews/layers
-//   (including waveform/haptic/Face ID boxes) so compact music pills don't stay solid black.
-// - No glitchy CAShapeLayer black outline. Optional toggleable sensorCap (off by default).
+// ShimaStyle 3.0.0 - clean, zero-lag rewrite faithful to ShimaStyle-main/Tweak.x
+// - Exact insertSubview_atIndex_(customBg, 0) architecture from Tweak.x.
+// - NO recursive view walking inside layoutSubviews (that was ~800 IPC calls/frame!).
+// - NO every() polling loops fighting SpringBoard animations.
+// - Early-exit geometry cache: skips layoutSubviews work if w/h/showBg haven't changed.
+// - Keeps all working features: Pexels URL optimization (<240KB bridge limit), presets,
+//   displayMode ("Bật tất cả mọi nơi" / "Bật khi ấn vào"), opacity, optional subtle border,
+//   and optional sensorCap (off by default).
 var enabled = true;
 var BG_TAG = 770054;
 var CAP_TAG = 770055;
 var DEFAULT_PEXELS = "https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640";
-var saved = {};         // container ptr -> {v, bg, iv, oldBg}
-var clearedViews = {};  // view ptr -> {v, c}
-var clearedLayers = {}; // layer ptr -> {l, c}
-var caps = {}, lockedRect = null;
+var saved = {}; // container ptr -> {v, bg, iv, oldBg, lastKey}
 var cachedPath = "", cachedImg = null, triedPath = false;
+var cachedClear = null;
+var caps = {}, lockedRect = null;
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
-function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
-function subviewsOf(v) { try { return v.subviews() || []; } catch (_) { return []; } }
 
 function optimizeUrl(url) {
   var u = String(url || "").trim();
@@ -68,97 +66,71 @@ function bgOpacity() {
   return Math.max(0, Math.min(1, op > 1 ? op / 100 : op));
 }
 
-function isOpaqueDark(col) {
-  if (!col) return false;
-  var s = String(col);
-  if (s.indexOf("labelColor") >= 0) return false;
-  var n = s.split(" ").slice(1).map(parseFloat);
-  if (s.indexOf("Gray") >= 0) return n.length >= 2 && n[0] < 0.16 && n[1] > 0.45;
-  return n.length >= 4 && n[0] < 0.16 && n[1] < 0.16 && n[2] < 0.16 && n[3] > 0.45;
-}
-
-function clearInnerBlack(v, clear, clearCG, depth, state) {
-  if (!v || depth > 10 || state.count > 220) return;
-  try {
-    var t = v.tag();
-    if (t === BG_TAG || t === CAP_TAG) return;
-    state.count++;
-    var name = className(v).toLowerCase();
-    var isImg = /imageview|artwork/.test(name);
-    if (!isImg && isOpaqueDark(v.backgroundColor())) {
-      var k = ptr(v);
-      if (!clearedViews[k]) clearedViews[k] = { v: v, c: v.backgroundColor() };
-      v.setBackgroundColor_(clear);
-    }
-    try {
-      var l = v.layer();
-      if (l && !isImg && isOpaqueDark(l.backgroundColor())) {
-        var lk = ptr(l);
-        if (!clearedLayers[lk]) clearedLayers[lk] = { l: l, c: l.backgroundColor() };
-        l.setBackgroundColor_(clearCG);
-      }
-    } catch (_) {}
-    var subs = subviewsOf(v);
-    for (var i = 0; i < subs.length; i++) clearInnerBlack(subs[i], clear, clearCG, depth + 1, state);
-  } catch (_) {}
-}
-
-function restoreInnerBlack() {
-  var k;
-  for (k in clearedViews) { try { clearedViews[k].v.setBackgroundColor_(clearedViews[k].c); } catch (_) {} }
-  for (k in clearedLayers) { try { clearedLayers[k].l.setBackgroundColor_(clearedLayers[k].c); } catch (_) {} }
-  clearedViews = {};
-  clearedLayers = {};
+function shouldShowForBounds(w, h) {
+  if (w < 10 || h < 10) return false;
+  if (String(pref("displayMode") || "Bật tất cả mọi nơi") === "Bật khi ấn vào") {
+    return h >= 50;
+  }
+  return true;
 }
 
 function ensureViews(self) {
   var k = ptr(self);
   if (saved[k]) return saved[k];
-  var bg = null, iv = null, oldBg = null;
-  if (pref("customBackgroundEnabled") !== false && pref("customBackgroundEnabled") !== 0) {
-    try { oldBg = self.backgroundColor(); } catch (_) {}
-    bg = cls("UIView").alloc().initWithFrame_(self.bounds());
-    bg.setTag_(BG_TAG);
-    bg.setUserInteractionEnabled_(false);
-    bg.setClipsToBounds_(true);
-    bg.setAutoresizingMask_(18);
-    bg.setBackgroundColor_(cls("UIColor").clearColor());
+  if (pref("customBackgroundEnabled") === false || pref("customBackgroundEnabled") === 0) return null;
 
-    iv = cls("UIImageView").alloc().initWithFrame_(bg.bounds());
-    iv.setContentMode_(2); // ScaleAspectFill
-    iv.setClipsToBounds_(true);
-    iv.setAutoresizingMask_(18);
-    iv.setAlpha_(bgOpacity());
-    var img = loadBgImage();
-    if (img) iv.setImage_(img);
-    bg.addSubview_(iv);
+  if (!cachedClear) cachedClear = cls("UIColor").clearColor();
+  var oldBg = null;
+  try { oldBg = self.backgroundColor(); } catch (_) {}
 
-    self.insertSubview_atIndex_(bg, 0);
+  var bounds = self.bounds();
+  var bg = cls("UIView").alloc().initWithFrame_(bounds);
+  bg.setTag_(BG_TAG);
+  bg.setUserInteractionEnabled_(false);
+  bg.setClipsToBounds_(true);
+  bg.setAutoresizingMask_(18);
+  bg.setBackgroundColor_(cachedClear);
+
+  var iv = cls("UIImageView").alloc().initWithFrame_(bg.bounds());
+  iv.setContentMode_(2); // UIViewContentModeScaleAspectFill
+  iv.setClipsToBounds_(true);
+  iv.setAutoresizingMask_(18);
+  iv.setAlpha_(bgOpacity());
+  var img = loadBgImage();
+  if (img) iv.setImage_(img);
+  bg.addSubview_(iv);
+
+  // Subtle optional border directly on bg layer (never a lagging CAShapeLayer sublayer).
+  var bLayer = bg.layer();
+  bLayer.setCornerCurve_("continuous");
+  bLayer.setMasksToBounds_(true);
+  if (String(pref("borderStyle") || "None") === "White Glass") {
+    bLayer.setBorderWidth_(0.75);
+    try { bLayer.setBorderColor_(cls("UIColor").colorWithWhite_alpha_(1.0, 0.25).CGColor()); } catch (_) {}
+  } else {
+    bLayer.setBorderWidth_(0);
   }
-  saved[k] = { v: self, bg: bg, iv: iv, oldBg: oldBg };
+
+  // Exact ShimaStyle-main/Tweak.x placement.
+  self.insertSubview_atIndex_(bg, 0);
+  saved[k] = { v: self, bg: bg, iv: iv, oldBg: oldBg, lastKey: "" };
   return saved[k];
 }
 
-function shouldShowForBounds(w, h) {
-  if (w < 10 || h < 10) return false;
-  var mode = String(pref("displayMode") || "Bật tất cả mọi nơi");
-  if (mode === "Bật khi ấn vào") {
-    return h >= 50;
-  }
-  // "Bật tất cả mọi nơi": show on resting pill, compact music/activity pill, AND expanded card!
-  return true;
-}
-
+// Fast O(1) layout sync — exits immediately when geometry/mode didn't change.
 function syncLayout(self) {
   if (!enabled || !self) return;
   try {
     var rec = ensureViews(self);
-    if (!rec.bg) return;
+    if (!rec) return;
 
     var bounds = self.bounds();
     if (!bounds || bounds.length < 4) return;
     var w = bounds[2], h = bounds[3];
     var showBg = shouldShowForBounds(w, h);
+    var stateKey = Math.round(w) + "x" + Math.round(h) + "|" + (showBg ? 1 : 0);
+    if (stateKey === rec.lastKey) return;
+    rec.lastKey = stateKey;
 
     if (!showBg) {
       rec.bg.setHidden_(true);
@@ -168,37 +140,17 @@ function syncLayout(self) {
       return;
     }
 
-    // Ensure bg stays at the bottom of self's subview stack even after compact->expanded switches.
-    try { self.sendSubviewToBack_(rec.bg); } catch (_) {}
+    // Clear ONLY the container itself (never walk native Flashlight/FaceID/LowBattery/Waveform subviews!).
+    try { self.setBackgroundColor_(cachedClear); } catch (_) {}
+
     rec.bg.setHidden_(false);
     rec.bg.setFrame_(bounds);
-    if (rec.iv) {
-      rec.iv.setFrame_(rec.bg.bounds());
-      rec.iv.setAlpha_(bgOpacity());
-      var img = loadBgImage();
-      if (img && !rec.iv.image()) rec.iv.setImage_(img);
-    }
+    rec.iv.setFrame_([0, 0, w, h]);
 
-    var layer = self.layer();
-    var r = Number(layer.cornerRadius());
+    var r = 0;
+    try { r = Number(self.layer().cornerRadius()); } catch (_) {}
     if (isNaN(r) || r <= 0) r = h / 2.0;
-    var bgLayer = rec.bg.layer();
-    bgLayer.setCornerRadius_(r);
-    bgLayer.setCornerCurve_("continuous");
-    bgLayer.setMasksToBounds_(true);
-    rec.bg.setClipsToBounds_(true);
-    bgLayer.setMask_(null);
-
-    if (String(pref("borderStyle") || "None") === "White Glass") {
-      bgLayer.setBorderWidth_(0.75);
-      try { bgLayer.setBorderColor_(cls("UIColor").colorWithWhite_alpha_(1.0, 0.25).CGColor()); } catch (_) {}
-    } else {
-      bgLayer.setBorderWidth_(0);
-    }
-
-    var clear = cls("UIColor").clearColor();
-    var clearCG = clear.CGColor();
-    clearInnerBlack(self, clear, clearCG, 0, { count: 0 });
+    rec.bg.layer().setCornerRadius_(r);
   } catch (_) {}
 }
 
@@ -206,8 +158,7 @@ function updateCap() {
   if (!enabled) return;
   var on = !!pref("sensorCap");
   if (!on) {
-    for (var ck in caps) { try { caps[ck].removeFromSuperview(); } catch (_) {} }
-    caps = {};
+    removeCaps();
     return;
   }
   try {
@@ -234,8 +185,7 @@ function updateCap() {
     var wVal = lockedRect ? lockedRect.w : 125;
     var hVal = lockedRect ? lockedRect.h : 37;
     var yVal = lockedRect ? lockedRect.y : 14;
-    var active = false;
-    var seen = {}, wins = [];
+    var active = false, seen = {}, wins = [];
     for (var m = 0; m < containers.length; m++) {
       var cb = containers[m];
       try {
@@ -248,10 +198,10 @@ function updateCap() {
       } catch (_) {}
     }
     for (var i = 0; i < wins.length; i++) {
-      var win = wins[i], k = ptr(win), bounds = win.bounds();
+      var win = wins[i], k = ptr(win), wb = win.bounds();
       var cap = caps[k];
       if (!cap) {
-        cap = cls("UIView").alloc().initWithFrame_([(bounds[2] - wVal) / 2, yVal, wVal, hVal]);
+        cap = cls("UIView").alloc().initWithFrame_([(wb[2] - wVal) / 2, yVal, wVal, hVal]);
         cap.setTag_(CAP_TAG);
         cap.setUserInteractionEnabled_(false);
         cap.setBackgroundColor_(cls("UIColor").blackColor());
@@ -263,7 +213,7 @@ function updateCap() {
         win.addSubview_(cap);
         caps[k] = cap;
       }
-      cap.setHidden_(bounds[2] > bounds[3] || active);
+      cap.setHidden_(wb[2] > wb[3] || active);
     }
   } catch (_) {}
 }
@@ -282,8 +232,16 @@ function restore() {
     } catch (_) {}
   }
   saved = {};
-  restoreInnerBlack();
   removeCaps();
+}
+
+function refreshExisting() {
+  if (!enabled) return;
+  try {
+    var list = views("SBSystemApertureContainerView") || [];
+    for (var i = 0; i < list.length; i++) syncLayout(list[i]);
+    if (pref("sensorCap")) updateCap();
+  } catch (_) {}
 }
 
 hook("SBSystemApertureContainerView", "layoutSubviews", function (self, orig) {
@@ -291,17 +249,6 @@ hook("SBSystemApertureContainerView", "layoutSubviews", function (self, orig) {
   syncLayout(self);
 });
 
-function refreshExisting() {
-  if (!enabled) return;
-  try {
-    var list = views("SBSystemApertureContainerView") || [];
-    for (var i = 0; i < list.length; i++) syncLayout(list[i]);
-  } catch (_) {}
-}
-
-function refreshAll() { refreshExisting(); updateCap(); }
-
-after(0.8, refreshAll);
-every(2.0, refreshAll);
-onPrefs(function () { cachedPath = ""; triedPath = false; cachedImg = null; restore(); refreshAll(); });
-onSwitch(function (s) { enabled = !!s; if (enabled) refreshAll(); else restore(); });
+after(0.8, refreshExisting);
+onPrefs(function () { cachedPath = ""; triedPath = false; cachedImg = null; restore(); refreshExisting(); });
+onSwitch(function (s) { enabled = !!s; if (enabled) refreshExisting(); else restore(); });

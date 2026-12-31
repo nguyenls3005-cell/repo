@@ -1,9 +1,9 @@
 {
   "id": "com.custom.shimastyle",
   "name": "ShimaStyle",
-  "version": "2.7.0",
+  "version": "3.0.0",
   "author": "34306",
-  "description": "Dynamic Island background image with two display modes: show everywhere (resting, compact music, expanded) or only when tapped/expanded. Clears inner black squares (waveform, Face ID, dark gray backing), no black outline, optional sensor cap (off by default).",
+  "description": "Clean, zero-lag rewrite faithful to ShimaStyle-main/Tweak.x. Eliminates recursive view walks and polling loops so Dynamic Island keeps 100% native elasticity and UI. Keeps Pexels optimization, presets, display mode, opacity, and optional sensor cap.",
   "section": "Status Bar",
   "prefs": [
     {
