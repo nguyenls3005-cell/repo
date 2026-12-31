@@ -1,0 +1,75 @@
+{
+  "id": "com.custom.ersatz",
+  "name": "Ersatz",
+  "version": "1.0.0",
+  "author": "Skitty (jinsb port)",
+  "description": "Port 1-1 of Skittyblock/Ersatz for SpringBoard: replaces UILabel & attributed text dynamically. Note: jinsb injects into SpringBoard only (not inside third-party apps).",
+  "section": "System",
+  "prefs": [
+    {
+      "key": "find1",
+      "title": "Tìm (1)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "replace1",
+      "title": "Thay bằng (1)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "find2",
+      "title": "Tìm (2)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "replace2",
+      "title": "Thay bằng (2)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "find3",
+      "title": "Tìm (3)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "replace3",
+      "title": "Thay bằng (3)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "extraRules",
+      "title": "Quy tắc thêm (cũ=>mới; ...)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "exactMatch",
+      "title": "Khớp toàn bộ chuỗi",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "caseSensitive",
+      "title": "Phân biệt hoa/thường",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "applyExisting",
+      "title": "Áp dụng ngay cho nhãn đang hiện",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "noteLimit",
+      "title": "Lưu ý: jinsb chỉ inject SpringBoard (Home/Lock/Status/CC), không inject app bên thứ 3.",
+      "kind": "note"
+    }
+  ]
+}

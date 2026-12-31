@@ -1,0 +1,76 @@
+{
+  "id": "com.custom.ersatz",
+  "name": "Ersatz",
+  "version": "1.0.0",
+  "author": "Skitty (jinsb port)",
+  "description": "Port 1-1 of Skittyblock/Ersatz for SpringBoard: replaces UILabel & attributed text dynamically. Note: jinsb injects into SpringBoard only (not inside third-party apps).",
+  "section": "System",
+  "prefs": [
+    {
+      "key": "find1",
+      "title": "Tìm (1)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "replace1",
+      "title": "Thay bằng (1)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "find2",
+      "title": "Tìm (2)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "replace2",
+      "title": "Thay bằng (2)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "find3",
+      "title": "Tìm (3)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "replace3",
+      "title": "Thay bằng (3)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "extraRules",
+      "title": "Quy tắc thêm (cũ=>mới; ...)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "exactMatch",
+      "title": "Khớp toàn bộ chuỗi",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "caseSensitive",
+      "title": "Phân biệt hoa/thường",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "applyExisting",
+      "title": "Áp dụng ngay cho nhãn đang hiện",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "noteLimit",
+      "title": "Lưu ý: jinsb chỉ inject SpringBoard (Home/Lock/Status/CC), không inject app bên thứ 3.",
+      "kind": "note"
+    }
+  ],
+  "script": "// Ersatz 1.0.0 - SpringBoard port of Skittyblock/Ersatz for jinsb\n// Faithful core: hooks UILabel setText: and setAttributedText: to replace text dynamically.\n// Performance-safe: O(1) short-circuit when no rules exist; guards against NSProxy/non-string values.\nvar enabled = true;\nvar rules = [];\nvar exactMatch = false;\nvar caseSensitive = true;\nvar origTexts = {}; // ptr -> { v, text }\nvar origCount = 0;\nvar MAX_TRACKED = 600;\nvar inHook = false;\n\nfunction ptr(o) {\n  try {\n    var m = String(o).match(/0x[0-9a-fA-F]+/);\n    return m ? m[0] : \"\";\n  } catch (_) { return \"\"; }\n}\n\nfunction escapeRegExp(s) {\n  return s.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\");\n}\n\nfunction loadRules() {\n  var out = [];\n  var pairs = [\n    [pref(\"find1\"), pref(\"replace1\")],\n    [pref(\"find2\"), pref(\"replace2\")],\n    [pref(\"find3\"), pref(\"replace3\")]\n  ];\n  for (var i = 0; i < pairs.length; i++) {\n    var f = pairs[i][0];\n    var r = pairs[i][1];\n    if (typeof f === \"string\" && f.length > 0) {\n      out.push({ find: f, replace: (typeof r === \"string\" ? r : \"\") });\n    }\n  }\n  var extra = pref(\"extraRules\");\n  if (typeof extra === \"string\" && extra.length > 0) {\n    var parts = extra.split(\";\");\n    for (var j = 0; j < parts.length; j++) {\n      var seg = parts[j].trim();\n      var idx = seg.indexOf(\"=>\");\n      if (idx > 0) {\n        var kf = seg.slice(0, idx).trim();\n        var kr = seg.slice(idx + 2).trim();\n        if (kf.length > 0) out.push({ find: kf, replace: kr });\n      }\n    }\n  }\n  // Precompile regexes for non-exact mode\n  exactMatch = !!pref(\"exactMatch\");\n  caseSensitive = pref(\"caseSensitive\") !== false;\n  for (var k = 0; k < out.length; k++) {\n    if (!exactMatch) {\n      var flags = caseSensitive ? \"g\" : \"gi\";\n      try {\n        out[k].re = new RegExp(escapeRegExp(out[k].find), flags);\n      } catch (_) {\n        out[k].re = null;\n      }\n    } else {\n      out[k].lowerFind = out[k].find.toLowerCase();\n    }\n  }\n  rules = out;\n}\n\nfunction transform(text) {\n  if (typeof text !== \"string\" || text.length === 0 || rules.length === 0) return text;\n  var cur = text;\n  for (var i = 0; i < rules.length; i++) {\n    var rule = rules[i];\n    if (exactMatch) {\n      if (caseSensitive) {\n        if (cur === rule.find) cur = rule.replace;\n      } else {\n        if (cur.toLowerCase() === rule.lowerFind) cur = rule.replace;\n      }\n    } else if (rule.re) {\n      cur = cur.replace(rule.re, rule.replace);\n    }\n  }\n  return cur;\n}\n\nfunction remember(label, text) {\n  if (origCount >= MAX_TRACKED) return;\n  var k = ptr(label);\n  if (!k || origTexts[k]) return;\n  origTexts[k] = { v: label, text: text };\n  origCount++;\n}\n\nfunction restoreAll() {\n  inHook = true;\n  for (var k in origTexts) {\n    var rec = origTexts[k];\n    try {\n      if (rec && rec.v) rec.v.setText_(rec.text);\n    } catch (_) {}\n  }\n  origTexts = {};\n  origCount = 0;\n  inHook = false;\n}\n\nfunction applyToClass(clsName) {\n  if (!enabled || rules.length === 0) return;\n  var list = null;\n  try { list = views(clsName) || []; } catch (_) { return; }\n  inHook = true;\n  for (var i = 0; i < list.length; i++) {\n    var v = list[i];\n    if (!v) continue;\n    try {\n      var cur = v.text();\n      if (typeof cur !== \"string\" || cur.length === 0) continue;\n      var next = transform(cur);\n      if (next !== cur) {\n        remember(v, cur);\n        v.setText_(next);\n      }\n    } catch (_) {}\n  }\n  inHook = false;\n}\n\nfunction applyExistingIfNeeded() {\n  if (!enabled || rules.length === 0 || !pref(\"applyExisting\")) return;\n  applyToClass(\"UILabel\");\n  applyToClass(\"_UIStatusBarStringView\");\n  applyToClass(\"STUIStatusBarStringView\");\n}\n\n// Hook UILabel setText: (matches Skittyblock/Ersatz core)\nhook(\"UILabel\", \"setText:\", function (self, orig, text) {\n  if (!enabled || inHook || rules.length === 0) return orig(text);\n  try {\n    if (typeof text === \"string\" && text.length > 0) {\n      var next = transform(text);\n      if (next !== text) {\n        remember(self, text);\n        return orig(next);\n      }\n    }\n  } catch (_) {}\n  return orig(text);\n});\n\n// Hook UILabel setAttributedText: (matches Skittyblock/Ersatz core)\nhook(\"UILabel\", \"setAttributedText:\", function (self, orig, attr) {\n  if (!enabled || inHook || rules.length === 0 || !attr) return orig(attr);\n  try {\n    var raw = attr.string ? attr.string() : null;\n    if (typeof raw === \"string\" && raw.length > 0) {\n      var next = transform(raw);\n      if (next !== raw) {\n        var MAttr = cls(\"NSMutableAttributedString\");\n        if (MAttr) {\n          var m = MAttr.alloc().initWithAttributedString_(attr);\n          if (m && m.mutableString) {\n            var ms = m.mutableString();\n            if (ms && ms.setString_) {\n              ms.setString_(next);\n              return orig(m);\n            }\n          }\n        }\n      }\n    }\n  } catch (_) {}\n  return orig(attr);\n});\n\nloadRules();\napplyExistingIfNeeded();\n\nonPrefs(function () {\n  restoreAll();\n  loadRules();\n  applyExistingIfNeeded();\n});\n\nonSwitch(function (s) {\n  enabled = !!s;\n  if (!enabled) {\n    restoreAll();\n  } else {\n    loadRules();\n    applyExistingIfNeeded();\n  }\n});\n"
+}

@@ -1,9 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "2.7.0",
+  "version": "3.0.0",
   "author": "custom",
-  "description": "Zero-flicker transparent Dynamic Island (0%-95%). Removes the 0.5s repaint loop that caused jitter, locks camera/sensor cap to resting geometry without animation drift (off by default), and yields cleanly to ShimaStyle.",
+  "description": "Rebuilt from original LiquidIsland 1.3.0 core (SBSystemApertureContainerView + SBSystemApertureCurtainView + shallow depth<=3 backdrop/platter/curtain/jello/fill views). Real visible 0%-95% transparency, zero lag, keeps native icons/content sharp, optional sensor cap.",
   "section": "Status Bar",
   "prefs": [
     {
