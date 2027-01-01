@@ -1,7 +1,6 @@
-// ShimaStyle 4.0.0 - viết lại từ bản gốc 34306/ShimaStyle, ẩn lớp nền đen đè lên ảnh.
-var MY_CAP = 770055;
+// ShimaStyle 4.1.0 - viết lại từ bản gốc 34306/ShimaStyle, ẩn lớp nền đen đè lên ảnh.
 var enabled = true;
-var CAP_LI = 770021, CAP_SHIMA = 770055, BG_SHIMA = 770054;
+var CAP_LI = 770021, BG_SHIMA = 770054, SHADE = 770022;
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
 function flag(key, def) {
@@ -100,7 +99,7 @@ function walk(v, depth, budget) {
   if (!v || depth > 14 || budget.n-- <= 0) return;
   try {
     var tag = Number(v.tag());
-    if (tag === CAP_LI || tag === CAP_SHIMA || tag === BG_SHIMA) return;
+    if (tag === CAP_LI || tag === BG_SHIMA || tag === SHADE) return;
     if (parents[ptr(v)]) return; // độ trong của lớp này chỉnh bằng alpha
     var name = className(v);
     if (/Label|ImageView|Glyph|Artwork|Privacy|Camera|Microphone|Indicator|Slider|Button|Knob/i.test(name)) return;
@@ -129,46 +128,6 @@ function restoreBlack() {
   cleared = {}; filled = {}; hidden = {};
 }
 
-// ---- viên đen che camera + cảm biến (để ảnh chụp màn hình không bị thủng) ----
-var idle = { w: 125, h: 37, y: 14, locked: false }, caps = {};
-function removeCaps() {
-  for (var k in caps) { try { caps[k].removeFromSuperview(); } catch (_) {} }
-  caps = {};
-}
-function updateCap(list) {
-  if (!enabled || !flag("sensorCap", true)) { removeCaps(); return; }
-  var expanded = false, wins = {}, i;
-  for (i = 0; i < list.length; i++) {
-    try {
-      var c = list[i], win = c.window();
-      if (win) wins[ptr(win)] = win;
-      if (c.isHidden() || Number(c.alpha()) <= 0.01) continue;
-      var f = c.frame();
-      if (!idle.locked && f[2] >= 100 && f[2] <= 135 && f[3] >= 32 && f[3] <= 42) {
-        var wf = win ? c.convertRect_toView_(c.bounds(), win) : f;
-        idle = { w: Math.round(f[2]), h: Math.round(f[3]), y: Math.round(wf[1]), locked: true };
-      }
-      if (f[3] > 60) expanded = true;
-    } catch (_) {}
-  }
-  for (var k in wins) {
-    try {
-      var w = wins[k], wb = w.bounds(), cap = caps[k];
-      if (!cap) {
-        cap = cls("UIView").alloc().initWithFrame_([(wb[2] - idle.w) / 2, idle.y, idle.w, idle.h]);
-        cap.setTag_(MY_CAP);
-        cap.setUserInteractionEnabled_(false);
-        cap.setBackgroundColor_(cls("UIColor").blackColor());
-        cap.layer().setCornerRadius_(idle.h / 2);
-        cap.layer().setZPosition_(10000);
-        whenGone(cap, "setHidden:", 1);
-        w.addSubview_(cap);
-        caps[k] = cap;
-      }
-      cap.setHidden_(expanded || wb[2] > wb[3]);
-    } catch (_) {}
-  }
-}
 // ---- ShimaStyle (dựa trên bản gốc của 34306: ảnh chèn ở đáy container) ----
 var DEFAULT_URL = "https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640";
 var saved = {}, image = null, cfg = null, pending = false, showing = false;
@@ -251,7 +210,6 @@ function apply() {
     if (any) { setParentAlpha(list, 0); clearBlack(list); }
     else if (showing) { restoreParents(); restoreBlack(); } // chế độ "ấn vào": trả lại đảo gốc
     showing = any;
-    updateCap(list);
   } catch (e) { log("[ShimaStyle] " + e); }
 }
 function schedule() {
@@ -262,7 +220,7 @@ function schedule() {
 function restore() {
   for (var k in saved) { try { saved[k].bg.removeFromSuperview(); } catch (_) {} }
   saved = {}; showing = false;
-  restoreParents(); restoreBlack(); removeCaps(); idle.locked = false;
+  restoreParents(); restoreBlack();
 }
 function reload() { restore(); readCfg(); if (enabled) loadImage(); apply(); }
 

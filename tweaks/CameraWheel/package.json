@@ -1,7 +1,7 @@
 {
   "id": "com.custom.camerawheel",
   "name": "CameraWheel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "custom",
   "section": "Buttons",
   "description": "Bấm Camera Control hiện vòng chọn ở mép phải: đèn pin, ảnh, chụp màn hình, nhạc, app bất kỳ.",

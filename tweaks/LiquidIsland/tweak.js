@@ -1,7 +1,6 @@
-// LiquidIsland 4.0.0 - viết lại: chỉnh alpha đúng lớp nền của đảo (cách của Mineland, 34306).
-var MY_CAP = 770021;
+// LiquidIsland 5.0.0 - nền gradient khi mở rộng, viên đen bám theo vị trí đảo (alpha nền: cách của Mineland, 34306).
 var enabled = true;
-var CAP_LI = 770021, CAP_SHIMA = 770055, BG_SHIMA = 770054;
+var CAP_LI = 770021, BG_SHIMA = 770054, SHADE = 770022;
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
 function flag(key, def) {
@@ -100,7 +99,7 @@ function walk(v, depth, budget) {
   if (!v || depth > 14 || budget.n-- <= 0) return;
   try {
     var tag = Number(v.tag());
-    if (tag === CAP_LI || tag === CAP_SHIMA || tag === BG_SHIMA) return;
+    if (tag === CAP_LI || tag === BG_SHIMA || tag === SHADE) return;
     if (parents[ptr(v)]) return; // độ trong của lớp này chỉnh bằng alpha
     var name = className(v);
     if (/Label|ImageView|Glyph|Artwork|Privacy|Camera|Microphone|Indicator|Slider|Button|Knob/i.test(name)) return;
@@ -129,52 +128,114 @@ function restoreBlack() {
   cleared = {}; filled = {}; hidden = {};
 }
 
-// ---- viên đen che camera + cảm biến (để ảnh chụp màn hình không bị thủng) ----
-var idle = { w: 125, h: 37, y: 14, locked: false }, caps = {};
-function removeCaps() {
-  for (var k in caps) { try { caps[k].removeFromSuperview(); } catch (_) {} }
-  caps = {};
-}
-function updateCap(list) {
-  if (!enabled || !flag("sensorCap", true)) { removeCaps(); return; }
-  var expanded = false, wins = {}, i;
-  for (i = 0; i < list.length; i++) {
-    try {
-      var c = list[i], win = c.window();
-      if (win) wins[ptr(win)] = win;
-      if (c.isHidden() || Number(c.alpha()) <= 0.01) continue;
-      var f = c.frame();
-      if (!idle.locked && f[2] >= 100 && f[2] <= 135 && f[3] >= 32 && f[3] <= 42) {
-        var wf = win ? c.convertRect_toView_(c.bounds(), win) : f;
-        idle = { w: Math.round(f[2]), h: Math.round(f[3]), y: Math.round(wf[1]), locked: true };
-      }
-      if (f[3] > 60) expanded = true;
-    } catch (_) {}
-  }
-  for (var k in wins) {
-    try {
-      var w = wins[k], wb = w.bounds(), cap = caps[k];
-      if (!cap) {
-        cap = cls("UIView").alloc().initWithFrame_([(wb[2] - idle.w) / 2, idle.y, idle.w, idle.h]);
-        cap.setTag_(MY_CAP);
-        cap.setUserInteractionEnabled_(false);
-        cap.setBackgroundColor_(cls("UIColor").blackColor());
-        cap.layer().setCornerRadius_(idle.h / 2);
-        cap.layer().setZPosition_(10000);
-        whenGone(cap, "setHidden:", 1);
-        w.addSubview_(cap);
-        caps[k] = cap;
-      }
-      cap.setHidden_(expanded || wb[2] > wb[3]);
-    } catch (_) {}
-  }
-}
-// ---- LiquidIsland ----
+// ---- nền gradient: đen ở trên (che cảm biến), trong dần xuống dưới ----
+// Ghép từ các dải UIView mỏng, vì chỉ cần màu nền nên không phải truyền mảng CGColor qua cầu JS.
+var STRIPS = 28, shades = {};
 function level() {
   var a = Number(pref("bgOpacity"));
   if (isNaN(a)) a = 25;
   return Math.max(0, Math.min(100, a)) / 100;
 }
+function gradientOn() { return String(pref("style") || "Gradient").indexOf("Gradient") === 0; }
+function px(v) { return Math.round(v * 3) / 3; }
+function shade(c, b) {
+  var k = ptr(c), rec = shades[k], i;
+  var show = enabled && !shima && gradientOn() && b[3] > 60;
+  if (!rec) {
+    if (!show) return;
+    var bg = cls("UIView").alloc().initWithFrame_(b);
+    bg.setTag_(SHADE);
+    bg.setUserInteractionEnabled_(false);
+    bg.setClipsToBounds_(true);
+    bg.setAutoresizingMask_(18);
+    bg.layer().setCornerCurve_("continuous");
+    var black = cls("UIColor").blackColor(), strips = [];
+    for (i = 0; i < STRIPS; i++) {
+      var v = cls("UIView").alloc().initWithFrame_([0, 0, 1, 1]);
+      v.setBackgroundColor_(black);
+      bg.addSubview_(v);
+      strips.push(v);
+    }
+    whenGone(bg, "setHidden:", 1);
+    c.insertSubview_atIndex_(bg, 0);
+    rec = shades[k] = { bg: bg, strips: strips, size: "", low: -1, show: null };
+  }
+  if (rec.show !== show) { rec.show = show; rec.bg.setHidden_(!show); }
+  if (!show) return;
+  var size = b[2] + "x" + b[3], low = level();
+  if (rec.size === size && rec.low === low) return;
+  rec.size = size; rec.low = low;
+  rec.bg.setFrame_(b);
+  var r = Number(c.layer().cornerRadius());
+  rec.bg.layer().setCornerRadius_(r > 0 ? r : Math.min(b[3] / 2, 44));
+  for (i = 0; i < STRIPS; i++) {
+    var y0 = px(b[3] * i / STRIPS), y1 = px(b[3] * (i + 1) / STRIPS);
+    var t = (i + 0.5) / STRIPS;
+    var m = Math.max(0, Math.min(1, (t - 0.3) / 0.5)); // 0-30% đen đặc, 80% trở xuống trong nhất
+    m = m * m * (3 - 2 * m);
+    rec.strips[i].setFrame_([0, y0, b[2], y1 - y0]);
+    rec.strips[i].setAlpha_(1 - (1 - low) * m);
+  }
+}
+function removeShades() {
+  for (var k in shades) { try { shades[k].bg.removeFromSuperview(); } catch (_) {} }
+  shades = {};
+}
+
+// ---- viên đen che camera + cảm biến: đo kích thước lúc đảo nghỉ, vị trí bám theo đảo hiện tại ----
+var idle = { w: 125, h: 37, measured: false }, spot = { x: null, y: 14 }, caps = {};
+function removeCaps() {
+  for (var k in caps) { try { caps[k].view.removeFromSuperview(); } catch (_) {} }
+  caps = {};
+}
+function scan(list) {
+  var out = { expanded: false, wins: {} };
+  for (var i = 0; i < list.length; i++) {
+    try {
+      var c = list[i], win = c.window();
+      if (!win) continue;
+      out.wins[ptr(win)] = win;
+      if (c.isHidden() || Number(c.alpha()) <= 0.01) continue;
+      var f = c.convertRect_toView_(c.bounds(), win);
+      if (f[3] > 60) { out.expanded = true; continue; }
+      if (f[2] < 100 || f[3] < 30) continue; // bong bóng phụ
+      if (f[2] <= 135 && f[3] <= 42 && (!idle.measured || f[2] < idle.w)) idle = { w: f[2], h: f[3], measured: true };
+      var mid = Number(win.bounds()[2]) / 2;
+      // đảo đang phủ giữa màn hình thì giữ ở giữa; nếu bị dời đi thì đi theo nó
+      spot.x = (f[0] <= mid && f[0] + f[2] >= mid) ? null : f[0] + f[2] / 2;
+      spot.y = f[1];
+    } catch (_) {}
+  }
+  return out;
+}
+function updateCaps(state) {
+  if (!enabled || !flag("sensorCap", true)) { removeCaps(); return; }
+  for (var k in state.wins) {
+    try {
+      var w = state.wins[k], wb = w.bounds(), rec = caps[k];
+      if (!rec) {
+        var cap = cls("UIView").alloc().initWithFrame_([0, 0, idle.w, idle.h]);
+        cap.setTag_(CAP_LI);
+        cap.setUserInteractionEnabled_(false);
+        cap.setBackgroundColor_(cls("UIColor").blackColor());
+        cap.layer().setZPosition_(10000);
+        whenGone(cap, "setHidden:", 1);
+        w.addSubview_(cap);
+        rec = caps[k] = { view: cap, key: "" };
+      }
+      var x = (spot.x === null ? wb[2] / 2 : spot.x) - idle.w / 2;
+      var key = [x, spot.y, idle.w, idle.h].join();
+      if (rec.key !== key) {
+        rec.key = key;
+        rec.view.setFrame_([x, spot.y, idle.w, idle.h]);
+        rec.view.layer().setCornerRadius_(idle.h / 2);
+      }
+      rec.view.setHidden_(state.expanded || wb[2] > wb[3]);
+    } catch (_) {}
+  }
+}
+
+// ---- LiquidIsland ----
 function hasShima(list) {
   for (var i = 0; i < list.length; i++) {
     try {
@@ -185,30 +246,44 @@ function hasShima(list) {
   }
   return false;
 }
-var shima = false, pending = false;
+var shima = false, expanded = false, pending = false;
+// Tắt viên đen thì lúc thu gọn không để lại lớp đen nào, ảnh chụp sẽ không có viên thuốc.
+function parentAlpha() {
+  if (shima) return 0;
+  if (expanded) return gradientOn() ? 0 : level();
+  return flag("sensorCap", true) ? level() : 0;
+}
 function apply() {
   if (!enabled) return;
   try {
     var list = containers();
     shima = hasShima(list);
-    var a = level();
-    setParentAlpha(list, shima ? 0 : a);
+    var state = scan(list);
+    expanded = state.expanded;
+    for (var i = 0; i < list.length; i++) { try { shade(list[i], list[i].bounds()); } catch (e) { log("[LiquidIsland] gradient: " + e); } }
+    var a = parentAlpha();
+    setParentAlpha(list, a);
     if (a < 1) clearBlack(list); else restoreBlack();
-    updateCap(list);
+    updateCaps(state);
   } catch (e) { log("[LiquidIsland] " + e); }
 }
-function keep() { if (enabled) try { setParentAlpha(containers(), shima ? 0 : level()); } catch (_) {} }
+function keep() { if (enabled) try { setParentAlpha(containers(), parentAlpha()); } catch (_) {} }
 function schedule() {
   if (pending || !enabled) return;
   pending = true;
   after(0.05, function () { apply(); after(0.45, function () { pending = false; apply(); }); });
 }
-function restore() { restoreParents(); restoreBlack(); removeCaps(); idle.locked = false; }
+function restore() { restoreParents(); restoreBlack(); removeCaps(); removeShades(); idle.measured = false; }
 
-hook("SBSystemApertureContainerView", "layoutSubviews", function (self, orig) { orig(); schedule(); });
+hook("SBSystemApertureContainerView", "layoutSubviews", function (self, orig) {
+  orig();
+  if (!enabled) return;
+  try { shade(self, self.bounds()); } catch (_) {} // đổi cỡ ngay cùng lúc với đảo
+  schedule();
+});
 hook("SBSystemApertureViewController", "viewWillAppear:", function (self, orig) { orig(); addVC(self); schedule(); });
 after(0.8, apply);
 every(0.5, keep);
-every(2.0, apply);
-onPrefs(function () { restoreBlack(); removeCaps(); apply(); });
+every(1.0, apply);
+onPrefs(function () { restoreBlack(); removeCaps(); removeShades(); apply(); });
 onSwitch(function (s) { enabled = !!s; if (enabled) apply(); else restore(); });

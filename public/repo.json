@@ -15,22 +15,22 @@
   {
    "id": "com.custom.ccdump",
    "name": "CCDump",
-   "version": "1.2.0",
+   "version": "1.3.0",
    "author": "custom",
-   "description": "Read-only: writes the full view tree of Control Center or the Island to the jinsb log.",
+   "description": "Read-only: ghi cây view của Control Center / đảo, hoặc method của nút Camera Control, vào log jinsb.",
    "section": "Debug",
-   "file": "packages/com.custom.ccdump-1.2.0.json",
-   "sha256": "b3e3c92768a21bde1f33a203e7df65872ad4097a3fa42c4b1a070ff640cc61e9"
+   "file": "packages/com.custom.ccdump-1.3.0.json",
+   "sha256": "6a0e5d0f0e9a7371b06fdaf1393bb2e99a415d562b405fccaa5697856c2a0f71"
   },
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "custom",
    "description": "Bấm Camera Control hiện vòng chọn ở mép phải: đèn pin, ảnh, chụp màn hình, nhạc, app bất kỳ.",
    "section": "Buttons",
-   "file": "packages/com.custom.camerawheel-1.0.0.json",
-   "sha256": "421a8dd5721391bc6656c620bb0f77190ce97f707bcdfe3dc72507a55464675e"
+   "file": "packages/com.custom.camerawheel-1.0.1.json",
+   "sha256": "86ee413320ff314e9c0e44c45967f30960af9ac841a4d3c0838a2a7a8e37c9d1"
   },
   {
    "id": "com.custom.cleanstatusbar",
@@ -65,22 +65,22 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "4.0.0",
+   "version": "5.0.0",
    "author": "custom",
-   "description": "Viết lại: chỉnh độ trong đúng lớp nền đen của đảo (cách của Mineland), xoá ô đen quanh sóng nhạc, giữ viên đen che camera.",
+   "description": "Nền gradient đen trên, trong dưới khi đảo mở rộng. Viên đen che camera bám theo vị trí đảo; tắt đi thì ảnh chụp không có viên thuốc.",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-4.0.0.json",
-   "sha256": "c65d0e4738ee9482c2aea27ea56584d66243f80b8d8bf481fcbf6e185582030c"
+   "file": "packages/com.custom.liquidisland-5.0.0.json",
+   "sha256": "53505f4c80f25234c696637d15853b60b76285985ca6d3c0f6d28cb65f742929"
   },
   {
    "id": "com.custom.shimastyle",
    "name": "ShimaStyle",
-   "version": "4.0.0",
+   "version": "4.1.0",
    "author": "34306",
-   "description": "Viết lại từ bản gốc: ảnh nền đảo, ẩn lớp nền đen đè lên ảnh và ô đen quanh sóng nhạc.",
+   "description": "Ảnh nền đảo, ẩn lớp nền đen đè lên ảnh. Viên đen che camera do LiquidIsland quản lý.",
    "section": "Status Bar",
-   "file": "packages/com.custom.shimastyle-4.0.0.json",
-   "sha256": "6aff985e077d0d33ba3f35fcf2ecf9827822de6ef7fa1c82b3d2b79eb522a9a6"
+   "file": "packages/com.custom.shimastyle-4.1.0.json",
+   "sha256": "ec40c11ae839c3dcd4834db82abc99d279d639705b863614f7e3f66ad2ac8ce8"
   },
   {
    "id": "com.custom.solariumccfix",

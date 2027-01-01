@@ -1,9 +1,9 @@
 {
   "id": "com.custom.ccdump",
   "name": "CCDump",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "custom",
-  "description": "Read-only: writes the full view tree of Control Center or the Island to the jinsb log.",
+  "description": "Read-only: ghi cây view của Control Center / đảo, hoặc method của nút Camera Control, vào log jinsb.",
   "section": "Debug",
   "prefs": [
     {
@@ -13,7 +13,8 @@
       "default": "Control Center",
       "options": [
         "Control Center",
-        "Dynamic Island"
+        "Dynamic Island",
+        "Camera Control"
       ]
     }
   ]

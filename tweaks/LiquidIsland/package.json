@@ -1,11 +1,21 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "author": "custom",
-  "description": "Viết lại: chỉnh độ trong đúng lớp nền đen của đảo (cách của Mineland), xoá ô đen quanh sóng nhạc, giữ viên đen che camera.",
+  "description": "Nền gradient đen trên, trong dưới khi đảo mở rộng. Viên đen che camera bám theo vị trí đảo; tắt đi thì ảnh chụp không có viên thuốc.",
   "section": "Status Bar",
   "prefs": [
+    {
+      "key": "style",
+      "title": "Kiểu nền khi mở rộng",
+      "kind": "choice",
+      "default": "Gradient (đen trên, trong dưới)",
+      "options": [
+        "Gradient (đen trên, trong dưới)",
+        "Trong đều"
+      ]
+    },
     {
       "key": "bgOpacity",
       "title": "Độ đục nền (0 = trong hẳn, 100 = đen gốc)",

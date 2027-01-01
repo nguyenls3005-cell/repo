@@ -1,4 +1,4 @@
-// CameraWheel 1.0.0 - bấm Camera Control hiện vòng chọn ở mép phải.
+// CameraWheel 1.0.1 - bấm Camera Control hiện vòng chọn ở mép phải.
 var enabled = true, ACT = "SBCaptureHardwareButtonAppActivator";
 var wheel = null, ui = null, shown = false, index = 0, turn = 0, lastPress = 0, volume = false;
 var BUILTIN = {
@@ -54,10 +54,8 @@ function build() {
   }
   var label = cls("UILabel").alloc().initWithFrame_([0, 47, 170, 30]);
   label.setTextAlignment_(2);
-  label.setFont_(cls("UIFont").boldSystemFontOfSize_(15));
+  label.setFont_(cls("UIFont").systemFontOfSize_(15));
   label.setTextColor_(cls("UIColor").systemYellowColor());
-  label.setShadowColor_(cls("UIColor").blackColor());
-  label.setShadowOffset_([1, 1]);
   wheel.addSubview_(label);
   ui = { prev: image([190, 8, 22, 22], 0.5), cur: image([180, 46, 32, 32], 1), next: image([190, 94, 22, 22], 0.5), label: label };
   win.addSubview_(wheel);
