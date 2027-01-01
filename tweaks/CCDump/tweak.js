@@ -1,4 +1,4 @@
-// CCDump 1.8.0 - Chỉ đọc: ghi cây view CC/Island hoặc dò toàn bộ hàm thật & sự kiện Camera Control (light press / slide).
+// CCDump 1.9.0 - Chỉ đọc: ghi cây view CC/Island hoặc dò scanMode/sceneOverride Camera Control.
 var on = true, done = false, events = 0, dumpedMethods = false;
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
@@ -24,7 +24,7 @@ function dumpClassMethods(name, filterRe) {
       if (!l) continue;
       if (filterRe && !filterRe.test(l)) continue;
       kept.push(l);
-      if (kept.length >= 120) break;
+      if (kept.length >= 90) break;
     }
     log("[CCDump] === METHODS " + name + " (" + kept.length + " dòng) ===");
     for (var j = 0; j < kept.length; j++) log("[CCDump] M " + name + ": " + kept[j]);
@@ -37,19 +37,18 @@ function dumpCameraClasses() {
   if (dumpedMethods) return;
   dumpedMethods = true;
   var targets = [
-    ["SBCaptureHardwareButton", /dynamic|button|press|light|half|stage|touch|slide|gesture|capture|event|client|consum/i],
-    ["SBCaptureHardwareButtonAppActivator", null],
-    ["SBCaptureHardwareButtonFullPressRecognizer", null],
-    ["SBCaptureButtonRestrictionCoordinator", /dynamic|button|press|light|half|stage|touch|slide|gesture|event/i],
-    ["SBCaptureButtonInteraction", /dynamic|button|press|light|half|stage|touch|slide|gesture|event/i],
-    ["SBCaptureButtonPolicy", /dynamic|button|press|light|half|stage|touch|slide|gesture|event/i],
-    ["_UIDynamicButtonEvent", /init|dispatch|button|phase|stage|touch|pos/i],
-    ["_UIDynamicButton", null]
+    ["SBCaptureButtonScanModeResource", null],
+    ["SBCaptureButtonScanMode", null],
+    ["SBCaptureButtonScanModeController", null],
+    ["SBCaptureButtonScanModeAssertion", null],
+    ["SBCaptureButtonSceneOverrides", null],
+    ["SBPhysicalButtonZStackPolicyAssistant", null],
+    ["SBCaptureHardwareButton", /scan|override|scene|mode|resource|assert|active|enable/i],
+    ["_UIPhysicalButtonInteraction", /init|config|dynamic|button|delegate|set|enable/i],
+    ["UIPhysicalButtonInteraction", /init|config|dynamic|button|delegate|set|enable/i]
   ];
   for (var i = 0; i < targets.length; i++) dumpClassMethods(targets[i][0], targets[i][1]);
-  dumpClassMethods("UIApplication", /DynamicButton|PhysicalButton|CaptureButton/);
-  dumpClassMethods("UIWindow", /DynamicButton|PhysicalButton|CaptureButton|sendEvent:/);
-  log("[CCDump] === HẾT DANH SÁCH METHODS CAMERA CONTROL ===");
+  log("[CCDump] === HẾT DANH SÁCH SCANMODE / OVERRIDE ===");
 }
 
 function layers(l, depth, out, seen) {
@@ -68,6 +67,29 @@ function layers(l, depth, out, seen) {
   for (var i = 0; i < subs.length; i++) layers(subs[i], depth + 1, out, seen);
 }
 
+// Theo dõi khi SpringBoard đổi trạng thái quét nút Camera Control
+try {
+  hook("SBCaptureHardwareButton", "_reevaluateButtonScanState", function (self, orig) {
+    orig();
+    if (on && targetMode() === "camera" && events < 150) {
+      events++;
+      var res = "";
+      try { res = String(self.valueForKey_("_scanModeResource")); } catch (_) {}
+      log("[CCDump] _reevaluateButtonScanState scanModeResource=" + res);
+    }
+  });
+} catch (e) { log("[CCDump] không hook được _reevaluateButtonScanState: " + e); }
+
+try {
+  hook("SBCaptureHardwareButton", "physicalButtonSceneOverridesDidChange:", function (self, orig, arg) {
+    orig();
+    if (on && targetMode() === "camera" && events < 150) {
+      events++;
+      log("[CCDump] physicalButtonSceneOverridesDidChange arg=" + String(arg));
+    }
+  });
+} catch (e) { log("[CCDump] không hook được physicalButtonSceneOverridesDidChange: " + e); }
+
 // Theo dõi sự kiện nút ở cấp UIApplication (trước khi vào UIWindow)
 hook("UIApplication", "sendEvent:", function (self, orig, event) {
   try {
@@ -79,32 +101,13 @@ hook("UIApplication", "sendEvent:", function (self, orig, event) {
   orig();
 });
 
-// Theo dõi bộ nhận Full Press
-["Began", "Changed", "Ended", "Cancelled"].forEach(function (phase) {
-  hook("SBCaptureHardwareButtonFullPressRecognizer", "_dynamicButtons" + phase + ":withEvent:", function (self, orig, buttons, event) {
-    orig();
-    if (on && targetMode() === "camera" && events < 150) {
-      events++;
-      log("[CCDump] nút " + phase + " " + String(buttons) + " | " + String(event));
-    }
-  });
-});
-hook("SBCaptureHardwareButtonFullPressRecognizer", "_shouldReceiveDynamicButton:", function (self, orig, button) {
-  var answer = orig();
-  if (on && targetMode() === "camera" && events < 150) {
-    events++;
-    log("[CCDump] hỏi nút " + String(button) + " -> " + String(answer));
-  }
-  return answer;
-});
-
 function run() {
   if (!on || done) return;
   var mode = targetMode();
   if (mode === "camera") {
     done = true;
     dumpCameraClasses();
-    log("[CCDump] Sẵn sàng: hãy nhấn nhẹ, vuốt, rồi nhấn mạnh nút Camera Control");
+    log("[CCDump] Sẵn sàng: ra Home vuốt thử -> vào Cài đặt/Trợ năng/Camera Control vuốt thử -> gửi log");
     return;
   }
   var island = (mode === "island");
@@ -128,7 +131,7 @@ function run() {
   log("[CCDump] Hoàn tất quét");
 }
 
-log("[CCDump] 1.8.0 sẵn sàng | mục tiêu=" + String(pref("target") || "Trung tâm điều khiển"));
+log("[CCDump] 1.9.0 sẵn sàng | mục tiêu=" + String(pref("target") || "Trung tâm điều khiển"));
 every(3, run);
 onPrefs(function () { done = false; events = 0; dumpedMethods = false; log("[CCDump] Đổi mục tiêu=" + String(pref("target") || "Trung tâm điều khiển")); });
 onSwitch(function (s) { on = !!s; done = false; dumpedMethods = false; log("[CCDump] Công tắc: " + (on ? "BẬT" : "TẮT")); });
