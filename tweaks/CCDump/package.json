@@ -1,9 +1,9 @@
 {
   "id": "com.custom.ccdump",
   "name": "CCDump",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "author": "custom",
-  "description": "Chỉ đọc: ghi cây view của Trung tâm điều khiển / Dynamic Island, hoặc sự kiện nút Camera Control vào log jinsb.",
+  "description": "Chỉ đọc: ghi cây view của Trung tâm điều khiển / Dynamic Island, hoặc liệt kê hàm thật & sự kiện Camera Control vào log jinsb.",
   "section": "Gỡ lỗi",
   "prefs": [
     {
