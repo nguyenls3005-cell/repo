@@ -1,14 +1,68 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "12.0.0",
+  "version": "12.1.0",
   "author": "DAN9 (gốc) - port jinsb",
-  "description": "Port theo bản gốc Liquid Island 0.1.0-20 của DAN9: kính UIGlassEffect gắn thẳng vào lớp đảo gốc, gradient đen đỉnh, chỉnh như app gốc. Respring trước khi Inject, tắt ShimaStyle.",
+  "description": "Liquid Glass cho Dynamic Island theo bản gốc của DAN9. Respring trước khi Inject, tắt ShimaStyle.",
   "section": "Status Bar",
   "prefs": [
-    {"key": "Transparency", "title": "Transparency (0 tối nhất - 1 trong nhất)", "kind": "slider", "default": 0.98, "min": 0, "max": 1, "step": 0.01},
-    {"key": "GradientIdle", "title": "Gradient đen - Idle (viên mặc định)", "kind": "slider", "default": 0.03, "min": 0, "max": 1, "step": 0.01},
-    {"key": "GradientCompact", "title": "Gradient đen - Compact (vd. hẹn giờ)", "kind": "slider", "default": 0.08, "min": 0, "max": 1, "step": 0.01},
-    {"key": "GradientExpanded", "title": "Gradient đen - Expanded (đảo mở rộng)", "kind": "slider", "default": 0.06, "min": 0, "max": 1, "step": 0.01}
+    {
+      "key": "Enabled",
+      "title": "Enable Liquid Island",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "TransparencyPercent",
+      "title": "Transparency % (0 darkest • 100 most transparent)",
+      "kind": "slider",
+      "default": 98,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "GradientIdle",
+      "title": "Black Gradient Height • Idle State",
+      "kind": "slider",
+      "default": 0.03,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "GradientCompact",
+      "title": "Black Gradient Height • Compact State",
+      "kind": "slider",
+      "default": 0.08,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "GradientExpanded",
+      "title": "Black Gradient Height • Expanded State",
+      "kind": "slider",
+      "default": 0.06,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "sensorCap",
+      "title": "Giữ viên đen che camera (tự đo kích thước đảo)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "glassMode",
+      "title": "Cách gắn kính",
+      "kind": "choice",
+      "default": "Như bản gốc",
+      "options": [
+        "Như bản gốc",
+        "Lớp kính riêng"
+      ]
+    }
   ]
 }

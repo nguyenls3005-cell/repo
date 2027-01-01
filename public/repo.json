@@ -5,12 +5,12 @@
   {
    "id": "com.custom.battery26",
    "name": "Battery26",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "author": "custom",
    "description": "Đổi icon pin phẳng của iOS 27 về kiểu iOS 26: khung pin có đầu pin, mức pin, % trong pin, màu sạc / tiết kiệm pin / pin yếu.",
    "section": "Status Bar",
-   "file": "packages/com.custom.battery26-1.0.0.json",
-   "sha256": "0a1056e46d73b12fa8a6c53d6278c1d762b0c449b22ff7d44587e1caec6b3bab"
+   "file": "packages/com.custom.battery26-1.1.0.json",
+   "sha256": "143962fe5b8f27082c0370ad69872c2b9c1993697c239cb0ce98ec35e44e1232"
   },
   {
    "id": "com.custom.camerawheel",
@@ -75,12 +75,12 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "12.0.0",
+   "version": "12.1.0",
    "author": "DAN9 (gốc) - port jinsb",
-   "description": "Port theo bản gốc Liquid Island 0.1.0-20 của DAN9: kính UIGlassEffect gắn thẳng vào lớp đảo gốc, gradient đen đỉnh, chỉnh như app gốc. Respring trước khi Inject, tắt ShimaStyle.",
+   "description": "Liquid Glass cho Dynamic Island theo bản gốc của DAN9. Respring trước khi Inject, tắt ShimaStyle.",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-12.0.0.json",
-   "sha256": "9e5180c079454449e7923828d7d8b1d209993bebb9a1419d5919bbc87ac7cef7"
+   "file": "packages/com.custom.liquidisland-12.1.0.json",
+   "sha256": "b3c217c8fa45a40e2003d599f87fe4edc56fe76d607c531cb23933b18281f995"
   },
   {
    "id": "com.custom.shimastyle",

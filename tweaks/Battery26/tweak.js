@@ -1,7 +1,7 @@
-// Battery26 1.0.0 - vẽ lại pin kiểu iOS 26 đè lên icon pin phẳng của iOS 27.
+// Battery26 1.1.0 - vẽ lại pin kiểu iOS 26 đè lên icon pin phẳng của iOS 27.
 var enabled = true, busy = false;
 var NAMES = ["_UIBatteryView", "STUIBatteryView", "_UIStaticBatteryView"];
-var recs = {}, state = null, said = {};
+var recs = {}, state = null, said = {}, told = {}, pending = false;
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
@@ -33,21 +33,45 @@ function isLight(color, view) {
   if (n.length < 3 || isNaN(n[2])) return true;
   return 0.299 * n[0] + 0.587 * n[1] + 0.114 * n[2] > 0.5;
 }
-function foreground(view) {
+// Màu lấy theo thứ đang hiện trên cùng status bar: cột sóng/Wi-Fi, rồi tới đồng hồ.
+function visible(v) { return !v.isHidden() && Number(v.alpha()) > 0.01; }
+function findRef(view) {
+  var p = view.superview();
+  for (var up = 0; p && up < 3; up++, p = p.superview()) {
+    var queue = [p], text = null;
+    for (var i = 0; i < queue.length && i < 60; i++) {
+      var v = queue[i], name = className(v);
+      if (/BatteryView/.test(name) || !visible(v)) continue;
+      if (/SignalView/.test(name)) return { v: v, sel: "activeColor" };
+      if (/StringView/.test(name) && !text) text = { v: v, sel: "textColor" };
+      var subs = v.subviews() || [];
+      for (var k = 0; k < subs.length; k++) queue.push(subs[k]);
+    }
+    if (text) return text;
+  }
+  return null;
+}
+function colorFrom(v, sel) {
+  try {
+    if (!v.respondsToSelector_(sel)) return null;
+    var c = v.call(sel);
+    if (!c) return null;
+    try { c = c.resolvedColorWithTraitCollection_(v.traitCollection()); } catch (_) {}
+    var solid = c.colorWithAlphaComponent_(1);
+    return { c: solid, light: isLight(solid, v) };
+  } catch (_) { return null; }
+}
+function foreground(rec) {
   var C = cls("UIColor"), mode = String(pref("color") || "Tự động");
   if (mode === "Trắng") return { c: C.whiteColor(), light: true };
   if (mode === "Đen") return { c: C.blackColor(), light: false };
-  var names = ["bodyColor", "fillColor", "tintColor"];
-  for (var i = 0; i < names.length; i++) {
-    try {
-      if (!view.respondsToSelector_(names[i])) continue;
-      var c = view.call(names[i]);
-      if (!c) continue;
-      var solid = c.colorWithAlphaComponent_(1);
-      return { c: solid, light: isLight(solid, view) };
-    } catch (_) {}
-  }
-  return { c: C.whiteColor(), light: true };
+  var view = rec.view, out = null;
+  try {
+    if (!rec.ref || !rec.ref.v.window() || !visible(rec.ref.v)) rec.ref = findRef(view);
+    if (rec.ref) out = colorFrom(rec.ref.v, rec.ref.sel);
+  } catch (_) { rec.ref = null; }
+  return out || colorFrom(view, "fillColor") || colorFrom(view, "bodyColor") || colorFrom(view, "tintColor")
+    || { c: C.whiteColor(), light: true };
 }
 function box(parent) {
   var v = cls("UIView").alloc().initWithFrame_([0, 0, 1, 1]);
@@ -60,21 +84,24 @@ function build(view) {
   var host = cls("UIView").alloc().initWithFrame_(view.bounds());
   host.setUserInteractionEnabled_(false);
   host.setTag_(770061);
-  var body = box(host);
+  var group = box(host);
+  group.layer().setAllowsGroupOpacity_(true);
+  group.setAlpha_(0.999); // buộc vẽ thành nhóm, để phép khoét chỉ tác động bên trong icon
+  var body = box(group);
   body.setClipsToBounds_(true);
   var fill = box(body);
   var pin = box(host);
   pin.layer().setMaskedCorners_(10); // chỉ bo 2 góc bên phải
   var label = cls("UILabel").alloc().initWithFrame_([0, 0, 1, 1]);
   label.setTextAlignment_(1);
-  host.addSubview_(label);
+  group.addSubview_(label);
   var bolt = cls("UIImageView").alloc().initWithFrame_([0, 0, 1, 1]);
   bolt.setImage_(cls("UIImage").systemImageNamed_("bolt.fill"));
   bolt.setContentMode_(1);
-  host.addSubview_(bolt);
+  group.addSubview_(bolt);
   whenGone(host, "setHidden:", 1);
   view.addSubview_(host);
-  return { view: view, host: host, hostLayer: ptr(host.layer()), body: body, fill: fill, pin: pin, label: label, bolt: bolt, stock: {}, key: "" };
+  return { view: view, host: host, hostLayer: ptr(host.layer()), group: group, ref: null, body: body, fill: fill, pin: pin, label: label, bolt: bolt, stock: {}, key: "" };
 }
 function hideStock(rec) {
   var subs = rec.view.layer().sublayers() || [];
@@ -92,7 +119,7 @@ function draw(rec) {
   if (!(b[2] > 5 && b[3] > 5)) return;
   hideStock(rec);
   if (!state || !(state.level >= 0)) return;
-  var fg = foreground(view), percent = flag("showPercent", true);
+  var fg = foreground(rec), percent = flag("showPercent", true);
   var pct = Math.round(state.level * 100);
   var key = [b[2], b[3], pct, state.charging, state.low, percent, String(fg.c)].join("|");
   if (rec.key === key) return;
@@ -110,6 +137,11 @@ function draw(rec) {
   var dim = fg.c.colorWithAlphaComponent_(0.4);
 
   rec.host.setFrame_(b);
+  rec.group.setFrame_([0, 0, b[2], b[3]]);
+  // "destOut": số và tia sét thành lỗ thủng trên thân pin nên luôn đọc được, dù pin trắng hay đen
+  var cut = percent ? "destOut" : null;
+  rec.label.layer().setCompositingFilter_(cut);
+  rec.bolt.layer().setCompositingFilter_(cut);
   rec.body.setFrame_([x, y, w, h]);
   rec.body.layer().setCornerRadius_(4.2 * s);
   rec.pin.setFrame_([x + w + 1 * s, y + h / 2 - 2.15 * s, 1.35 * s, 4.3 * s]);
@@ -181,9 +213,22 @@ function restore() {
   recs = {};
 }
 
+function schedule() {
+  if (pending || !enabled) return;
+  pending = true;
+  after(0.05, function () { runAll(); after(0.35, function () { pending = false; runAll(); }); });
+}
+// Đổi màu status bar -> vẽ lại ngay, không chờ hẹn giờ.
+["_UIStatusBarSignalView", "STUIStatusBarSignalView"].forEach(function (name) {
+  if (!cls(name)) return;
+  try { hook(name, "setActiveColor:", function (self, orig) { orig(); schedule(); }); } catch (_) {}
+});
 NAMES.forEach(function (name) {
   if (!cls(name)) return;
   log("[Battery26] có lớp " + name);
+  ["setFillColor:", "setBodyColor:", "tintColorDidChange"].forEach(function (sel) {
+    try { hook(name, sel, function (self, orig) { orig(); schedule(); }); } catch (_) {}
+  });
   hook(name, "layoutSubviews", function (self, orig) {
     orig();
     if (!state && enabled) { try { state = readState(); } catch (_) {} }
@@ -192,7 +237,7 @@ NAMES.forEach(function (name) {
 });
 after(0.5, runAll);
 after(8.0, function () { if (enabled && !said.found) log("[Battery26] KHÔNG THẤY view pin - gửi log này kèm CCDump để bổ sung tên lớp"); });
-every(1.0, runAll);
+every(0.5, runAll);
 onPrefs(function () { for (var k in recs) recs[k].key = ""; runAll(); });
 onSwitch(function (s) { enabled = !!s; if (enabled) runAll(); else restore(); });
-log("[Battery26] 1.0.0 ready");
+log("[Battery26] 1.1.0 ready");
