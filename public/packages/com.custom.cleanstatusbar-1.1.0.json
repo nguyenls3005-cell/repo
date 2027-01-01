@@ -1,0 +1,35 @@
+{
+ "id": "com.custom.cleanstatusbar",
+ "name": "CleanStatusBar",
+ "version": "1.1.0",
+ "author": "custom",
+ "description": "Ẩn các biểu tượng thừa trên thanh trạng thái (định vị, báo thức, Tập trung/DND, VPN).",
+ "section": "Thanh trạng thái",
+ "prefs": [
+  {
+   "key": "hideLocation",
+   "title": "Ẩn mũi tên định vị",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideAlarm",
+   "title": "Ẩn biểu tượng báo thức",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideDND",
+   "title": "Ẩn biểu tượng Tập trung / DND",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideVPN",
+   "title": "Ẩn chữ VPN",
+   "kind": "switch",
+   "default": false
+  }
+ ],
+ "script": "// CleanStatusBar 1.1.0 - Ẩn các biểu tượng thừa trên thanh trạng thái.\nvar lastState = {};\nfunction toggleClass(clsName, hide, label) {\n  var list = views(clsName) || [];\n  var changed = 0;\n  for (var i = 0; i < list.length; i++) {\n    var v = list[i];\n    if (!v) continue;\n    whenGone(v, \"setHidden:\", 0);\n    if (!!v.isHidden() !== hide) {\n      v.setHidden_(hide);\n      changed++;\n    }\n  }\n  if (changed > 0 || lastState[clsName] !== hide) {\n    lastState[clsName] = hide;\n    if (list.length > 0) log(\"[CleanStatusBar] \" + label + \" (\" + clsName + \") -> \" + (hide ? \"ẨN\" : \"HIỆN\") + \" (\" + list.length + \" view)\");\n  }\n}\nfunction apply(on) {\n  toggleClass(\"_UIStatusBarIndicatorLocationItemView\", on && !!pref(\"hideLocation\"), \"Định vị\");\n  toggleClass(\"_UIStatusBarIndicatorAlarmItemView\", on && !!pref(\"hideAlarm\"), \"Báo thức\");\n  toggleClass(\"_UIStatusBarIndicatorQuietModeItemView\", on && !!pref(\"hideDND\"), \"Tập trung/DND\");\n  toggleClass(\"_UIStatusBarIndicatorVPNItemView\", on && !!pref(\"hideVPN\"), \"VPN\");\n}\nvar on = true;\nlog(\"[CleanStatusBar] 1.1.0 sẵn sàng\");\napply(on);\nonPrefs(function () { log(\"[CleanStatusBar] Đổi cài đặt\"); apply(on); });\nonSwitch(function (s) { on = !!s; log(\"[CleanStatusBar] Công tắc: \" + (on ? \"BẬT\" : \"TẮT\")); apply(on); });\nevery(8, function () { apply(on); });\n"
+}

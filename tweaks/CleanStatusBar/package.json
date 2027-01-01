@@ -1,32 +1,32 @@
 {
   "id": "com.custom.cleanstatusbar",
   "name": "CleanStatusBar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "custom",
-  "description": "Hide individual status bar clutter (location arrow, alarm icon, Focus/DND moon, VPN label).",
-  "section": "Status Bar",
+  "description": "Ẩn các biểu tượng thừa trên thanh trạng thái (định vị, báo thức, Tập trung/DND, VPN).",
+  "section": "Thanh trạng thái",
   "prefs": [
     {
       "key": "hideLocation",
-      "title": "Hide location arrow",
+      "title": "Ẩn mũi tên định vị",
       "kind": "switch",
       "default": false
     },
     {
       "key": "hideAlarm",
-      "title": "Hide alarm icon",
+      "title": "Ẩn biểu tượng báo thức",
       "kind": "switch",
       "default": false
     },
     {
       "key": "hideDND",
-      "title": "Hide Focus/DND icon",
+      "title": "Ẩn biểu tượng Tập trung / DND",
       "kind": "switch",
       "default": false
     },
     {
       "key": "hideVPN",
-      "title": "Hide VPN label",
+      "title": "Ẩn chữ VPN",
       "kind": "switch",
       "default": false
     }

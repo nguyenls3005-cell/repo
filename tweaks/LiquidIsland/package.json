@@ -1,20 +1,20 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "12.1.0",
+  "version": "12.2.0",
   "author": "DAN9 (gốc) - port jinsb",
-  "description": "Liquid Glass cho Dynamic Island theo bản gốc của DAN9. Respring trước khi Inject, tắt ShimaStyle.",
-  "section": "Status Bar",
+  "description": "Liquid Glass cho Dynamic Island mặc định dùng lớp kính riêng ổn định, có gradient đỉnh và viên đen che camera. Respring trước khi bật.",
+  "section": "Thanh trạng thái",
   "prefs": [
     {
       "key": "Enabled",
-      "title": "Enable Liquid Island",
+      "title": "Bật Liquid Island",
       "kind": "switch",
       "default": true
     },
     {
       "key": "TransparencyPercent",
-      "title": "Transparency % (0 darkest • 100 most transparent)",
+      "title": "Độ trong suốt % (0 tối nhất • 100 trong nhất)",
       "kind": "slider",
       "default": 98,
       "min": 0,
@@ -23,7 +23,7 @@
     },
     {
       "key": "GradientIdle",
-      "title": "Black Gradient Height • Idle State",
+      "title": "Độ cao gradient đen • Khi nghỉ",
       "kind": "slider",
       "default": 0.03,
       "min": 0,
@@ -32,7 +32,7 @@
     },
     {
       "key": "GradientCompact",
-      "title": "Black Gradient Height • Compact State",
+      "title": "Độ cao gradient đen • Khi thu gọn",
       "kind": "slider",
       "default": 0.08,
       "min": 0,
@@ -41,7 +41,7 @@
     },
     {
       "key": "GradientExpanded",
-      "title": "Black Gradient Height • Expanded State",
+      "title": "Độ cao gradient đen • Khi mở rộng",
       "kind": "slider",
       "default": 0.06,
       "min": 0,
@@ -53,16 +53,6 @@
       "title": "Giữ viên đen che camera (tự đo kích thước đảo)",
       "kind": "switch",
       "default": true
-    },
-    {
-      "key": "glassMode",
-      "title": "Cách gắn kính",
-      "kind": "choice",
-      "default": "Như bản gốc",
-      "options": [
-        "Như bản gốc",
-        "Lớp kính riêng"
-      ]
     }
   ]
 }

@@ -1,10 +1,10 @@
 {
   "id": "com.custom.dynamicnotland",
   "name": "DynamicNotLand",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "custom",
-  "description": "Nhẹ và mượt: ẩn Dynamic Island khi nghỉ (không có hoạt động), hiện lại ngay khi mở rộng hoặc có pill hoạt động. Không quét đệ quy, không gây lag.",
-  "section": "Status Bar",
+  "description": "Nhẹ và mượt: ẩn Dynamic Island khi nghỉ (không có hoạt động), hiện lại ngay khi mở rộng hoặc có hoạt động. Ghi log đầy đủ trạng thái ẩn/hiện.",
+  "section": "Thanh trạng thái",
   "prefs": [
     {
       "key": "hideMode",

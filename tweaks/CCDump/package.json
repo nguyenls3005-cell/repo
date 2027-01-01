@@ -1,18 +1,18 @@
 {
   "id": "com.custom.ccdump",
   "name": "CCDump",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "author": "custom",
-  "description": "Read-only: ghi cây view của Control Center / đảo, hoặc sự kiện nút Camera Control, vào log jinsb.",
-  "section": "Debug",
+  "description": "Chỉ đọc: ghi cây view của Trung tâm điều khiển / Dynamic Island, hoặc sự kiện nút Camera Control vào log jinsb.",
+  "section": "Gỡ lỗi",
   "prefs": [
     {
       "key": "target",
-      "title": "Target",
+      "title": "Mục tiêu quét",
       "kind": "choice",
-      "default": "Control Center",
+      "default": "Trung tâm điều khiển",
       "options": [
-        "Control Center",
+        "Trung tâm điều khiển",
         "Dynamic Island",
         "Camera Control"
       ]

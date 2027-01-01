@@ -1,106 +1,96 @@
 {
- "name": "iOS 27 Custom Repo",
- "description": "Custom UI tweaks for jinsb.",
+ "name": "LSNguyen Repository",
+ "description": "Kho tweak giao diện iOS tùy chỉnh cho jinsb.",
  "packages": [
   {
    "id": "com.custom.battery26",
    "name": "Battery26",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "author": "custom",
-   "description": "Đổi icon pin phẳng của iOS 27 về kiểu iOS 26: khung pin có đầu pin, mức pin, % trong pin, màu sạc / tiết kiệm pin / pin yếu.",
-   "section": "Status Bar",
-   "file": "packages/com.custom.battery26-1.1.0.json",
-   "sha256": "143962fe5b8f27082c0370ad69872c2b9c1993697c239cb0ce98ec35e44e1232"
+   "description": "Đổi icon pin phẳng của iOS 27 về chuẩn iOS 26: thân pin lớn sắc nét, đầu pin bo chuẩn, % rõ giữa thân, màu sạc / tiết kiệm pin / pin yếu và ghi log đầy đủ.",
+   "section": "Thanh trạng thái",
+   "file": "packages/com.custom.battery26-1.2.0.json",
+   "sha256": "98e4c01e80972c2e28773cb6e371e982fd6c1001bddc12d32f18accec31e806e"
   },
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "3.1.0",
+   "version": "3.2.0",
    "author": "custom",
-   "description": "Camera Control: nhấn nhẹ mở, trượt chọn, nhấn mạnh 2 lần chạy (1 lần = mục kế). Sửa lỗi bấm 1 lần đã chạy app.",
-   "section": "Buttons",
-   "file": "packages/com.custom.camerawheel-3.1.0.json",
-   "sha256": "792415797e19fa21e6f448bae74bb0960c88444b7a4414798ad3fcc24d5dede9"
+   "description": "Camera Control: nhấn nhẹ mở menu, trượt để chọn, nhấn mạnh 2 lần để chạy (1 lần = mục kế). Ghi log đầy đủ mọi thao tác.",
+   "section": "Tiện ích",
+   "file": "packages/com.custom.camerawheel-3.2.0.json",
+   "sha256": "8844a54ab8bdbde43b1237b9b661b3afc37193303f2f6131f6097e9ae5924eff"
   },
   {
    "id": "com.custom.cc18style",
    "name": "CC18 Style",
-   "version": "2.4.0",
+   "version": "2.5.0",
    "author": "custom",
-   "description": "iOS 18 Control Center module geometry matching actual iOS 27.2.1 CC containers (CCUIContentModuleContentContainerView, CCUIPodLayoutView, MediaControlsModuleSessionView, _CCUIBaseSliderContentView). No recipeName bridge errors.",
-   "section": "Control Center",
-   "file": "packages/com.custom.cc18style-2.4.0.json",
-   "sha256": "e0f643f35e495318b85c1ca0fffaf3c1195f941a013c5001a2fce3c5f55f966d"
+   "description": "Đưa bo góc các ô Trung tâm điều khiển về kiểu iOS 18 chuẩn các container trên iOS 27.2.1. Ghi log đầy đủ mọi thay đổi bo góc.",
+   "section": "Trung tâm điều khiển",
+   "file": "packages/com.custom.cc18style-2.5.0.json",
+   "sha256": "4d2c1fb17ed7c64498d5993daaa20ee6a096630006c06d831bc9cdd3a4767806"
   },
   {
    "id": "com.custom.ccdump",
    "name": "CCDump",
-   "version": "1.6.0",
+   "version": "1.7.0",
    "author": "custom",
-   "description": "Read-only: ghi cây view của Control Center / đảo, hoặc sự kiện nút Camera Control, vào log jinsb.",
-   "section": "Debug",
-   "file": "packages/com.custom.ccdump-1.6.0.json",
-   "sha256": "af0fa9f6c75a4ea563deb7453b3009cc96e6892bee04e433c10f99251fad3df0"
+   "description": "Chỉ đọc: ghi cây view của Trung tâm điều khiển / Dynamic Island, hoặc sự kiện nút Camera Control vào log jinsb.",
+   "section": "Gỡ lỗi",
+   "file": "packages/com.custom.ccdump-1.7.0.json",
+   "sha256": "f6bfccf89fd91e78bd47240c7106dab8fc560248055b6afd7187b255a79ad497"
   },
   {
    "id": "com.custom.cleanstatusbar",
    "name": "CleanStatusBar",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "author": "custom",
-   "description": "Hide individual status bar clutter (location arrow, alarm icon, Focus/DND moon, VPN label).",
-   "section": "Status Bar",
-   "file": "packages/com.custom.cleanstatusbar-1.0.0.json",
-   "sha256": "e34541cfab9dfa733e7632ca4f5acac18919110bd535e1c82a123197a09245fe"
+   "description": "Ẩn các biểu tượng thừa trên thanh trạng thái (định vị, báo thức, Tập trung/DND, VPN).",
+   "section": "Thanh trạng thái",
+   "file": "packages/com.custom.cleanstatusbar-1.1.0.json",
+   "sha256": "b43b7af04c9ad8239765def907246703fa9d742d15ab9a43ba559ff8445975a6"
   },
   {
    "id": "com.custom.dynamicnotland",
    "name": "DynamicNotLand",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "author": "custom",
-   "description": "Nhẹ và mượt: ẩn Dynamic Island khi nghỉ (không có hoạt động), hiện lại ngay khi mở rộng hoặc có pill hoạt động. Không quét đệ quy, không gây lag.",
-   "section": "Status Bar",
-   "file": "packages/com.custom.dynamicnotland-1.1.0.json",
-   "sha256": "275b48540f300d642b0863e2985dd55df32c495c2f09585653feba2036d3a062"
-  },
-  {
-   "id": "com.custom.islandpic",
-   "name": "IslandPic",
-   "version": "1.0.1",
-   "author": "custom",
-   "description": "Adds a customizable icon, SF Symbol, or emoji mascot right beside/above the Dynamic Island (DynamicPets style).",
-   "section": "Status Bar",
-   "file": "packages/com.custom.islandpic-1.0.1.json",
-   "sha256": "ced02fb8853e4c70e3860670422288a29a42f3c24a08724b2c8b48204d3d3bab"
+   "description": "Nhẹ và mượt: ẩn Dynamic Island khi nghỉ (không có hoạt động), hiện lại ngay khi mở rộng hoặc có hoạt động. Ghi log đầy đủ trạng thái ẩn/hiện.",
+   "section": "Thanh trạng thái",
+   "file": "packages/com.custom.dynamicnotland-1.2.0.json",
+   "sha256": "fcfd93417259eb757895c4b0f8331a57777c9e34492a9d5a8619626b9c7eb689"
   },
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "12.1.0",
+   "version": "12.2.0",
    "author": "DAN9 (gốc) - port jinsb",
-   "description": "Liquid Glass cho Dynamic Island theo bản gốc của DAN9. Respring trước khi Inject, tắt ShimaStyle.",
-   "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-12.1.0.json",
-   "sha256": "b3c217c8fa45a40e2003d599f87fe4edc56fe76d607c531cb23933b18281f995"
+   "description": "Liquid Glass cho Dynamic Island mặc định dùng lớp kính riêng ổn định, có gradient đỉnh và viên đen che camera. Respring trước khi bật.",
+   "section": "Thanh trạng thái",
+   "file": "packages/com.custom.liquidisland-12.2.0.json",
+   "sha256": "a8144c1130dc4e1c7126e60cfba31ccd49c0c4e7e6d9f86a3e62b6a8436e5a3a"
   },
   {
    "id": "com.custom.shimastyle",
    "name": "ShimaStyle",
-   "version": "4.1.0",
+   "version": "4.2.0",
    "author": "34306",
-   "description": "Ảnh nền đảo, ẩn lớp nền đen đè lên ảnh. Viên đen che camera do LiquidIsland quản lý.",
-   "section": "Status Bar",
-   "file": "packages/com.custom.shimastyle-4.1.0.json",
-   "sha256": "ec40c11ae839c3dcd4834db82abc99d279d639705b863614f7e3f66ad2ac8ce8"
+   "description": "Gắn ảnh nền cho Dynamic Island, ẩn lớp nền đen đè lên ảnh. Ổn định với LiquidIsland và ghi log đầy đủ.",
+   "section": "Thanh trạng thái",
+   "file": "packages/com.custom.shimastyle-4.2.0.json",
+   "sha256": "5cf665788ed5a0c3f2fa5e3c441061b665943a765c60f8f76b726f15a0b3baae"
   },
   {
    "id": "com.custom.solariumccfix",
    "name": "SolariumCCFix",
-   "version": "2.4.0",
+   "version": "2.5.0",
    "author": "custom",
-   "description": "Fixes solid-white iOS 27.2.1 Control Center tiles (systemBackgroundColor UIDynamicSystemColor) while preserving the full-screen CC background blur. Eliminates recipeName bridge errors.",
-   "section": "Control Center",
-   "file": "packages/com.custom.solariumccfix-2.4.0.json",
-   "sha256": "d854cf3f5eeeb36c5f40f3700d4cd177343b99655067542b4a5e9a6d6da515bc"
+   "description": "Sửa lỗi các ô Trung tâm điều khiển iOS 27.2.1 bị trắng đặc trong chế độ Sáng, giữ nguyên nền mờ toàn màn hình. Ghi log đầy đủ.",
+   "section": "Trung tâm điều khiển",
+   "file": "packages/com.custom.solariumccfix-2.5.0.json",
+   "sha256": "cbb9759c676dbdb86896814a7673470d5bdd7b9e76d8d4ee85c9de16b32bdeb7"
   }
  ],
  "icon": "icon.png"

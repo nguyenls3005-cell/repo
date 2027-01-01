@@ -1,35 +1,38 @@
-// CameraWheel 3.1.0
-// Theo log iPhone thật: light press / vuốt đi vào UIWindow sendEvent: (event type 16), stage 1-2;
-// bấm mạnh là stage 4 rồi activateForGesture:. Một lần vuốt đo được chỉ lệch y khoảng 0.05.
-// Bấm mạnh 2 lần mới chạy; bấm mạnh 1 lần khi menu đang mở = sang mục kế.
+// CameraWheel 3.2.0 - Ghi log đầy đủ mọi thao tác Camera Control (light press, vuốt, hard press 1x/2x, volume, mở/đóng/chạy/chặn).
 var enabled = true;
 var ACT = "SBCaptureHardwareButtonAppActivator";
 var RECOG = "SBCaptureHardwareButtonFullPressRecognizer";
 var HW = "SBCaptureHardwareButton";
 
 var wheel = null, ui = null, shown = false, index = 0, turn = 0;
-var lastLight = 0, lastHard = 0, hardCount = 0, lastSlide = 0, slideAnchor = null;
-var logBudget = 0, volume = false;
+var lastLight = 0, lastHard = 0, lastSlide = 0, slideAnchor = null;
+var logBudget = 0, volume = false, lastPosLog = 0;
 var downSerial = 0, countedSerial = -1, openedAt = 0, ranAt = 0, lastPressAt = 0, lastAny = 0, tapTurn = 0;
 var lastArm = 0;
 
 var BUILTIN = {
   camera: { label: "CAMERA", app: "com.apple.camera" },
-  photos: { label: "PHOTOS", app: "com.apple.mobileslideshow" },
-  music: { label: "MUSIC", app: "com.apple.Music" },
+  photos: { label: "ẢNH", app: "com.apple.mobileslideshow" },
+  music: { label: "NHẠC", app: "com.apple.Music" },
   facebook: { label: "FACEBOOK", app: "com.facebook.Facebook" },
   messenger: { label: "MESSENGER", app: "com.facebook.Messenger" },
   zalo: { label: "ZALO", app: "vn.com.vng.zingalo" },
   safari: { label: "SAFARI", app: "com.apple.mobilesafari" },
-  flashlight: { label: "FLASHLIGHT", symbol: "flashlight.on.fill" },
-  screenshot: { label: "SCREENSHOT", symbol: "camera.viewfinder" },
-  lock: { label: "LOCK", symbol: "lock.fill" }
+  flashlight: { label: "ĐÈN PIN", symbol: "flashlight.on.fill" },
+  screenshot: { label: "CHỤP MÀN HÌNH", symbol: "camera.viewfinder" },
+  lock: { label: "KHÓA MÁY", symbol: "lock.fill" }
 };
 
 function flag(key, def) {
   var v = pref(key);
   if (v === undefined || v === null || v === "") return def;
   return !(v === false || v === 0 || v === "0" || v === "false");
+}
+
+function dlog(msg, force) {
+  if (!force && !flag("debugLog", true)) return;
+  if (!force && logBudget++ > 2500) return;
+  log("[CameraWheel] " + msg);
 }
 
 function items() {
@@ -49,7 +52,6 @@ function items() {
   return out.length ? out : [BUILTIN.camera];
 }
 
-// Mặc định dùng Light Press / Slide / Hard Press 2x (kể cả khi còn dính chuỗi pref cũ từ bản 1.x)
 function useLightControl() {
   var m = String(pref("mode") || "");
   return m.indexOf("Âm lượng") !== 0;
@@ -65,7 +67,7 @@ function icon(it) {
 function build() {
   var list = views("SBSystemApertureContainerView") || [];
   var win = list.length ? list[0].window() : null;
-  if (!win) { log("[CameraWheel] không tìm thấy cửa sổ đảo"); return false; }
+  if (!win) { dlog("KHÔNG tìm thấy cửa sổ Dynamic Island để gắn menu", true); return false; }
   var b = win.bounds(), pct = Number(pref("position")) || 63;
   wheel = cls("UIView").alloc().initWithFrame_([b[2] - 220, Math.round(b[3] * pct / 100) - 62, 220, 124]);
   wheel.setUserInteractionEnabled_(false);
@@ -113,10 +115,12 @@ function draw(direction) {
   ui.label.setText_(list[index].label);
 }
 
-function close() {
+function close(reason) {
+  var was = shown;
   shown = false; turn++; tapTurn++; lastPressAt = 0; slideAnchor = null;
   if (wheel) { try { wheel.removeFromSuperview(); } catch (_) {} }
   wheel = null; ui = null;
+  if (was) dlog("Đóng menu (lý do=" + (reason || "?") + ")", true);
 }
 
 function arm() {
@@ -124,30 +128,41 @@ function arm() {
   var wait = Number(pref("idleClose")) || 4.0;
   after(wait, function () {
     if (mine !== turn || !shown) return;
-    close();
+    close("hết giờ chờ " + wait + "s");
   });
 }
 
 function run() {
   var it = items()[index];
-  log("[CameraWheel] RUN index=" + index + " item=" + (it ? it.label : "none"));
-  close();
+  dlog("CHẠY mục index=" + index + " tên=" + (it ? it.label : "none") + " app=" + (it && it.app ? it.app : "-"), true);
+  close("chạy mục");
   if (!it) return;
   after(0.04, function () {
     try {
       var app = cls("UIApplication").sharedApplication();
       if (it.app) app.launchApplicationWithIdentifier_suspended_(it.app, false);
-      else if (it.label === "FLASHLIGHT") {
+      else if (it.symbol === "flashlight.on.fill") {
         var f = cls("SBUIFlashlightController").sharedInstance();
-        f.setLevel_(Number(f.level()) > 0 ? 0 : 4);
-      } else if (it.label === "SCREENSHOT") after(0.25, function () { app.takeScreenshot(); });
-      else if (it.label === "LOCK") app._simulateLockButtonPress();
-    } catch (e) { log("[CameraWheel] run error: " + e); }
+        var lv = Number(f.level()) > 0 ? 0 : 4;
+        f.setLevel_(lv);
+        dlog("Đèn pin -> level=" + lv, true);
+      } else if (it.symbol === "camera.viewfinder") {
+        after(0.25, function () { app.takeScreenshot(); dlog("Đã chụp màn hình", true); });
+      } else if (it.symbol === "lock.fill") {
+        app._simulateLockButtonPress();
+        dlog("Đã khóa máy", true);
+      }
+    } catch (e) { dlog("LỖI chạy mục: " + e, true); }
   });
 }
 
-function openMenu() {
-  if (shown) { arm(); return; }
+function openMenu(source) {
+  if (shown) {
+    dlog("openMenu bỏ qua (menu đang mở, nguồn=" + (source || "?") + ") -> gia hạn thời gian chờ");
+    arm();
+    return;
+  }
+  logBudget = 0;
   index = 0;
   if (!build()) return;
   shown = true;
@@ -156,59 +171,85 @@ function openMenu() {
   slideAnchor = null;
   draw(0);
   arm();
-  log("[CameraWheel] menu opened");
+  dlog("MỞ menu (nguồn=" + (source || "?") + ") tổng=" + items().length + " mục, đang chọn=" + items()[0].label, true);
 }
 
-function step(d) {
-  if (!shown) return;
+function step(d, source) {
+  if (!shown) { dlog("step(" + d + ") bỏ qua vì menu đang đóng"); return; }
   var list = items(), old = index;
   var next = index + d;
   if (noWrap()) next = Math.max(0, Math.min(list.length - 1, next));
   else next = ((next % list.length) + list.length) % list.length;
-  if (next === old) { arm(); return; }
+  if (next === old) {
+    dlog("Chạm biên danh sách index=" + index + " (wrap=" + !noWrap() + ", nguồn=" + (source || "?") + ")");
+    arm();
+    return;
+  }
   index = next;
   draw(d);
   arm();
+  dlog("Chuyển mục " + old + "->" + index + " (" + list[index].label + ") dir=" + d + " nguồn=" + (source || "?"), true);
 }
 
-function onLightPress() {
+function onLightPress(source) {
   var now = Date.now();
-  if (now - lastLight < 220) return;
+  if (now - lastLight < 220) {
+    dlog("lightPress bỏ qua (chống dội <220ms, nguồn=" + source + ")");
+    return;
+  }
   lastLight = now;
-  if (now - ranAt < 700) return; // nhả nút sau khi chạy app đi ngang stage 1, không mở lại menu
-  if (!shown) openMenu();
-  else arm();
+  if (now - ranAt < 700) {
+    dlog("lightPress bỏ qua (vừa chạy app " + (now - ranAt) + "ms trước, nguồn=" + source + ")");
+    return;
+  }
+  if (!shown) openMenu("lightPress/" + source);
+  else {
+    dlog("lightPress khi menu đang mở (nguồn=" + source + ") -> gia hạn thời gian chờ");
+    arm();
+  }
 }
 
-function nextItem() {
-  var n = items().length;
-  index = (index + 1) % n;
-  draw(1);
-  arm();
+function nextItem(source) {
+  step(1, source || "tapNext");
 }
 
 function onHardPress(source) {
   var now = Date.now();
-  if (downSerial > 0 && countedSerial === downSerial) { dlog("bỏ qua " + source + " trùng cú bấm #" + downSerial); return; }
-  if (now - lastAny < 120) return;
+  if (downSerial > 0 && countedSerial === downSerial) {
+    dlog("hardPress BỎ QUA (" + source + ") trùng cú bấm #" + downSerial);
+    return;
+  }
+  if (now - lastAny < 120) {
+    dlog("hardPress BỎ QUA (" + source + ") chống dội " + (now - lastAny) + "ms");
+    return;
+  }
   countedSerial = downSerial;
   lastAny = now;
-  if (!shown) { openMenu(); return; }
-  if (now - openedAt < 450) return; // chính cú bấm vừa mở menu
+  if (!shown) {
+    dlog("hardPress khi menu đóng (" + source + ") -> mở menu", true);
+    openMenu("hardPress/" + source);
+    return;
+  }
+  if (now - openedAt < 450) {
+    dlog("hardPress BỎ QUA (chính cú bấm vừa mở menu " + (now - openedAt) + "ms trước)");
+    return;
+  }
   if (lastPressAt && now - lastPressAt <= 750) {
+    var gap = now - lastPressAt;
     lastPressAt = 0; tapTurn++; ranAt = now;
+    dlog("BẤM MẠNH LẦN 2 (" + source + ", cách lần 1=" + gap + "ms) -> CHẠY!", true);
     run();
     return;
   }
   lastPressAt = now;
   arm();
-  dlog("bấm mạnh lần 1 (" + source + "), chờ lần 2");
+  dlog("BẤM MẠNH LẦN 1 (" + source + ") -> chờ lần 2 trong 750ms", true);
   if (flag("tapNext", true)) {
     var mine = ++tapTurn;
     after(0.78, function () {
       if (mine !== tapTurn || !shown) return;
       lastPressAt = 0;
-      nextItem();
+      nextItem("tapNext(1-lần)");
     });
   }
 }
@@ -218,14 +259,6 @@ function passThrough() {
   try { return !!cls("SBLockScreenManager").sharedInstance().isUILocked(); } catch (_) { return false; }
 }
 
-function dlog(msg) {
-  if (!flag("debugLog", true)) return;
-  if (logBudget++ > 300) return;
-  log("[CameraWheel] " + msg);
-}
-
-// Parse chính xác cấu trúc _UIDynamicButton trên iOS 27.2.1:
-// "<_UIDynamicButton: ...; button: cameraCapture; stage: 1; phase: began; isTouching: YES; position: {nan, -0.309}; positionDelta: ...>"
 function parseDynamicButton(rawObj) {
   var s = String(rawObj || "");
   var stageM = s.match(/stage\s*[:=]\s*(\d+)/i);
@@ -233,109 +266,113 @@ function parseDynamicButton(rawObj) {
   var phaseM = s.match(/phase\s*[:=]\s*([a-z]+)/i);
   var phase = phaseM ? phaseM[1].toLowerCase() : "";
   var touching = /isTouching\s*[:=]\s*(YES|1|true)/i.test(s);
-  var pos = null;
+  var pos = null, posSrc = "none";
   var posM = s.match(/position\s*[:=]\s*\{\s*([^,}]+)\s*,\s*([^}]+)\s*\}/i);
   if (posM) {
     var py = parseFloat(posM[2]);
-    if (!isNaN(py)) pos = py;
+    if (!isNaN(py)) { pos = py; posSrc = "pos"; }
   }
   if (pos === null) {
     var yM = s.match(/positionDelta\s*[:=]\s*\{\s*([^,}]+)\s*,\s*([^}]+)\s*\}/i);
     if (yM) {
       var dy = parseFloat(yM[2]);
-      if (!isNaN(dy)) pos = dy;
+      if (!isNaN(dy)) { pos = dy; posSrc = "delta"; }
     }
   }
-  return { raw: s, stage: stage, phase: phase, touching: touching, pos: pos };
+  return { raw: s, stage: stage, phase: phase, touching: touching, pos: pos, posSrc: posSrc };
 }
 
-function handleSlideValue(pos) {
+function handleSlideValue(pos, posSrc) {
   if (!shown || pos === null) return;
-  if (Date.now() - lastArm > 500) { lastArm = Date.now(); arm(); } // đang chạm thì không tự đóng
-  if (slideAnchor === null) { slideAnchor = pos; return; }
+  var now = Date.now();
+  if (now - lastArm > 500) { lastArm = now; arm(); }
+  if (slideAnchor === null) {
+    slideAnchor = pos;
+    dlog("Đặt mốc vuốt anchor=" + pos.toFixed(3) + " (" + posSrc + ")");
+    return;
+  }
   var unit = (Number(pref("slideStep")) || 3) / 100;
   var diff = pos - slideAnchor;
-  if (Math.abs(diff) < unit || Date.now() - lastSlide < 90) return;
+  if (now - lastPosLog > 200) {
+    lastPosLog = now;
+    dlog("Vuốt " + posSrc + "=" + pos.toFixed(3) + " anchor=" + slideAnchor.toFixed(3) + " diff=" + diff.toFixed(3) + " unit=" + unit.toFixed(2));
+  }
+  if (Math.abs(diff) < unit || now - lastSlide < 90) return;
   var dir = diff > 0 ? 1 : -1;
-  lastSlide = Date.now();
+  lastSlide = now;
   slideAnchor += dir * unit;
   if (flag("reverse", false)) dir = -dir;
-  dlog("vuốt y=" + pos.toFixed(3) + " -> " + dir);
-  step(dir);
+  step(dir, "vuốt");
 }
 
 function onDynamicEvent(event) {
   var s = String(event);
   var m = s.match(/dynamicButtonForDispatch:\s*(<[^>]*>[^>]*>|[^\n]*)/);
   var info = parseDynamicButton(m ? m[1] : s);
+  dlog("sendEvent(16) stage=" + info.stage + " phase=" + info.phase + " touch=" + info.touching + " " + info.posSrc + "=" + (info.pos === null ? "null" : info.pos.toFixed(3)) + " shown=" + shown);
   if (info.stage !== 1 && info.stage !== 2) return;
   if (info.phase === "began") {
-    onLightPress();
+    onLightPress("sendEvent");
     slideAnchor = info.pos;
   } else if (info.phase === "changed" || info.phase === "stationary") {
-    handleSlideValue(info.pos);
+    handleSlideValue(info.pos, info.posSrc);
   } else {
+    dlog("Kết thúc chạm stage=" + info.stage + " phase=" + info.phase + " -> xoá mốc vuốt");
     slideAnchor = null;
   }
 }
 
-// Nguồn chính của light press và vuốt
 var win = hook("UIWindow", "sendEvent:", function (self, orig, event) {
   orig();
   try {
     if (Number(event.type()) !== 16) return;
     if (passThrough() || !useLightControl()) return;
     onDynamicEvent(event);
-  } catch (e) { dlog("sendEvent: " + e); }
+  } catch (e) { dlog("LỖI sendEvent: " + e, true); }
 });
 
-// ---- 1) Dự phòng mở menu bằng light press (không can thiệp kết quả của bộ nhận diện) ----
 hook(RECOG, "_shouldReceiveDynamicButton:", function (self, orig, button) {
   var answer = orig();
   if (passThrough() || !useLightControl()) return answer;
   var info = parseDynamicButton(button);
-  dlog("shouldReceive stage=" + info.stage + " " + info.phase + " -> " + answer);
-  if ((info.stage === 1 || info.stage === 2) && info.phase === "began") onLightPress();
+  dlog("shouldReceive stage=" + info.stage + " phase=" + info.phase + " touch=" + info.touching + " -> " + answer);
+  if ((info.stage === 1 || info.stage === 2) && info.phase === "began") onLightPress("shouldReceive");
   return answer;
 });
 
-// ---- 3) Hook SBCaptureHardwareButton: ghi nhận down/up ----
 hook(HW, "_handleButtonDownAtTimestamp:isAccessibilityEvent:", function (self, orig, ts, isAcc) {
   downSerial++;
-  if (!passThrough()) dlog("hwDown ts=" + ts + " shown=" + shown);
+  if (!passThrough()) dlog("hwDown #" + downSerial + " ts=" + ts + " isAcc=" + isAcc + " shown=" + shown, true);
   orig();
 });
 hook(HW, "_handleButtonUpAtTimestamp:forDownTimestamp:isAccessibilityEvent:", function (self, orig, ts, downTs, isAcc) {
-  if (!passThrough()) dlog("hwUp dt=" + (Number(ts) - Number(downTs)));
+  if (!passThrough()) dlog("hwUp #" + downSerial + " dt=" + (Number(ts) - Number(downTs)), true);
   orig();
 });
 
-// ---- 4) Hook SBCaptureHardwareButtonAppActivator: chặn mở Camera mặc định & bắt buộc Hard Press 2x ----
 var a = hook(ACT, "activateForGesture:atMachAbsoluteTime:pressDuration:suppressionOptions:", function (self, orig, gesture, at, duration) {
-  if (passThrough()) { orig(); return; }
-  dlog("activate gesture=" + gesture + " duration=" + duration);
+  if (passThrough()) { dlog("activateForGesture passThrough (khóa/tắt)"); orig(); return; }
+  dlog("CHẶN activateForGesture gesture=" + gesture + " duration=" + duration + " mode=" + (useLightControl() ? "light" : "vol"), true);
   if (useLightControl()) onHardPress("activate");
-  else {
-    // Chế độ phụ: âm lượng để chọn, nhấn mạnh 2 lần để chạy
-    onHardPress("activate-volmode");
-  }
+  else onHardPress("activate-volmode");
   return null;
 });
-hook(ACT, "prepareForGesture:forAppBundleID:atMachAbsoluteTime:suppressionOptions:", function (self, orig) {
+hook(ACT, "prepareForGesture:forAppBundleID:atMachAbsoluteTime:suppressionOptions:", function (self, orig, gesture, bid) {
   if (passThrough()) { orig(); return; }
+  dlog("CHẶN prepareForGesture gesture=" + gesture + " bid=" + String(bid || ""));
   return null;
 });
 var b = hook(ACT, "_launchCaptureApp", function (self, orig) {
   if (passThrough()) { orig(); return; }
-  dlog("_launchCaptureApp blocked");
+  dlog("CHẶN _launchCaptureApp", true);
   return null;
 });
 
-// ---- 5) Backup: Volume Up/Down để chọn khi menu đang mở ----
 function onVolume(d) {
   return function (self, orig) {
     if (!enabled || !shown) { orig(); return; }
-    step(d);
+    dlog("Nút Âm lượng " + (d < 0 ? "TĂNG" : "GIẢM") + " -> chọn mục", true);
+    step(d, "volume");
     return null;
   };
 }
@@ -343,6 +380,14 @@ var up = hook("SBVolumeControl", "increaseVolume", onVolume(-1));
 var down = hook("SBVolumeControl", "decreaseVolume", onVolume(1));
 volume = !!(up && down);
 
-log("[CameraWheel] 3.1.0 ready window=" + win + " activate=" + a + " launch=" + b + " volume=" + volume + " lightMode=" + useLightControl() + " mode=" + String(pref("mode")));
-onPrefs(function () { logBudget = 0; close(); });
-onSwitch(function (s) { enabled = !!s; if (!enabled) close(); });
+dlog("3.2.0 sẵn sàng | window=" + !!win + " activate=" + !!a + " launch=" + !!b + " volume=" + volume + " lightMode=" + useLightControl() + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap() + " debugLog=" + flag("debugLog", true), true);
+onPrefs(function () {
+  logBudget = 0;
+  dlog("Đổi cài đặt: mode=" + String(pref("mode")) + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap(), true);
+  close("đổi cài đặt");
+});
+onSwitch(function (s) {
+  enabled = !!s;
+  dlog("Công tắc: " + (enabled ? "BẬT" : "TẮT"), true);
+  if (!enabled) close("tắt tweak");
+});

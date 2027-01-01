@@ -1,31 +1,59 @@
-// Battery26 1.1.0 - vẽ lại pin kiểu iOS 26 đè lên icon pin phẳng của iOS 27.
+// Battery26 1.2.0 - Chuẩn tỷ lệ pin iOS 26 (lớn hơn, sắc nét, đầu pin bo chuẩn, % cân giữa, tia sét sạc chuẩn) + log đầy đủ.
 var enabled = true, busy = false;
 var NAMES = ["_UIBatteryView", "STUIBatteryView", "_UIStaticBatteryView"];
-var recs = {}, state = null, said = {}, told = {}, pending = false;
+var recs = {}, state = null, said = {}, pending = false, lastStateKey = "", lastViewCount = -1;
+
+// Kích thước chuẩn iOS 26 trên màn hình ~402x874 (lớn và đầy đặn hơn bản 1.1.0)
+var BASE_BODY_W = 26.5, BASE_BODY_H = 13.5, BASE_GAP = 1.0, BASE_PIN_W = 1.5, BASE_PIN_H = 4.6;
+var BASE_TOTAL_W = BASE_BODY_W + BASE_GAP + BASE_PIN_W; // 29.0pt
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
-function once(key, msg) { if (!said[key]) { said[key] = 1; log("[Battery26] " + msg); } }
+function blog(msg) { log("[Battery26] " + msg); }
+function once(key, msg) { if (!said[key]) { said[key] = 1; blog(msg); } }
+
 function flag(key, def) {
   var v = pref(key);
   if (v === undefined || v === null || v === "") return def;
   return !(v === false || v === 0 || v === "0" || v === "false");
 }
+
 function readState() {
   var d = cls("UIDevice").currentDevice();
   if (!d.isBatteryMonitoringEnabled()) d.setBatteryMonitoringEnabled_(true);
-  var level = -1, ac = false;
-  try { // trong SpringBoard: % chính xác từng 1%
+  var level = -1, ac = false, src = "UIDevice";
+  try {
     var ui = cls("SBUIController").sharedInstance();
-    level = Number(ui.batteryCapacityAsPercentage()) / 100;
-    ac = !!ui.isOnAC();
-  } catch (e) { once("sbui", "không đọc được SBUIController, dùng UIDevice: " + e); }
-  if (!(level > 0 && level <= 1)) level = Number(d.batteryLevel());
+    var p = Number(ui.batteryCapacityAsPercentage());
+    if (p >= 0 && p <= 100) {
+      level = p / 100;
+      ac = !!ui.isOnAC();
+      src = "SBUIController";
+    }
+  } catch (e) { once("sbui", "Không đọc được SBUIController, chuyển sang UIDevice: " + e); }
+  if (!(level >= 0 && level <= 1)) {
+    level = Number(d.batteryLevel());
+    src = "UIDevice";
+  }
   var st = Number(d.batteryState());
   var low = false;
   try { low = !!cls("NSProcessInfo").processInfo().isLowPowerModeEnabled(); } catch (_) {}
-  return { level: level, charging: ac || st === 2 || st === 3, low: low };
+  var out = {
+    level: Math.max(0, Math.min(1, level)),
+    charging: ac || st === 2 || st === 3,
+    low: low,
+    batteryState: st,
+    ac: ac,
+    src: src
+  };
+  var sk = Math.round(out.level * 100) + "|" + out.charging + "|" + out.low + "|" + st;
+  if (sk !== lastStateKey) {
+    lastStateKey = sk;
+    blog("Trạng thái pin: " + Math.round(out.level * 100) + "% sạc=" + out.charging + " tiếtKiệm=" + out.low + " ac=" + out.ac + " state=" + st + " nguồn=" + src);
+  }
+  return out;
 }
+
 function isLight(color, view) {
   try { color = color.resolvedColorWithTraitCollection_(view.traitCollection()); } catch (_) {}
   var s = String(color), n = s.split(" ").slice(1).map(parseFloat);
@@ -33,8 +61,9 @@ function isLight(color, view) {
   if (n.length < 3 || isNaN(n[2])) return true;
   return 0.299 * n[0] + 0.587 * n[1] + 0.114 * n[2] > 0.5;
 }
-// Màu lấy theo thứ đang hiện trên cùng status bar: cột sóng/Wi-Fi, rồi tới đồng hồ.
+
 function visible(v) { return !v.isHidden() && Number(v.alpha()) > 0.01; }
+
 function findRef(view) {
   var p = view.superview();
   for (var up = 0; p && up < 3; up++, p = p.superview()) {
@@ -51,6 +80,7 @@ function findRef(view) {
   }
   return null;
 }
+
 function colorFrom(v, sel) {
   try {
     if (!v.respondsToSelector_(sel)) return null;
@@ -61,18 +91,22 @@ function colorFrom(v, sel) {
     return { c: solid, light: isLight(solid, v) };
   } catch (_) { return null; }
 }
+
 function foreground(rec) {
   var C = cls("UIColor"), mode = String(pref("color") || "Tự động");
-  if (mode === "Trắng") return { c: C.whiteColor(), light: true };
-  if (mode === "Đen") return { c: C.blackColor(), light: false };
+  if (mode === "Trắng") return { c: C.whiteColor(), light: true, src: "Trắng" };
+  if (mode === "Đen") return { c: C.blackColor(), light: false, src: "Đen" };
   var view = rec.view, out = null;
   try {
     if (!rec.ref || !rec.ref.v.window() || !visible(rec.ref.v)) rec.ref = findRef(view);
     if (rec.ref) out = colorFrom(rec.ref.v, rec.ref.sel);
   } catch (_) { rec.ref = null; }
-  return out || colorFrom(view, "fillColor") || colorFrom(view, "bodyColor") || colorFrom(view, "tintColor")
-    || { c: C.whiteColor(), light: true };
+  if (out) { out.src = className(rec.ref.v); return out; }
+  var fb = colorFrom(view, "fillColor") || colorFrom(view, "bodyColor") || colorFrom(view, "tintColor");
+  if (fb) { fb.src = "battery"; return fb; }
+  return { c: C.whiteColor(), light: true, src: "default" };
 }
+
 function box(parent) {
   var v = cls("UIView").alloc().initWithFrame_([0, 0, 1, 1]);
   v.setUserInteractionEnabled_(false);
@@ -80,40 +114,73 @@ function box(parent) {
   parent.addSubview_(v);
   return v;
 }
+
+function fontOf(size, weight) {
+  var Font = cls("UIFont");
+  try {
+    if (Font.respondsToSelector_("monospacedDigitSystemFontOfSize:weight:")) {
+      return Font.monospacedDigitSystemFontOfSize_weight_(size, weight);
+    }
+  } catch (_) {}
+  try {
+    if (Font.respondsToSelector_("systemFontOfSize:weight:")) {
+      return Font.systemFontOfSize_weight_(size, weight);
+    }
+  } catch (_) {}
+  return Font.boldSystemFontOfSize_(size);
+}
+
 function build(view) {
-  var host = cls("UIView").alloc().initWithFrame_(view.bounds());
+  var b = view.bounds();
+  try { view.setClipsToBounds_(false); } catch (_) {}
+  var host = cls("UIView").alloc().initWithFrame_(b);
   host.setUserInteractionEnabled_(false);
+  host.setClipsToBounds_(false);
   host.setTag_(770061);
   var group = box(host);
+  group.setClipsToBounds_(false);
   group.layer().setAllowsGroupOpacity_(true);
-  group.setAlpha_(0.999); // buộc vẽ thành nhóm, để phép khoét chỉ tác động bên trong icon
+  group.setAlpha_(0.999);
   var body = box(group);
   body.setClipsToBounds_(true);
   var fill = box(body);
   var pin = box(host);
-  pin.layer().setMaskedCorners_(10); // chỉ bo 2 góc bên phải
+  pin.layer().setMaskedCorners_(10);
   var label = cls("UILabel").alloc().initWithFrame_([0, 0, 1, 1]);
   label.setTextAlignment_(1);
+  label.setAdjustsFontSizeToFitWidth_(true);
+  try { label.setMinimumScaleFactor_(0.72); } catch (_) {}
   group.addSubview_(label);
   var bolt = cls("UIImageView").alloc().initWithFrame_([0, 0, 1, 1]);
-  bolt.setImage_(cls("UIImage").systemImageNamed_("bolt.fill"));
+  var boltImg = null;
+  try {
+    var cfg = cls("UIImageSymbolConfiguration").configurationWithWeight_(7); // bold
+    boltImg = cls("UIImage").systemImageNamed_withConfiguration_("bolt.fill", cfg);
+  } catch (_) {}
+  if (!boltImg) boltImg = cls("UIImage").systemImageNamed_("bolt.fill");
+  bolt.setImage_(boltImg);
   bolt.setContentMode_(1);
   group.addSubview_(bolt);
   whenGone(host, "setHidden:", 1);
   view.addSubview_(host);
+  blog("Tạo icon pin mới trên " + className(view) + " bounds=" + Math.round(b[2] * 10) / 10 + "x" + Math.round(b[3] * 10) / 10);
   return { view: view, host: host, hostLayer: ptr(host.layer()), group: group, ref: null, body: body, fill: fill, pin: pin, label: label, bolt: bolt, stock: {}, key: "" };
 }
+
 function hideStock(rec) {
   var subs = rec.view.layer().sublayers() || [];
-  if (!said.layers) once("layers", className(rec.view) + " có " + subs.length + " lớp");
+  var hiddenNow = 0;
   for (var i = 0; i < subs.length; i++) {
     var s = subs[i];
     if (ptr(s) === rec.hostLayer || s.isHidden()) continue;
     rec.stock[ptr(s)] = s;
     whenGone(s, "setHidden:", 0);
     s.setHidden_(true);
+    hiddenNow++;
   }
+  if (hiddenNow > 0) once("layers_" + className(rec.view), className(rec.view) + ": đã ẩn " + hiddenNow + "/" + subs.length + " lớp pin gốc");
 }
+
 function draw(rec) {
   var view = rec.view, b = view.bounds();
   if (!(b[2] > 5 && b[3] > 5)) return;
@@ -121,58 +188,84 @@ function draw(rec) {
   if (!state || !(state.level >= 0)) return;
   var fg = foreground(rec), percent = flag("showPercent", true);
   var pct = Math.round(state.level * 100);
-  var key = [b[2], b[3], pct, state.charging, state.low, percent, String(fg.c)].join("|");
+  var key = [Math.round(b[2] * 10), Math.round(b[3] * 10), pct, state.charging, state.low, percent, String(fg.c)].join("|");
   if (rec.key === key) return;
   rec.key = key;
 
-  var C = cls("UIColor"), Font = cls("UIFont");
-  var s = Math.min(1, b[2] / 27.3, b[3] / 13); // kích thước iOS 26: thân 25x13 + đầu pin
-  var x = (b[2] - 27.3 * s) / 2, y = (b[3] - 13 * s) / 2, w = 25 * s, h = 13 * s;
-  var tone = state.charging ? C.systemGreenColor()
+  var C = cls("UIColor");
+  // Giữ kích thước đầy đặn chuẩn iOS 26 (cho phép phóng nhẹ tới 1.05x nếu view hệ thống đủ chỗ, không ép nhỏ dưới tỷ lệ chuẩn)
+  var sx = b[2] / BASE_TOTAL_W;
+  var sy = b[3] / BASE_BODY_H;
+  var s = Math.max(0.96, Math.min(1.08, Math.min(sx, sy)));
+  if (b[2] < 24 || b[3] < 11) s = Math.min(sx, sy);
+
+  var w = BASE_BODY_W * s, h = BASE_BODY_H * s;
+  var gap = BASE_GAP * s, pw = BASE_PIN_W * s, ph = BASE_PIN_H * s;
+  var totalW = w + gap + pw;
+  var x = (b[2] - totalW) / 2, y = (b[3] - h) / 2;
+
+  var tone = state.charging ? C.colorWithRed_green_blue_alpha_(0.20, 0.78, 0.35, 1.0) // xanh iOS 26
     : state.low ? C.systemYellowColor()
     : pct <= 20 ? C.systemRedColor() : null;
-  var ink = tone && state.level > 0.5
+  var toneName = state.charging ? "xanh-sạc" : (state.low ? "vàng-tiết-kiệm" : (pct <= 20 ? "đỏ-yếu" : "theo-status-bar"));
+
+  var ink = (tone && state.level > 0.45)
     ? (state.low && !state.charging ? C.blackColor() : C.whiteColor())
     : (fg.light ? C.blackColor() : C.whiteColor());
-  var dim = fg.c.colorWithAlphaComponent_(0.4);
+  var dim = fg.c.colorWithAlphaComponent_(0.42);
 
   rec.host.setFrame_(b);
   rec.group.setFrame_([0, 0, b[2], b[3]]);
-  // "destOut": số và tia sét thành lỗ thủng trên thân pin nên luôn đọc được, dù pin trắng hay đen
+
   var cut = percent ? "destOut" : null;
   rec.label.layer().setCompositingFilter_(cut);
   rec.bolt.layer().setCompositingFilter_(cut);
-  rec.body.setFrame_([x, y, w, h]);
-  rec.body.layer().setCornerRadius_(4.2 * s);
-  rec.pin.setFrame_([x + w + 1 * s, y + h / 2 - 2.15 * s, 1.35 * s, 4.3 * s]);
-  rec.pin.layer().setCornerRadius_(1.2 * s);
-  rec.pin.setBackgroundColor_(percent && pct >= 100 ? (tone || fg.c) : dim);
 
-  if (percent) { // thân đặc, số nằm trong pin
+  rec.body.setFrame_([x, y, w, h]);
+  rec.body.layer().setCornerRadius_(4.4 * s);
+  rec.pin.setFrame_([x + w + gap, y + (h - ph) / 2, pw, ph]);
+  rec.pin.layer().setCornerRadius_(1.35 * s);
+  rec.pin.setBackgroundColor_(percent && pct >= 99 ? (tone || fg.c) : dim);
+
+  if (percent) {
     rec.body.layer().setBorderWidth_(0);
     rec.body.setBackgroundColor_(dim);
-    rec.fill.setFrame_([0, 0, w * state.level, h]);
+    var fillW = Math.max(0, w * state.level);
+    rec.fill.setFrame_([0, 0, fillW, h]);
     rec.fill.layer().setCornerRadius_(0);
-    var boltW = state.charging ? 5.5 * s : 0;
-    rec.label.setFrame_([x, y, w - boltW, h]);
-    rec.label.setFont_(Font.boldSystemFontOfSize_((pct >= 100 ? (state.charging ? 8.8 : 10.2) : 11) * s));
+
+    var boltW = state.charging ? 6.2 * s : 0;
+    var padR = state.charging ? 1.1 * s : 0;
+    var lblX = x + (state.charging ? 0.8 * s : 0);
+    var lblW = w - boltW - padR - (state.charging ? 0.4 * s : 0);
+    var fontSize = (pct >= 100 ? (state.charging ? 8.6 : 9.6) : (state.charging ? 9.8 : 10.6)) * s;
+
+    rec.label.setFrame_([lblX, y - 0.1 * s, lblW, h]);
+    rec.label.setFont_(fontOf(fontSize, 0.56)); // UIFontWeightHeavy ~ 0.56
     rec.label.setText_(String(pct));
     rec.label.setTextColor_(ink);
-    rec.bolt.setFrame_([x + w - boltW - 1.2 * s, y + 2.5 * s, 5.5 * s, 8 * s]);
+
+    rec.bolt.setFrame_([x + w - boltW - padR, y + 2.1 * s, boltW, h - 4.2 * s]);
     rec.bolt.setTintColor_(ink);
-  } else { // khung viền + ruột pin
-    rec.body.layer().setBorderWidth_(1 * s);
+  } else {
+    rec.body.layer().setBorderWidth_(1.15 * s);
     rec.body.layer().setBorderColor_(dim.CGColor());
     rec.body.setBackgroundColor_(C.clearColor());
-    rec.fill.setFrame_([2 * s, 2 * s, Math.max(1.5 * s, (w - 4 * s) * state.level), h - 4 * s]);
-    rec.fill.layer().setCornerRadius_(2.2 * s);
-    rec.bolt.setFrame_([x + w / 2 - 5 * s, y + 1 * s, 10 * s, 11 * s]);
-    rec.bolt.setTintColor_(fg.c);
+    var inset = 2.2 * s;
+    var innerW = Math.max(1.8 * s, (w - inset * 2) * state.level);
+    rec.fill.setFrame_([inset, inset, innerW, h - inset * 2]);
+    rec.fill.layer().setCornerRadius_(2.3 * s);
+    rec.bolt.setFrame_([x + (w - 10.5 * s) / 2, y + 0.8 * s, 10.5 * s, h - 1.6 * s]);
+    rec.bolt.setTintColor_(state.charging ? C.whiteColor() : fg.c);
   }
+
   rec.fill.setBackgroundColor_(tone || fg.c);
   rec.label.setHidden_(!percent);
   rec.bolt.setHidden_(!state.charging);
+
+  blog("Vẽ " + className(view) + " pct=" + pct + "% màu=" + toneName + " fgSrc=" + fg.src + " show%=" + percent + " s=" + s.toFixed(2) + " body=" + w.toFixed(1) + "x" + h.toFixed(1) + " bounds=" + b[2].toFixed(1) + "x" + b[3].toFixed(1));
 }
+
 function run(view) {
   if (!enabled || busy) return;
   busy = true;
@@ -180,12 +273,13 @@ function run(view) {
     var k = ptr(view);
     if (!recs[k]) recs[k] = build(view);
     draw(recs[k]);
-  } catch (e) { once("err" + e, String(e)); }
+  } catch (e) { once("err" + e, "LỖI vẽ: " + e); }
   busy = false;
 }
+
 function runAll() {
   if (!enabled) return;
-  try { state = readState(); } catch (e) { once("state", String(e)); }
+  try { state = readState(); } catch (e) { once("state", "LỖI đọc pin: " + e); }
   var seen = {}, count = 0;
   NAMES.forEach(function (name) {
     if (!cls(name)) return;
@@ -197,20 +291,27 @@ function runAll() {
       run(list[i]);
     }
   });
-  // bỏ các view đã bị hệ thống gỡ, tránh giữ mãi trong bộ nhớ
   for (var key in recs) {
     try { if (!seen[key] && !recs[key].view.window()) { unapply(recs[key]); delete recs[key]; } } catch (_) { delete recs[key]; }
   }
-  if (count) once("found", "đã thấy " + count + " view pin, mức " + Math.round(state.level * 100) + "%");
+  if (count !== lastViewCount) {
+    lastViewCount = count;
+    blog("Số view pin đang quản lý: " + count);
+  }
 }
+
 function unapply(rec) {
   try { rec.host.removeFromSuperview(); } catch (_) {}
   for (var k in rec.stock) { try { rec.stock[k].setHidden_(false); } catch (_) {} }
   try { rec.view.setNeedsLayout(); } catch (_) {}
 }
+
 function restore() {
+  var n = Object.keys(recs).length;
   for (var k in recs) unapply(recs[k]);
   recs = {};
+  lastViewCount = -1;
+  blog("Đã khôi phục " + n + " view pin gốc");
 }
 
 function schedule() {
@@ -218,14 +319,18 @@ function schedule() {
   pending = true;
   after(0.05, function () { runAll(); after(0.35, function () { pending = false; runAll(); }); });
 }
-// Đổi màu status bar -> vẽ lại ngay, không chờ hẹn giờ.
+
 ["_UIStatusBarSignalView", "STUIStatusBarSignalView"].forEach(function (name) {
   if (!cls(name)) return;
-  try { hook(name, "setActiveColor:", function (self, orig) { orig(); schedule(); }); } catch (_) {}
+  try {
+    hook(name, "setActiveColor:", function (self, orig) { orig(); schedule(); });
+    blog("Hook màu status bar: " + name);
+  } catch (e) { blog("Lỗi hook " + name + ": " + e); }
 });
+
 NAMES.forEach(function (name) {
   if (!cls(name)) return;
-  log("[Battery26] có lớp " + name);
+  blog("Phát hiện lớp pin: " + name);
   ["setFillColor:", "setBodyColor:", "tintColorDidChange"].forEach(function (sel) {
     try { hook(name, sel, function (self, orig) { orig(); schedule(); }); } catch (_) {}
   });
@@ -235,9 +340,19 @@ NAMES.forEach(function (name) {
     run(self);
   });
 });
+
 after(0.5, runAll);
-after(8.0, function () { if (enabled && !said.found) log("[Battery26] KHÔNG THẤY view pin - gửi log này kèm CCDump để bổ sung tên lớp"); });
+after(8.0, function () { if (enabled && lastViewCount <= 0) blog("KHÔNG TÌM THẤY view pin - hãy gửi log này kèm CCDump để bổ sung tên lớp"); });
 every(0.5, runAll);
-onPrefs(function () { for (var k in recs) recs[k].key = ""; runAll(); });
-onSwitch(function (s) { enabled = !!s; if (enabled) runAll(); else restore(); });
-log("[Battery26] 1.1.0 ready");
+onPrefs(function () {
+  blog("Đổi cài đặt: showPercent=" + flag("showPercent", true) + " color=" + String(pref("color") || "Tự động"));
+  for (var k in recs) recs[k].key = "";
+  lastStateKey = "";
+  runAll();
+});
+onSwitch(function (s) {
+  enabled = !!s;
+  blog("Công tắc: " + (enabled ? "BẬT" : "TẮT"));
+  if (enabled) runAll(); else restore();
+});
+blog("1.2.0 sẵn sàng | showPercent=" + flag("showPercent", true) + " color=" + String(pref("color") || "Tự động"));

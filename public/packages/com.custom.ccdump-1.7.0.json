@@ -1,0 +1,22 @@
+{
+ "id": "com.custom.ccdump",
+ "name": "CCDump",
+ "version": "1.7.0",
+ "author": "custom",
+ "description": "Chỉ đọc: ghi cây view của Trung tâm điều khiển / Dynamic Island, hoặc sự kiện nút Camera Control vào log jinsb.",
+ "section": "Gỡ lỗi",
+ "prefs": [
+  {
+   "key": "target",
+   "title": "Mục tiêu quét",
+   "kind": "choice",
+   "default": "Trung tâm điều khiển",
+   "options": [
+    "Trung tâm điều khiển",
+    "Dynamic Island",
+    "Camera Control"
+   ]
+  }
+ ],
+ "script": "// CCDump 1.7.0 - Chỉ đọc: ghi cây view Trung tâm điều khiển / Dynamic Island hoặc sự kiện nút Camera Control vào log jinsb.\nvar on = true, done = false;\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction targetMode() {\n  var t = String(pref(\"target\") || \"Trung tâm điều khiển\");\n  if (t === \"Camera Control\") return \"camera\";\n  if (t === \"Dynamic Island\") return \"island\";\n  return \"cc\";\n}\nfunction layers(l, depth, out, seen) {\n  if (!l || depth > 6 || out.n >= 120) return;\n  var k = ptr(l);\n  if (seen[k]) return;\n  seen[k] = 1;\n  out.n++;\n  var s = \"[L] \" + depth + \" \" + className(l);\n  try { if (l.name()) s += \" name=\" + l.name(); } catch (_) {}\n  try { if (l.compositingFilter()) s += \" comp=\" + String(l.compositingFilter()); } catch (_) {}\n  try { s += \" r=\" + Math.round(Number(l.cornerRadius())) + (l.isHidden() ? \" ẨN\" : \"\"); } catch (_) {}\n  log(s);\n  var subs = [];\n  try { subs = l.sublayers() || []; } catch (_) { subs = []; }\n  for (var i = 0; i < subs.length; i++) layers(subs[i], depth + 1, out, seen);\n}\n\nvar events = 0;\n[\"Began\", \"Changed\", \"Ended\", \"Cancelled\"].forEach(function (phase) {\n  hook(\"SBCaptureHardwareButtonFullPressRecognizer\", \"_dynamicButtons\" + phase + \":withEvent:\", function (self, orig, buttons, event) {\n    orig();\n    if (on && targetMode() === \"camera\" && events < 150) {\n      events++;\n      log(\"[CCDump] nút \" + phase + \" \" + String(buttons) + \" | \" + String(event));\n    }\n  });\n});\nhook(\"SBCaptureHardwareButtonFullPressRecognizer\", \"_shouldReceiveDynamicButton:\", function (self, orig, button) {\n  var answer = orig();\n  if (on && targetMode() === \"camera\" && events < 150) {\n    events++;\n    log(\"[CCDump] hỏi nút \" + String(button) + \" -> \" + String(answer));\n  }\n  return answer;\n});\n\nfunction run() {\n  if (!on || done) return;\n  var mode = targetMode();\n  if (mode === \"camera\") {\n    done = true;\n    log(\"[CCDump] Sẵn sàng: hãy nhấn nhẹ, vuốt, rồi nhấn mạnh nút Camera Control\");\n    return;\n  }\n  var island = (mode === \"island\");\n  var want = island ? /Aperture/ : /ControlCenter|CCUI/;\n  var all = views(\"UIWindow\") || [], wins = [], i;\n  for (i = 0; i < all.length; i++) {\n    if (!want.test(className(all[i]))) continue;\n    if (!island && (all[i].isHidden() || Number(all[i].alpha()) < 0.01)) continue;\n    wins.push(all[i]);\n  }\n  if (!wins.length) return;\n  done = true;\n  for (i = 0; i < wins.length; i++) {\n    var lines = String(wins[i].recursiveDescription()).split(\"\\n\");\n    log(\"[CCDump] cửa sổ \" + i + \" \" + className(wins[i]) + \" số_dòng=\" + lines.length);\n    for (var j = 0; j < lines.length && j < 500; j++) log(\"[CCDump] \" + lines[j]);\n  }\n  var mods = views(\"CCUIContentModuleContentContainerView\") || [];\n  log(\"[CCDump] modules=\" + mods.length);\n  if (!island && mods.length) layers(mods[0].layer(), 0, { n: 0 }, {});\n  log(\"[CCDump] Hoàn tất quét\");\n}\n\nlog(\"[CCDump] 1.7.0 sẵn sàng | mục tiêu=\" + String(pref(\"target\") || \"Trung tâm điều khiển\"));\nevery(3, run);\nonPrefs(function () { done = false; events = 0; log(\"[CCDump] Đổi mục tiêu=\" + String(pref(\"target\") || \"Trung tâm điều khiển\")); });\nonSwitch(function (s) { on = !!s; done = false; log(\"[CCDump] Công tắc: \" + (on ? \"BẬT\" : \"TẮT\")); });\n"
+}

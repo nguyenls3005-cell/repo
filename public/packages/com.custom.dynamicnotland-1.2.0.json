@@ -1,0 +1,21 @@
+{
+ "id": "com.custom.dynamicnotland",
+ "name": "DynamicNotLand",
+ "version": "1.2.0",
+ "author": "custom",
+ "description": "Nhẹ và mượt: ẩn Dynamic Island khi nghỉ (không có hoạt động), hiện lại ngay khi mở rộng hoặc có hoạt động. Ghi log đầy đủ trạng thái ẩn/hiện.",
+ "section": "Thanh trạng thái",
+ "prefs": [
+  {
+   "key": "hideMode",
+   "title": "Cách ẩn khi nghỉ",
+   "kind": "choice",
+   "default": "Ẩn hoàn toàn",
+   "options": [
+    "Ẩn hoàn toàn",
+    "Làm trong suốt (alpha 0)"
+   ]
+  }
+ ],
+ "script": "// DynamicNotLand 1.2.0 - Ẩn Dynamic Island khi nghỉ, hiện lại ngay khi mở rộng. Ghi log đầy đủ.\nvar enabled = true;\nvar stateMap = {}; // ptr -> {v, hidden, oldHidden, oldAlpha}\nvar errCount = 0;\n\nfunction dlog(msg) { log(\"[DynamicNotLand] \" + msg); }\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction hideMode() { return String(pref(\"hideMode\") || \"Ẩn hoàn toàn\"); }\n\nfunction syncContainer(container) {\n  if (!enabled || !container) return;\n  try {\n    var f = container.frame();\n    if (!f || f.length < 4) return;\n    var w = f[2], h = f[3];\n    if (w < 40 || h < 16) return;\n\n    var idle = (w <= 135 && h <= 42);\n    var k = ptr(container);\n    var rec = stateMap[k];\n    if (!rec) {\n      rec = stateMap[k] = {\n        v: container,\n        hidden: false,\n        oldHidden: !!container.isHidden(),\n        oldAlpha: Number(container.alpha()) || 1.0\n      };\n      whenGone(container, \"setHidden:\", 0);\n      dlog(\"Phát hiện container đảo \" + k + \" frame=\" + Math.round(w) + \"x\" + Math.round(h) + \" idle=\" + idle);\n    }\n\n    if (idle && !rec.hidden) {\n      rec.hidden = true;\n      var mode = hideMode();\n      var useAlpha = (mode === \"Làm trong suốt (alpha 0)\");\n      if (useAlpha) container.setAlpha_(0.0);\n      else container.setHidden_(true);\n      dlog(\"Đã ẩn đảo (\" + mode + \") \" + Math.round(w) + \"x\" + Math.round(h));\n    } else if (!idle && rec.hidden) {\n      rec.hidden = false;\n      container.setHidden_(false);\n      container.setAlpha_(rec.oldAlpha > 0.01 ? rec.oldAlpha : 1.0);\n      dlog(\"Đã hiện lại đảo \" + Math.round(w) + \"x\" + Math.round(h));\n    }\n  } catch (e) {\n    if (errCount++ < 20) dlog(\"Lỗi syncContainer: \" + e);\n  }\n}\n\nfunction restore() {\n  var n = Object.keys(stateMap).length;\n  for (var k in stateMap) {\n    var rec = stateMap[k];\n    try {\n      rec.v.setHidden_(rec.oldHidden);\n      rec.v.setAlpha_(rec.oldAlpha > 0.01 ? rec.oldAlpha : 1.0);\n    } catch (_) {}\n  }\n  stateMap = {};\n  if (n > 0) dlog(\"Đã khôi phục \" + n + \" container đảo\");\n}\n\nfunction refresh() {\n  if (!enabled) return;\n  try {\n    var list = views(\"SBSystemApertureContainerView\") || [];\n    for (var i = 0; i < list.length; i++) syncContainer(list[i]);\n  } catch (e) {\n    if (errCount++ < 20) dlog(\"Lỗi refresh: \" + e);\n  }\n}\n\nvar hk = hook(\"SBSystemApertureContainerView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  syncContainer(self);\n});\ndlog(\"1.2.0 sẵn sàng | chế độ=\" + hideMode() + \" hook=\" + !!hk);\n\nafter(0.8, refresh);\nonPrefs(function () {\n  dlog(\"Đổi cài đặt: chế độ=\" + hideMode());\n  restore();\n  refresh();\n});\nonSwitch(function (s) {\n  enabled = !!s;\n  dlog(\"Công tắc: \" + (enabled ? \"BẬT\" : \"TẮT\"));\n  if (enabled) refresh(); else restore();\n});\n"
+}

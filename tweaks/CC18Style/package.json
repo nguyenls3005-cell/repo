@@ -1,24 +1,24 @@
 {
   "id": "com.custom.cc18style",
   "name": "CC18 Style",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "author": "custom",
-  "description": "iOS 18 Control Center module geometry matching actual iOS 27.2.1 CC containers (CCUIContentModuleContentContainerView, CCUIPodLayoutView, MediaControlsModuleSessionView, _CCUIBaseSliderContentView). No recipeName bridge errors.",
-  "section": "Control Center",
+  "description": "Đưa bo góc các ô Trung tâm điều khiển về kiểu iOS 18 chuẩn các container trên iOS 27.2.1. Ghi log đầy đủ mọi thay đổi bo góc.",
+  "section": "Trung tâm điều khiển",
   "prefs": [
     {
       "key": "shape",
-      "title": "Shape",
+      "title": "Kiểu bo góc",
       "kind": "choice",
       "default": "iOS 18",
       "options": [
         "iOS 18",
-        "Original CC18 (25)"
+        "CC18 gốc (25)"
       ]
     },
     {
       "key": "largeRadius",
-      "title": "2x2 corner radius",
+      "title": "Độ bo góc ô lớn 2x2",
       "kind": "slider",
       "default": 32,
       "min": 20,

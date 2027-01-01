@@ -1,14 +1,14 @@
 {
   "id": "com.custom.shimastyle",
   "name": "ShimaStyle",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "author": "34306",
-  "description": "Ảnh nền đảo, ẩn lớp nền đen đè lên ảnh. Viên đen che camera do LiquidIsland quản lý.",
-  "section": "Status Bar",
+  "description": "Gắn ảnh nền cho Dynamic Island, ẩn lớp nền đen đè lên ảnh. Ổn định với LiquidIsland và ghi log đầy đủ.",
+  "section": "Thanh trạng thái",
   "prefs": [
     {
       "key": "customBackgroundEnabled",
-      "title": "Custom background",
+      "title": "Bật ảnh nền tùy chỉnh",
       "kind": "switch",
       "default": true
     },
@@ -24,24 +24,24 @@
     },
     {
       "key": "imagePreset",
-      "title": "Image preset",
+      "title": "Ảnh mẫu có sẵn",
       "kind": "choice",
-      "default": "Orange Ocean (Pexels)",
+      "default": "Đại dương cam (Pexels)",
       "options": [
-        "Orange Ocean (Pexels)",
-        "Custom URL / Path",
-        "None"
+        "Đại dương cam (Pexels)",
+        "Đường dẫn / URL tùy chỉnh",
+        "Không dùng"
       ]
     },
     {
       "key": "customBackgroundImagePath",
-      "title": "Custom image path or URL",
+      "title": "Đường dẫn hoặc URL ảnh tùy chỉnh",
       "kind": "text",
       "default": "https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640"
     },
     {
       "key": "backgroundOpacity",
-      "title": "Background opacity",
+      "title": "Độ mờ đục ảnh nền",
       "kind": "slider",
       "default": 0.85,
       "min": 0.1,
@@ -50,12 +50,12 @@
     },
     {
       "key": "borderStyle",
-      "title": "Border",
+      "title": "Kiểu viền",
       "kind": "choice",
-      "default": "None",
+      "default": "Không viền",
       "options": [
-        "None",
-        "White Glass"
+        "Không viền",
+        "Viền kính trắng"
       ]
     }
   ]

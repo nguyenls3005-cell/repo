@@ -1,10 +1,10 @@
 {
   "id": "com.custom.camerawheel",
   "name": "CameraWheel",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "author": "custom",
-  "section": "Utilities",
-  "description": "Camera Control: nhấn nhẹ mở, trượt chọn, nhấn mạnh 2 lần chạy (1 lần = mục kế). Sửa lỗi bấm 1 lần đã chạy app.",
+  "section": "Tiện ích",
+  "description": "Camera Control: nhấn nhẹ mở menu, trượt để chọn, nhấn mạnh 2 lần để chạy (1 lần = mục kế). Ghi log đầy đủ mọi thao tác.",
   "prefs": [
     {
       "key": "mode",
@@ -57,7 +57,7 @@
     },
     {
       "key": "debugLog",
-      "title": "Ghi log sự kiện Camera Control",
+      "title": "Ghi log chi tiết sự kiện Camera Control",
       "kind": "switch",
       "default": true
     },
