@@ -65,12 +65,12 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "10.0.1",
+   "version": "11.1.0",
    "author": "custom (port từ DAN9 liquid-island-src)",
-   "description": "Liquid Glass theo bản gốc của DAN9 (UIGlassEffect Clear + gradient đen đỉnh), xử lý nền đen sóng âm.",
+   "description": "Liquid Glass Island theo giao diện của DAN9. Bật là dùng, không cần chỉnh.",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-10.0.1.json",
-   "sha256": "25d2d8de506841a47f90f9aa8edfde9bacb824b3ecb3033412762e1fcfe784b3"
+   "file": "packages/com.custom.liquidisland-11.1.0.json",
+   "sha256": "c9a47e00c1e3162baa05fc6ea14dbd790001230c432e71348f336ba0cf8e096d"
   },
   {
    "id": "com.custom.shimastyle",

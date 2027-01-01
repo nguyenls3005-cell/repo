@@ -1,65 +1,14 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "10.0.1",
+  "version": "11.1.0",
   "author": "custom (port từ DAN9 liquid-island-src)",
-  "description": "Liquid Glass theo bản gốc của DAN9 (UIGlassEffect Clear + gradient đen đỉnh), xử lý nền đen sóng âm.",
+  "description": "Liquid Glass Island theo giao diện của DAN9. Bật là dùng, không cần chỉnh.",
   "section": "Status Bar",
   "prefs": [
     {
-      "key": "clarity",
-      "title": "Độ trong của kính (%)",
-      "kind": "slider",
-      "default": 98,
-      "min": 0,
-      "max": 100,
-      "step": 1
-    },
-    {
-      "key": "gIdle",
-      "title": "Gradient đỉnh - Thu gọn (%)",
-      "kind": "slider",
-      "default": 3,
-      "min": 0,
-      "max": 60,
-      "step": 1
-    },
-    {
-      "key": "gCompact",
-      "title": "Gradient đỉnh - Vừa (%)",
-      "kind": "slider",
-      "default": 8,
-      "min": 0,
-      "max": 60,
-      "step": 1
-    },
-    {
-      "key": "gExpanded",
-      "title": "Gradient đỉnh - Mở rộng (%)",
-      "kind": "slider",
-      "default": 6,
-      "min": 0,
-      "max": 60,
-      "step": 1
-    },
-    {
       "key": "sensorCap",
-      "title": "Giữ viên đen che camera + cảm biến khi thu gọn",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "capWidth",
-      "title": "Bề ngang viên đen (%)",
-      "kind": "slider",
-      "default": 70,
-      "min": 40,
-      "max": 100,
-      "step": 1
-    },
-    {
-      "key": "waveFix",
-      "title": "Xoá nền đen sóng âm",
+      "title": "Giữ viên đen che camera (tự đo kích thước đảo)",
       "kind": "switch",
       "default": true
     }
