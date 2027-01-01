@@ -1,10 +1,10 @@
 {
   "id": "com.custom.camerawheel",
   "name": "CameraWheel",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "author": "custom",
   "section": "Tiện ích",
-  "description": "Camera Control: nhấn nhẹ mở menu, chọn kiểu vuốt (1 lần = 1 mục hoặc kéo liên tục), nhấn mạnh 2 lần để chạy (1 lần = mục kế). Ghi log đầy đủ.",
+  "description": "Camera Control: tự bật ActiveScanningMode để vuốt/nhấn nhẹ ngay trên Màn hình chính, chọn kiểu vuốt (1 lần = 1 mục hoặc kéo liên tục), nhấn mạnh 2 lần chạy (1 lần = mục kế). Ghi log đầy đủ.",
   "prefs": [
     {
       "key": "mode",

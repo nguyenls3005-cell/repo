@@ -1,9 +1,9 @@
 {
   "id": "com.custom.battery26",
   "name": "Battery26",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "custom",
-  "description": "Icon pin chuẩn 100% iOS 26: thân pin lớn đầy đặn, bo góc continuous, viền & đầu pin sắc nét, tùy chỉnh kích thước (%), % rõ giữa thân và tia sét sạc tự đổi đen/trắng theo nền.",
+  "description": "Icon pin chuẩn thanh trạng thái iOS 26 (25.0×13.0pt, bo góc continuous 4.33pt, đầu pin 1.33×4.0pt): chế độ viền sắc nét hoặc % trong thân với tia sét sạc tự đổi màu theo nền.",
   "section": "Thanh trạng thái",
   "prefs": [
     {
@@ -11,15 +11,6 @@
       "title": "Hiện % trong icon pin",
       "kind": "switch",
       "default": true
-    },
-    {
-      "key": "scale",
-      "title": "Kích thước icon pin (%)",
-      "kind": "slider",
-      "default": 108,
-      "min": 95,
-      "max": 125,
-      "step": 1
     },
     {
       "key": "color",

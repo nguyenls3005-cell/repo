@@ -1,11 +1,13 @@
-// Battery26 1.3.0 - Icon pin chuẩn 100% iOS 26 (lớn đầy đặn, bo góc continuous chuẩn, viền sắc nét, tia sét sạc đen/trắng đúng nền, tùy chỉnh kích thước %).
+// Battery26 1.4.0 - Icon pin chuẩn thanh trạng thái iOS 26 (25.0x13.0pt, gap 1.33pt, đầu pin 1.33x4.0pt, bo góc continuous 4.33pt).
+// Bỏ hoàn toàn tùy chỉnh kích thước (scale). Cải thiện dò màu nền để tia sét sạc đổi đen/trắng đồng nhất.
 var enabled = true, busy = false;
 var NAMES = ["_UIBatteryView", "STUIBatteryView", "_UIStaticBatteryView", "STUIStatusBarStaticBatteryView"];
 var recs = {}, state = null, said = {}, pending = false, lastStateKey = "", lastViewCount = -1;
 
-// Tỷ lệ chuẩn iOS 26 trên màn hình ~402x874 (lớn hơn bản 1.2.1 để ngang tầm icon Wi-Fi/sóng)
-var BASE_BODY_W = 28.0, BASE_BODY_H = 14.2, BASE_GAP = 1.2, BASE_PIN_W = 1.75, BASE_PIN_H = 5.0;
-var BASE_TOTAL_W = BASE_BODY_W + BASE_GAP + BASE_PIN_W; // 30.95pt
+// Tỷ lệ gốc iOS 26 trên màn hình 402x874 (tổng 27.66 x 13.0pt)
+var BODY_W = 25.0, BODY_H = 13.0, PIN_GAP = 1.33, PIN_W = 1.33, PIN_H = 4.0;
+var TOTAL_W = BODY_W + PIN_GAP + PIN_W; // 27.66pt
+var BODY_RADIUS = 4.33; // h / 3 continuous corners
 
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
@@ -16,12 +18,6 @@ function flag(key, def) {
   var v = pref(key);
   if (v === undefined || v === null || v === "") return def;
   return !(v === false || v === 0 || v === "0" || v === "false");
-}
-
-function getScalePref() {
-  var raw = Number(pref("scale"));
-  if (!(raw >= 80 && raw <= 150)) return 1.08;
-  return raw / 100;
 }
 
 function readState() {
@@ -72,9 +68,9 @@ function visible(v) { return !v.isHidden() && Number(v.alpha()) > 0.01; }
 
 function findRef(view) {
   var p = view.superview();
-  for (var up = 0; p && up < 3; up++, p = p.superview()) {
+  for (var up = 0; p && up < 6; up++, p = p.superview()) {
     var queue = [p], text = null;
-    for (var i = 0; i < queue.length && i < 60; i++) {
+    for (var i = 0; i < queue.length && i < 120; i++) {
       var v = queue[i], name = className(v);
       if (/BatteryView/.test(name) || !visible(v)) continue;
       if (/SignalView/.test(name)) return { v: v, sel: "activeColor" };
@@ -192,23 +188,23 @@ function draw(rec) {
   if (!(b[2] > 5 && b[3] > 5)) return;
   hideStock(rec);
   if (!state || !(state.level >= 0)) return;
-  var fg = foreground(rec), percent = flag("showPercent", true), userScale = getScalePref();
+  var fg = foreground(rec), percent = flag("showPercent", true);
   var pct = Math.round(state.level * 100);
-  var key = [Math.round(b[2] * 10), Math.round(b[3] * 10), pct, state.charging, state.low, percent, Math.round(userScale * 100), String(fg.c)].join("|");
+  var key = [Math.round(b[2] * 10), Math.round(b[3] * 10), pct, state.charging, state.low, percent, String(fg.c)].join("|");
   if (rec.key === key) return;
   rec.key = key;
 
   var C = cls("UIColor");
-  // Chuẩn kích thước lớn của iOS 26 (áp dụng trực tiếp userScale, không ép nhỏ theo khung iOS 27 cũ)
-  var s = userScale;
-  if (b[2] < 22 || b[3] < 10) s = Math.min(b[2] / BASE_TOTAL_W, b[3] / BASE_BODY_H);
+  // Chuẩn đúng kích thước gốc iOS 26 (25.0x13.0pt, tổng 27.66x13.0pt), chỉ thu nhỏ nếu khung quá bé
+  var s = 1.0;
+  if (b[2] < 24 || b[3] < 11) s = Math.min(b[2] / TOTAL_W, b[3] / BODY_H);
 
-  var w = BASE_BODY_W * s, h = BASE_BODY_H * s;
-  var gap = BASE_GAP * s, pw = BASE_PIN_W * s, ph = BASE_PIN_H * s;
+  var w = BODY_W * s, h = BODY_H * s;
+  var gap = PIN_GAP * s, pw = PIN_W * s, ph = PIN_H * s;
   var totalW = w + gap + pw;
   var x = (b[2] - totalW) / 2, y = (b[3] - h) / 2;
 
-  var tone = state.charging ? C.colorWithRed_green_blue_alpha_(0.19, 0.80, 0.35, 1.0) // xanh iOS 26
+  var tone = state.charging ? C.colorWithRed_green_blue_alpha_(0.20, 0.78, 0.35, 1.0) // #34C759 xanh sạc iOS
     : state.low ? C.systemYellowColor()
     : pct <= 20 ? C.systemRedColor() : null;
   var toneName = state.charging ? "xanh-sạc" : (state.low ? "vàng-tiết-kiệm" : (pct <= 20 ? "đỏ-yếu" : "theo-status-bar"));
@@ -216,7 +212,7 @@ function draw(rec) {
   var ink = (tone && state.level > 0.45)
     ? (state.low && !state.charging ? C.blackColor() : C.whiteColor())
     : (fg.light ? C.blackColor() : C.whiteColor());
-  var dim = fg.c.colorWithAlphaComponent_(0.38);
+  var dim = fg.c.colorWithAlphaComponent_(0.35);
 
   rec.host.setFrame_(b);
   rec.group.setFrame_([0, 0, b[2], b[3]]);
@@ -226,9 +222,9 @@ function draw(rec) {
   rec.bolt.layer().setCompositingFilter_(cut);
 
   rec.body.setFrame_([x, y, w, h]);
-  rec.body.layer().setCornerRadius_(h * 0.35); // bo góc mềm chuẩn iOS 26
+  rec.body.layer().setCornerRadius_(BODY_RADIUS * s); // bo góc continuous 4.33pt chuẩn iOS 26
   rec.pin.setFrame_([x + w + gap, y + (h - ph) / 2, pw, ph]);
-  rec.pin.layer().setCornerRadius_(1.45 * s);
+  rec.pin.layer().setCornerRadius_(1.33 * s);
   rec.pin.setBackgroundColor_(percent && pct >= 99 ? (tone || fg.c) : dim);
 
   var boltColorName = "-";
@@ -239,32 +235,32 @@ function draw(rec) {
     rec.fill.setFrame_([0, 0, fillW, h]);
     rec.fill.layer().setCornerRadius_(0);
 
-    var boltW = state.charging ? 6.4 * s : 0;
-    var padR = state.charging ? 1.2 * s : 0;
+    var boltW = state.charging ? 5.8 * s : 0;
+    var padR = state.charging ? 1.1 * s : 0;
     var lblX = x + (state.charging ? 0.8 * s : 0);
-    var lblW = w - boltW - padR - (state.charging ? 0.4 * s : 0);
-    var fontSize = (pct >= 100 ? (state.charging ? 8.8 : 9.8) : (state.charging ? 10.0 : 10.9)) * s;
+    var lblW = w - boltW - padR - (state.charging ? 0.3 * s : 0);
+    var fontSize = (pct >= 100 ? (state.charging ? 8.2 : 9.0) : (state.charging ? 9.2 : 10.0)) * s;
 
     rec.label.setFrame_([lblX, y - 0.1 * s, lblW, h]);
-    rec.label.setFont_(fontOf(fontSize, 0.56));
+    rec.label.setFont_(fontOf(fontSize, 0.58));
     rec.label.setText_(String(pct));
     rec.label.setTextColor_(ink);
 
-    rec.bolt.setFrame_([x + w - boltW - padR, y + 2.2 * s, boltW, h - 4.4 * s]);
+    rec.bolt.setFrame_([x + w - boltW - padR, y + 2.1 * s, boltW, h - 4.2 * s]);
     rec.bolt.setTintColor_(ink);
     boltColorName = "destOut";
   } else {
-    rec.body.layer().setBorderWidth_(1.32 * s);
-    rec.body.layer().setBorderColor_(fg.c.colorWithAlphaComponent_(0.40).CGColor());
+    rec.body.layer().setBorderWidth_(1.0 * s);
+    rec.body.layer().setBorderColor_(fg.c.colorWithAlphaComponent_(0.35).CGColor());
     rec.body.setBackgroundColor_(C.clearColor());
     var inset = 2.0 * s;
     var innerW = Math.max(2.0 * s, (w - inset * 2) * state.level);
     rec.fill.setFrame_([inset, inset, innerW, h - inset * 2]);
-    rec.fill.layer().setCornerRadius_(h * 0.21);
+    rec.fill.layer().setCornerRadius_(2.33 * s);
 
-    rec.bolt.setFrame_([x + (w - 11.2 * s) / 2, y + 0.7 * s, 11.2 * s, h - 1.4 * s]);
-    // Nền sáng + pin chưa qua giữa -> tia sét đen; nền tối hoặc pin đã phủ xanh qua giữa -> tia sét trắng
-    var boltWhite = fg.light || (state.level > 0.55 && tone && !(state.low && !state.charging));
+    rec.bolt.setFrame_([x + (w - 10.2 * s) / 2, y + 0.9 * s, 10.2 * s, h - 1.8 * s]);
+    // Nền trắng (fg.light=false) và pin chưa phủ quá giữa -> tia sét đen; nền tối hoặc pin đã phủ xanh qua giữa -> tia sét trắng
+    var boltWhite = fg.light || (state.level > 0.50 && tone && !(state.low && !state.charging));
     rec.bolt.setTintColor_(boltWhite ? C.whiteColor() : C.blackColor());
     boltColorName = boltWhite ? "trắng" : "đen";
   }
@@ -273,7 +269,7 @@ function draw(rec) {
   rec.label.setHidden_(!percent);
   rec.bolt.setHidden_(!state.charging);
 
-  blog("Vẽ " + className(view) + " pct=" + pct + "% màu=" + toneName + " bolt=" + boltColorName + " fgSrc=" + fg.src + " show%=" + percent + " scale=" + Math.round(s * 100) + "% body=" + w.toFixed(1) + "x" + h.toFixed(1) + " bounds=" + b[2].toFixed(1) + "x" + b[3].toFixed(1));
+  blog("Vẽ " + className(view) + " pct=" + pct + "% màu=" + toneName + " bolt=" + boltColorName + " fgSrc=" + fg.src + " show%=" + percent + " body=" + w.toFixed(1) + "x" + h.toFixed(1) + " bounds=" + b[2].toFixed(1) + "x" + b[3].toFixed(1));
 }
 
 function run(view) {
@@ -330,7 +326,7 @@ function schedule() {
   after(0.05, function () { runAll(); after(0.35, function () { pending = false; runAll(); }); });
 }
 
-["_UIStatusBarSignalView", "STUIStatusBarSignalView"].forEach(function (name) {
+["_UIStatusBarSignalView", "STUIStatusBarSignalView", "STUIStatusBarCellularSignalView"].forEach(function (name) {
   if (!cls(name)) return;
   try {
     hook(name, "setActiveColor:", function (self, orig) { orig(); schedule(); });
@@ -355,8 +351,8 @@ after(0.5, runAll);
 after(8.0, function () { if (enabled && lastViewCount <= 0) blog("KHÔNG TÌM THẤY view pin - hãy gửi log này kèm CCDump để bổ sung tên lớp"); });
 every(0.5, runAll);
 onPrefs(function () {
-  blog("Đổi cài đặt: showPercent=" + flag("showPercent", true) + " scale=" + Math.round(getScalePref() * 100) + "% color=" + String(pref("color") || "Tự động"));
-  for (var k in recs) recs[k].key = "";
+  blog("Đổi cài đặt: showPercent=" + flag("showPercent", true) + " color=" + String(pref("color") || "Tự động"));
+  for (var k in recs) { recs[k].key = ""; recs[k].ref = null; }
   lastStateKey = "";
   runAll();
 });
@@ -365,4 +361,4 @@ onSwitch(function (s) {
   blog("Công tắc: " + (enabled ? "BẬT" : "TẮT"));
   if (enabled) runAll(); else restore();
 });
-blog("1.3.0 sẵn sàng | showPercent=" + flag("showPercent", true) + " scale=" + Math.round(getScalePref() * 100) + "% color=" + String(pref("color") || "Tự động"));
+blog("1.4.0 sẵn sàng | showPercent=" + flag("showPercent", true) + " color=" + String(pref("color") || "Tự động"));

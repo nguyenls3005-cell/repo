@@ -1,4 +1,5 @@
-// CameraWheel 3.3.0 - Ghi log đầy đủ mọi thao tác Camera Control (light press, vuốt, hard press 1x/2x, volume, mở/đóng/chạy/chặn).
+// CameraWheel 3.4.0 - Tự giữ assertion requestActiveScanningModeForReason: trên SBCaptureHardwareButton
+// để Camera Control nhận sự kiện vuốt (stage=1/2) ngay trên Màn hình chính, không cần vào Trợ năng.
 var enabled = true;
 var ACT = "SBCaptureHardwareButtonAppActivator";
 var RECOG = "SBCaptureHardwareButtonFullPressRecognizer";
@@ -9,6 +10,7 @@ var lastLight = 0, lastHard = 0, lastSlide = 0, slideAnchor = null, slideLocked 
 var logBudget = 0, volume = false, lastPosLog = 0;
 var downSerial = 0, countedSerial = -1, openedAt = 0, ranAt = 0, lastPressAt = 0, lastAny = 0, tapTurn = 0;
 var lastArm = 0;
+var hwBtn = null, scanAssertion = null, lastScanTry = 0;
 
 var BUILTIN = {
   camera: { label: "CAMERA", app: "com.apple.camera" },
@@ -35,6 +37,46 @@ function dlog(msg, force) {
   log("[CameraWheel] " + msg);
 }
 
+function useLightControl() {
+  var m = String(pref("mode") || "");
+  return m.indexOf("Âm lượng") !== 0;
+}
+
+function releaseScanAssertion(reason) {
+  if (!scanAssertion) return;
+  try {
+    if (scanAssertion.respondsToSelector_("invalidate")) scanAssertion.invalidate();
+    dlog("Đã giải phóng scanAssertion (lý do=" + (reason || "?") + ")", true);
+  } catch (e) { dlog("LỖI invalidate scanAssertion: " + e, true); }
+  scanAssertion = null;
+}
+
+function ensureActiveScan(reason) {
+  if (!enabled || !useLightControl()) {
+    releaseScanAssertion("tắt hoặc chế độ âm lượng");
+    return;
+  }
+  if (!hwBtn || scanAssertion) return;
+  var now = Date.now();
+  if (now - lastScanTry < 2000) return;
+  lastScanTry = now;
+  try {
+    if (hwBtn.respondsToSelector_("requestActiveScanningModeForReason:")) {
+      var a = hwBtn.requestActiveScanningModeForReason_("CameraWheel");
+      if (a) {
+        scanAssertion = a;
+        dlog("BẬT ActiveScanningMode THÀNH CÔNG (" + (reason || "?") + ") -> " + String(a), true);
+      } else {
+        dlog("requestActiveScanningModeForReason: trả về null (" + (reason || "?") + ")", true);
+      }
+    } else {
+      dlog("SBCaptureHardwareButton không hỗ trợ requestActiveScanningModeForReason:", true);
+    }
+  } catch (e) {
+    dlog("LỖI requestActiveScanningModeForReason: " + e, true);
+  }
+}
+
 function items() {
   var raw = String(pref("slots") || "camera,flashlight,photos,screenshot,music,facebook").split(",");
   var out = [];
@@ -52,10 +94,6 @@ function items() {
   return out.length ? out : [BUILTIN.camera];
 }
 
-function useLightControl() {
-  var m = String(pref("mode") || "");
-  return m.indexOf("Âm lượng") !== 0;
-}
 function noWrap() { return !flag("wrap", false); }
 function isSingleStepSlide() { return String(pref("slideMode") || "Kéo liên tục") === "Kéo một cái chuyển một mục"; }
 
@@ -351,10 +389,22 @@ hook(RECOG, "_shouldReceiveDynamicButton:", function (self, orig, button) {
   return answer;
 });
 
+hook(HW, "_reevaluateButtonScanState", function (self, orig) {
+  hwBtn = self;
+  orig();
+  ensureActiveScan("_reevaluateButtonScanState");
+});
+hook(HW, "physicalButtonSceneOverridesDidChange:", function (self, orig, arg) {
+  hwBtn = self;
+  orig();
+  ensureActiveScan("sceneOverridesDidChange");
+});
 hook(HW, "_handleButtonDownAtTimestamp:isAccessibilityEvent:", function (self, orig, ts, isAcc) {
+  hwBtn = self;
   downSerial++;
   if (!passThrough()) dlog("hwDown #" + downSerial + " ts=" + ts + " isAcc=" + isAcc + " shown=" + shown, true);
   orig();
+  ensureActiveScan("hwDown");
 });
 hook(HW, "_handleButtonUpAtTimestamp:forDownTimestamp:isAccessibilityEvent:", function (self, orig, ts, downTs, isAcc) {
   if (!passThrough()) dlog("hwUp #" + downSerial + " dt=" + (Number(ts) - Number(downTs)), true);
@@ -391,14 +441,17 @@ var up = hook("SBVolumeControl", "increaseVolume", onVolume(-1));
 var down = hook("SBVolumeControl", "decreaseVolume", onVolume(1));
 volume = !!(up && down);
 
-dlog("3.3.0 sẵn sàng | slideMode=" + String(pref("slideMode") || "Kéo liên tục") + " window=" + !!win + " activate=" + !!a + " launch=" + !!b + " volume=" + volume + " lightMode=" + useLightControl() + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap() + " debugLog=" + flag("debugLog", true), true);
+dlog("3.4.0 sẵn sàng | slideMode=" + String(pref("slideMode") || "Kéo liên tục") + " window=" + !!win + " activate=" + !!a + " launch=" + !!b + " volume=" + volume + " lightMode=" + useLightControl() + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap() + " debugLog=" + flag("debugLog", true), true);
+after(1.5, function () { ensureActiveScan("startup"); });
 onPrefs(function () {
   logBudget = 0;
   dlog("Đổi cài đặt: mode=" + String(pref("mode")) + " slideMode=" + String(pref("slideMode") || "Kéo liên tục") + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap(), true);
   close("đổi cài đặt");
+  ensureActiveScan("onPrefs");
 });
 onSwitch(function (s) {
   enabled = !!s;
   dlog("Công tắc: " + (enabled ? "BẬT" : "TẮT"), true);
-  if (!enabled) close("tắt tweak");
+  if (!enabled) { close("tắt tweak"); releaseScanAssertion("tắt tweak"); }
+  else ensureActiveScan("bật tweak");
 });

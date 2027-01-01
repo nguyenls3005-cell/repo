@@ -5,22 +5,22 @@
   {
    "id": "com.custom.battery26",
    "name": "Battery26",
-   "version": "1.3.0",
+   "version": "1.4.0",
    "author": "custom",
-   "description": "Icon pin chuẩn 100% iOS 26: thân pin lớn đầy đặn, bo góc continuous, viền & đầu pin sắc nét, tùy chỉnh kích thước (%), % rõ giữa thân và tia sét sạc tự đổi đen/trắng theo nền.",
+   "description": "Icon pin chuẩn thanh trạng thái iOS 26 (25.0×13.0pt, bo góc continuous 4.33pt, đầu pin 1.33×4.0pt): chế độ viền sắc nét hoặc % trong thân với tia sét sạc tự đổi màu theo nền.",
    "section": "Thanh trạng thái",
-   "file": "packages/com.custom.battery26-1.3.0.json",
-   "sha256": "e67328de3dff2e6c03594878dbd9bc30e074d1fb44718997ac60d8b05105ac22"
+   "file": "packages/com.custom.battery26-1.4.0.json",
+   "sha256": "38c190dd23a6ffb89d1655235b83e6bfbc76e2d5ab7ebb57f7de5738e360f600"
   },
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "3.3.0",
+   "version": "3.4.0",
    "author": "custom",
-   "description": "Camera Control: nhấn nhẹ mở menu, chọn kiểu vuốt (1 lần = 1 mục hoặc kéo liên tục), nhấn mạnh 2 lần để chạy (1 lần = mục kế). Ghi log đầy đủ.",
+   "description": "Camera Control: tự bật ActiveScanningMode để vuốt/nhấn nhẹ ngay trên Màn hình chính, chọn kiểu vuốt (1 lần = 1 mục hoặc kéo liên tục), nhấn mạnh 2 lần chạy (1 lần = mục kế). Ghi log đầy đủ.",
    "section": "Tiện ích",
-   "file": "packages/com.custom.camerawheel-3.3.0.json",
-   "sha256": "6a7e7dc48896b070ef3518a574b946ac334409939ea3715f2c4b5d85a84e8a06"
+   "file": "packages/com.custom.camerawheel-3.4.0.json",
+   "sha256": "c37ea4b3dc21c58bde6231821dd0d21b907edd6a3bad0c2072f0560a8b112b56"
   },
   {
    "id": "com.custom.cc18style",
