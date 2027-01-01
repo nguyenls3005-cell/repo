@@ -15,12 +15,12 @@
   {
    "id": "com.custom.ccdump",
    "name": "CCDump",
-   "version": "1.4.0",
+   "version": "1.5.0",
    "author": "custom",
-   "description": "Read-only: ghi cây view của Control Center / đảo, hoặc method của nút Camera Control, vào log jinsb.",
+   "description": "Read-only: ghi cây view của Control Center / đảo, hoặc sự kiện nút Camera Control, vào log jinsb.",
    "section": "Debug",
-   "file": "packages/com.custom.ccdump-1.4.0.json",
-   "sha256": "392fe2df897ee5e5589f0ac6bf22f952ed51486c15db5c63fd7971b6ae4c4942"
+   "file": "packages/com.custom.ccdump-1.5.0.json",
+   "sha256": "d1cbbbc5d77aae776aab885ce1bbf353f56229e14abefae68781d7e43120199d"
   },
   {
    "id": "com.custom.camerawheel",
@@ -65,12 +65,12 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "6.0.0",
+   "version": "7.0.0",
    "author": "custom",
-   "description": "Đảo mở rộng thành kính Liquid Glass của iOS, đen ở trên và trong dần xuống. Tắt ShimaStyle để thấy.",
+   "description": "Đảo mở rộng: đen ở trên, trong suốt dần xuống. Thu gọn giữ nguyên gốc.",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-6.0.0.json",
-   "sha256": "178ec38dae830695a52ba2c68193d9ce8fdbf88911aa4defc7d78248eae05012"
+   "file": "packages/com.custom.liquidisland-7.0.0.json",
+   "sha256": "ba3374daf99c5376dc8cdf3ef2746c98375d738c37ef139585fbcc7f2ac2eea2"
   },
   {
    "id": "com.custom.shimastyle",

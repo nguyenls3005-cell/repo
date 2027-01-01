@@ -1,4 +1,4 @@
-// CCDump 1.4.0 - read-only view tree logger with cycle guard (fixes RangeError: Maximum call stack size exceeded).
+// CCDump 1.5.0 - read-only view tree logger with cycle guard (fixes RangeError: Maximum call stack size exceeded).
 var on = true, done = false;
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
@@ -17,37 +17,20 @@ function layers(l, depth, out, seen) {
   try { subs = l.sublayers() || []; } catch (_) { subs = []; }
   for (var i = 0; i < subs.length; i++) layers(subs[i], depth + 1, out, seen);
 }
-function dumpText(title, text) {
-  var lines = String(text).split("\n");
-  log("[D] == " + title + " lines=" + lines.length);
-  for (var j = 0; j < lines.length && j < 400; j++) log("[D] " + lines[j]);
-}
-// Chỉ đọc: liệt kê method/ivar của nút Camera Control để tìm chỗ bắt light press và vuốt.
-function camera() {
-  ["SBCaptureHardwareButtonFullPressRecognizer", "_UIAbstractDynamicButtonGestureRecognizer", "SBCaptureHardwareButton", "SBCaptureHardwareButtonAppActivator", "SBCaptureButtonDispatchingDeferrer",
-   "SBCaptureButtonSuppressionManager", "SBCaptureButtonAppConfigurationCoordinator"].forEach(function (name) {
-    try {
-      var c = cls(name);
-      if (c) dumpText(name + " methods", c._shortMethodDescription()); else log("[D] không có " + name);
-    } catch (e) { log("[D] " + name + ": " + e); }
-  });
-  try {
-    var button = cls("UIApplication").sharedApplication().captureHardwareButton();
-    var ivars = String(button._ivarDescription());
-    dumpText("button ivars", ivars);
-    dumpText("recognizer ivars", button.valueForKey_("captureButtonRecognizer")._ivarDescription());
-    var found, re = /(_\w*(?:Recognizer|Gesture|Interaction|Observer|Monitor)\w*)/g, seen = {};
-    while ((found = re.exec(ivars))) {
-      if (seen[found[1]]) continue;
-      seen[found[1]] = 1;
-      try { log("[D] " + found[1] + " = " + String(button.valueForKey_(found[1].slice(1)))); } catch (_) {}
+// Chỉ đọc: ghi các sự kiện nút Camera Control mà SpringBoard nhận được, để tìm light press.
+var events = 0;
+["Began", "Changed", "Ended", "Cancelled"].forEach(function (phase) {
+  hook("SBCaptureHardwareButtonFullPressRecognizer", "_dynamicButtons" + phase + ":withEvent:", function (self, orig, buttons, event) {
+    orig();
+    if (on && String(pref("target")) === "Camera Control" && events < 80) {
+      events++;
+      log("[D] nút " + phase + " " + String(buttons) + " | " + String(event));
     }
-  } catch (e) { log("[D] captureHardwareButton: " + e); }
-  log("[D] end");
-}
+  });
+});
 function run() {
   if (!on || done) return;
-  if (String(pref("target")) === "Camera Control") { done = true; camera(); return; }
+  if (String(pref("target")) === "Camera Control") { done = true; log("[D] sẵn sàng: bấm nhẹ, vuốt, rồi bấm hẳn nút Camera Control"); return; }
   var island = String(pref("target")) === "Dynamic Island";
   var want = island ? /Aperture/ : /ControlCenter|CCUI/;
   var all = views("UIWindow") || [], wins = [], i;
@@ -69,5 +52,5 @@ function run() {
   log("[D] end");
 }
 every(3, run);
-onPrefs(function () { done = false; });
+onPrefs(function () { done = false; events = 0; });
 onSwitch(function (s) { on = !!s; done = false; });

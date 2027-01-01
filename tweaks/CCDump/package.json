@@ -1,9 +1,9 @@
 {
   "id": "com.custom.ccdump",
   "name": "CCDump",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "custom",
-  "description": "Read-only: ghi cây view của Control Center / đảo, hoặc method của nút Camera Control, vào log jinsb.",
+  "description": "Read-only: ghi cây view của Control Center / đảo, hoặc sự kiện nút Camera Control, vào log jinsb.",
   "section": "Debug",
   "prefs": [
     {
