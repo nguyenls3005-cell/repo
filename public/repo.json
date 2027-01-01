@@ -25,12 +25,12 @@
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "2.0.0",
+   "version": "2.1.0",
    "author": "custom",
-   "description": "Camera Control: light press 1× mở menu, kéo/trượt để chọn (không chuyển trang), hard press 2× chạy mục đang chọn.",
+   "description": "Vòng chọn nhanh bằng Camera Control: light press mở menu, trượt dọc để chọn, hard press 2 lần để chạy. Fix dính pref cũ, parse đúng toạ độ Y từ _UIDynamicButton và chặn chạy nhầm 1 lần bấm.",
    "section": "Buttons",
-   "file": "packages/com.custom.camerawheel-2.0.0.json",
-   "sha256": "948c724aaa4d7350ead06daca640bc4c6944990e567183ea7c14ab40bd24ab75"
+   "file": "packages/com.custom.camerawheel-2.1.0.json",
+   "sha256": "0817140e165f041d75618745434d998898b901ada69d377634e7921daadf350c"
   },
   {
    "id": "com.custom.cleanstatusbar",
@@ -65,12 +65,12 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "8.0.0",
-   "author": "custom",
-   "description": "Liquid Glass native mượt (blur + gradient kính + viền sáng giống ảnh mẫu). Chỉnh độ đục 0–100% có tác dụng thật, không lag.",
+   "version": "9.0.0",
+   "author": "custom (port từ DAN9 liquid-island-src)",
+   "description": "Port Liquid Glass từ liquid-island-src: gradient đen đỉnh che camera theo 3 trạng thái (Idle/Compact/Expanded), chỉnh độ đục nền 0–100% không làm mờ chữ/icon, ẩn _blobEnablingBlackFillView/_gainMapView/_clonedGainMapSubstituteView.",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-8.0.0.json",
-   "sha256": "216d2231bfe6805415b0bc2d1ed5346fa962a477cb930194f7f28598499b1bec"
+   "file": "packages/com.custom.liquidisland-9.0.0.json",
+   "sha256": "125042757a34f66dfac677e1810ba9d1e94f1b48b06c89e77c8e7e7130c62390"
   },
   {
    "id": "com.custom.shimastyle",
