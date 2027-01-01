@@ -1,0 +1,30 @@
+{
+ "author": "Adnan (adnan120hz)",
+ "description": "Frosted blur for lock-screen notifications after Solarium off. Beta tested by xFestival. (Make sure to remove this tweak before applying another tweak at the same time.)",
+ "icon": "icons/notification-frosted-blur.png",
+ "id": "com.adnan120hz.notificationfrosted",
+ "name": "Notification Frosted Blur",
+ "prefs": [
+  {
+   "default": 30,
+   "key": "frostIntensity",
+   "kind": "slider",
+   "max": 100,
+   "min": 0,
+   "step": 1,
+   "title": "Blur intensity %"
+  },
+  {
+   "key": "note",
+   "kind": "note",
+   "title": "(Make sure to remove this tweak before applying another tweak at the same time.)"
+  },
+  {
+   "key": "beta",
+   "kind": "note",
+   "title": "Beta tested by xFestival."
+  }
+ ],
+ "section": "4. Notifications",
+ "version": "1.0.2"
+}

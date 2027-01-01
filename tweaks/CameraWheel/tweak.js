@@ -1,13 +1,15 @@
-// CameraWheel 4.3.0
-// - Khôi phục animation cuộn mượt bằng UIView.beginAnimations_context_ (đúng như bản cũ)
-// - Làm lại UI chỉnh Độ sáng / Âm lượng / Âm chuông tối giản, gọn nhẹ kiểu native (không khung hộp thô)
-// - Thêm tuỳ chọn đổi màu chữ & thanh chỉ báo (labelColor / labelColorHex)
+// CameraWheel 4.4.0
+// - Sửa dứt điểm lỗi không tắt/bật được chuông (thử ringerControl, SBMediaController, SBVolumeControl, fallback AVSystemController)
+// - Nút & icon đẹp hơn: nền kính tròn mờ dưới icon đang chọn + SF Symbols sắc nét
+// - Thêm tuỳ chọn hideLabel ("Ẩn tên") để ẩn tên các mục khi cuộn chọn
+// - Giữ animation cuộn mượt bằng UIView.beginAnimations_context_
 var ACT = "SBCaptureHardwareButtonAppActivator", HW = "SBCaptureHardwareButton";
 var enabled = true, wheel = null, ui = null, shown = false, index = 0, holdTurn = 0;
 var holding = false, touching = false, anchor = null, lastSlide = 0, pressAt = 0, ranAt = 0;
 var openedAt = 0, firstPress = 0, downSerial = 0, countedSerial = -1, scan = null, hwBtn = null, lastScanTry = 0;
 var adjustMode = null, adjustValue = 0, lastAdjApply = 0, lastInteractAt = 0, idleTimerRunning = false;
-var lastKnown = { brightness: 0.5, volume: 0.5, ringervol: 0.5 };
+var lastKnown = { brightness: 0.5, volume: 0.5, ringervol: 0.7 };
+var lastRingerMuted = false;
 var loggedOnce = {};
 var cache = { av: null, bsc: null, bc: null, blc: null, vc: null, mc: null, aas: null, rc: null, mpSlider: null, win: null };
 
@@ -27,6 +29,11 @@ var BUILTIN = {
 
 function say(m) { log("[CameraWheel] " + m); }
 function sayOnce(key, m) { if (!loggedOnce[key]) { loggedOnce[key] = true; say(m); } }
+function flag(key, def) {
+  var v = pref(key);
+  if (v === undefined || v === null || v === "") return def;
+  return !(v === false || v === 0 || v === "0" || v === "false");
+}
 function hardOnly() { return String(pref("openMode") || "").indexOf("Phải bấm") === 0; }
 function locked() {
   if (!enabled) return true;
@@ -105,11 +112,63 @@ function getMPSlider() {
   } catch (_) {}
   return null;
 }
+
 function muted() {
-  try { var rc = ringer(); if (rc && rc.respondsToSelector_("isRingerMuted")) return !!Number(rc.isRingerMuted()); } catch (_) {}
-  try { var mc = getMC(); if (mc && mc.respondsToSelector_("isRingerMuted")) return !!Number(mc.isRingerMuted()); } catch (_) {}
-  try { var vc = getVC(); if (vc && vc.respondsToSelector_("isRingerMuted")) return !!Number(vc.isRingerMuted()); } catch (_) {}
-  return false;
+  var list = [ringer(), getMC(), getVC()];
+  for (var i = 0; i < list.length; i++) {
+    try {
+      var o = list[i];
+      if (o && o.respondsToSelector_("isRingerMuted")) {
+        var res = !!Number(o.isRingerMuted());
+        lastRingerMuted = res;
+        return res;
+      }
+    } catch (_) {}
+  }
+  return lastRingerMuted;
+}
+
+function setRingerMutedSafe(to) {
+  to = !!to;
+  var ok = false;
+  var objs = [
+    ["ringerControl", ringer()],
+    ["SBMediaController", getMC()],
+    ["SBVolumeControl", getVC()]
+  ];
+  for (var i = 0; i < objs.length; i++) {
+    var name = objs[i][0], o = objs[i][1];
+    try {
+      if (o && o.respondsToSelector_("setRingerMuted:")) {
+        o.setRingerMuted_(to);
+        ok = true;
+        say("Đã " + (to ? "TẮT" : "BẬT") + " chuông qua " + name);
+        break;
+      }
+    } catch (e) {
+      say("Lỗi " + name + ".setRingerMuted_: " + e);
+    }
+  }
+  // Fallback phần cứng qua AVSystemController Ringtone
+  if (!ok) {
+    try {
+      var av = getAV();
+      if (av && av.respondsToSelector_("setVolumeTo:forCategory:")) {
+        var targetVol = to ? 0.0 : (lastKnown.ringervol > 0.05 ? lastKnown.ringervol : 0.7);
+        av.setVolumeTo_forCategory_(targetVol, "Ringtone");
+        ok = true;
+        say("Fallback AVSystemController(Ringtone)=" + targetVol.toFixed(2));
+      }
+    } catch (e2) { say("Lỗi fallback Ringtone: " + e2); }
+  }
+  if (!ok) {
+    try {
+      var vc = getVC();
+      if (vc && vc.respondsToSelector_("toggleMute")) { vc.toggleMute(); ok = true; say("Đã toggleMute qua SBVolumeControl"); }
+    } catch (_) {}
+  }
+  lastRingerMuted = to;
+  return ok;
 }
 
 function extractBrightnessFromObj(prop) {
@@ -243,7 +302,7 @@ function setAdjustValue(kind, val) {
       if (vc2 && vc2.respondsToSelector_("_setRingerVolume:")) { vc2._setRingerVolume_(val); done = true; }
       else if (vc2 && vc2.respondsToSelector_("setRingerVolume:")) { vc2.setRingerVolume_(val); done = true; }
     } catch (_) {}
-    try { var rc = ringer(); if (rc && rc.respondsToSelector_("setRingerMuted:")) rc.setRingerMuted_(val <= 0.01); } catch (_) {}
+    setRingerMutedSafe(val <= 0.01);
   }
 }
 
@@ -263,7 +322,8 @@ function items() {
   var out = [];
   String(pref("menu") || "camera,photos,flashlight,screenshot,ringer,brightness,volume,ringervol").split(",").forEach(function (raw) {
     var s = raw.trim(), key = s.toLowerCase();
-    if (key === "ringer" && muted()) out.push({ label: "SILENT", symbol: "bell.slash.fill" });
+    if (key === "ringer" && muted()) out.push({ label: "IM LẶNG", symbol: "bell.slash.fill", isRinger: true });
+    else if (key === "ringer") out.push({ label: "CHUÔNG", symbol: "bell.fill", isRinger: true });
     else if (BUILTIN[key]) out.push(BUILTIN[key]);
     else if (s.indexOf(".") > 0) out.push({ label: s.split(".").pop().toUpperCase(), app: s });
   });
@@ -272,7 +332,20 @@ function items() {
 
 function icon(it) {
   var UIImage = cls("UIImage");
-  if (it.symbol) return UIImage.systemImageNamed_(it.symbol);
+  if (it.symbol) {
+    try {
+      var img = UIImage.systemImageNamed_(it.symbol);
+      var CFG = cls("UIImageSymbolConfiguration");
+      if (CFG && img && img.respondsToSelector_("imageByApplyingSymbolConfiguration:")) {
+        var cfg = CFG.configurationWithPointSize_weight_(19, 6);
+        var styled = img.imageByApplyingSymbolConfiguration_(cfg);
+        if (styled) return styled;
+      }
+      return img;
+    } catch (_) {
+      return UIImage.systemImageNamed_(it.symbol);
+    }
+  }
   return UIImage._applicationIconImageForBundleIdentifier_format_scale_(it.app, 2, Number(device.scale) || 3);
 }
 
@@ -289,54 +362,69 @@ function build() {
   var accent = accentColor();
   var UIView = cls("UIView"), UIColor = cls("UIColor");
 
-  wheel = UIView.alloc().initWithFrame_([b[2] - 224, Math.round(b[3] * pct / 100) - 76, 224, 152]);
+  wheel = UIView.alloc().initWithFrame_([b[2] - 230, Math.round(b[3] * pct / 100) - 82, 230, 164]);
   wheel.setUserInteractionEnabled_(false);
   wheel.layer().setZPosition_(10001);
   whenGone(wheel, "setHidden:", 1);
 
   function add(v) {
-    v.layer().setShadowOpacity_(0.55);
-    v.layer().setShadowRadius_(3);
+    v.layer().setShadowOpacity_(0.5);
+    v.layer().setShadowRadius_(4);
     v.layer().setShadowOffset_([0, 1]);
     wheel.addSubview_(v);
     return v;
   }
 
+  // Nền kính tròn nổi bật sau icon đang chọn
+  var badge = UIView.alloc().initWithFrame_([184, 60, 44, 44]);
+  badge.setBackgroundColor_(UIColor.colorWithWhite_alpha_(0.08, 0.58));
+  badge.layer().setCornerRadius_(22);
+  badge.layer().setBorderWidth_(0.5);
+  badge.layer().setBorderColor_(UIColor.colorWithWhite_alpha_(1, 0.2).CGColor());
+  badge.layer().setShadowOpacity_(0.45);
+  badge.layer().setShadowRadius_(6);
+  badge.layer().setShadowOffset_([0, 2]);
+  wheel.addSubview_(badge);
+
   var icons = all.map(function (it) {
-    var v = cls("UIImageView").alloc().initWithFrame_([190, 66, 22, 22]);
+    var v = cls("UIImageView").alloc().initWithFrame_([193, 69, 26, 26]);
     v.setContentMode_(1);
-    v.setTintColor_(UIColor.whiteColor());
+    v.setTintColor_(it.symbol ? accent : UIColor.whiteColor());
     v.setAlpha_(0);
     v.setImage_(icon(it));
+    if (!it.symbol) {
+      v.layer().setCornerRadius_(7);
+      v.layer().setMasksToBounds_(true);
+    }
     return add(v);
   });
 
-  // Nhãn chính bên trái (màu chữ chỉnh được trong cài đặt)
-  var label = cls("UILabel").alloc().initWithFrame_([0, 60, 170, 32]);
+  // Nhãn chính (ẩn khi bật hideLabel)
+  var label = cls("UILabel").alloc().initWithFrame_([0, 66, 174, 32]);
   label.setTextAlignment_(2);
   label.setFont_(cls("UIFont").boldSystemFontOfSize_(15));
   label.setTextColor_(accent);
 
-  // Giao diện thanh trượt tối giản kiểu native (không khung hộp thô)
-  var adjIcon = cls("UIImageView").alloc().initWithFrame_([192, 8, 18, 18]);
+  // Thanh trượt tối giản kiểu native khi chỉnh Độ sáng / Âm lượng / Âm chuông
+  var adjIcon = cls("UIImageView").alloc().initWithFrame_([196, 10, 20, 20]);
   adjIcon.setContentMode_(1);
   adjIcon.setTintColor_(accent);
   adjIcon.setHidden_(true);
   add(adjIcon);
 
-  var barBg = UIView.alloc().initWithFrame_([196, 34, 10, 108]);
-  barBg.setBackgroundColor_(UIColor.colorWithWhite_alpha_(1, 0.25));
+  var barBg = UIView.alloc().initWithFrame_([201, 36, 10, 114]);
+  barBg.setBackgroundColor_(UIColor.colorWithWhite_alpha_(1, 0.24));
   barBg.layer().setCornerRadius_(5);
   barBg.layer().setMasksToBounds_(true);
   barBg.setHidden_(true);
 
-  var barFill = UIView.alloc().initWithFrame_([0, 54, 10, 54]);
+  var barFill = UIView.alloc().initWithFrame_([0, 57, 10, 57]);
   barFill.setBackgroundColor_(accent);
   barFill.layer().setCornerRadius_(5);
   barBg.addSubview_(barFill);
   add(barBg);
 
-  ui = { items: all, icons: icons, label: add(label), adjIcon: adjIcon, barBg: barBg, barFill: barFill, lastSym: "", accent: accent };
+  ui = { items: all, icons: icons, badge: badge, label: add(label), adjIcon: adjIcon, barBg: barBg, barFill: barFill, lastSym: "", accent: accent };
   win.addSubview_(wheel);
   return true;
 }
@@ -346,11 +434,12 @@ function drawAdjust() {
   var v = clamp01(adjustValue);
   if (v === null) v = 0;
   for (var i = 0; i < ui.icons.length; i++) ui.icons[i].setAlpha_(0);
+  if (ui.badge) ui.badge.setHidden_(true);
   ui.barBg.setHidden_(false);
   ui.adjIcon.setHidden_(false);
 
-  var h = Math.round(108 * v);
-  ui.barFill.setFrame_([0, 108 - h, 10, h]);
+  var h = Math.round(114 * v);
+  ui.barFill.setFrame_([0, 114 - h, 10, h]);
 
   var sym = adjustSymbol(adjustMode, v);
   if (sym !== ui.lastSym) {
@@ -359,18 +448,16 @@ function drawAdjust() {
   }
 
   var pct = Math.round(v * 100);
-  var txt = (adjustMode === "ringervol" && muted() && pct === 0)
-    ? "IM LẶNG"
-    : (adjustLabel(adjustMode) + "  " + pct + "%");
-  ui.label.setText_(txt);
+  ui.label.setHidden_(false);
+  ui.label.setText_(flag("hideLabel", false) ? (pct + "%") : (adjustLabel(adjustMode) + "  " + pct + "%"));
 }
 
-// Khôi phục đúng UIView.beginAnimations_context_ để animation cuộn mượt như bản cũ
 function draw(animated) {
   if (!ui) return;
   if (adjustMode) { drawAdjust(); return; }
   if (ui.barBg) ui.barBg.setHidden_(true);
   if (ui.adjIcon) ui.adjIcon.setHidden_(true);
+  if (ui.badge) ui.badge.setHidden_(false);
   index = Math.max(0, Math.min(ui.items.length - 1, index));
 
   var UIView = null;
@@ -383,12 +470,15 @@ function draw(animated) {
   for (var i = 0; i < ui.icons.length; i++) {
     var slot = Math.max(-2, Math.min(2, i - index));
     var size = slot === 0 ? 28 : 20;
-    ui.icons[i].setFrame_([201 - size / 2, 76 + slot * 52 - size / 2, size, size]);
-    ui.icons[i].setAlpha_(slot === 0 ? 1 : (Math.abs(slot) === 1 ? 0.55 : 0));
+    ui.icons[i].setFrame_([206 - size / 2, 82 + slot * 52 - size / 2, size, size]);
+    ui.icons[i].setAlpha_(slot === 0 ? 1 : (Math.abs(slot) === 1 ? 0.5 : 0));
   }
 
   if (UIView) try { UIView.commitAnimations(); } catch (_) {}
-  ui.label.setText_(ui.items[index].label);
+
+  var hide = flag("hideLabel", false);
+  ui.label.setHidden_(hide);
+  if (!hide) ui.label.setText_(ui.items[index].label);
 }
 
 function cancelHold() { holdTurn++; holding = false; }
@@ -451,10 +541,8 @@ function run() {
         var f = cls("SBUIFlashlightController").sharedInstance();
         f.setLevel_(Number(f.level()) > 0 ? 0 : 4);
       } else if (it.symbol === "camera.viewfinder") after(0.25, function () { app.takeScreenshot(); });
-      else {
-        var to = !muted();
-        ringer().setRingerMuted_(to);
-        say("Chuông: " + (to ? "TẮT" : "BẬT"));
+      else if (it.isRinger) {
+        setRingerMutedSafe(!muted());
       }
     } catch (e) { say("Lỗi chạy " + it.label + ": " + e); }
   });
@@ -589,4 +677,4 @@ onSwitch(function (on) {
   try { if (scan) scan.invalidate(); } catch (_) {}
   scan = null;
 });
-say("4.3.0 sẵn sàng | activate=" + !!ok + " | animation gốc + UI thanh kéo tối giản + chỉnh màu chữ");
+say("4.4.0 sẵn sàng | activate=" + !!ok + " | fix tắt chuông + icon kính tròn + ẩn tên");

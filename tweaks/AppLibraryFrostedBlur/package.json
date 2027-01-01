@@ -1,0 +1,23 @@
+{
+ "author": "Adnan (adnan120hz)",
+ "description": "Frosted dark translucent App Library search bar and category cards after Solarium is disabled, instead of white solid. Icons untouched.",
+ "icon": "icons/app-library-frosted-blur.png",
+ "id": "com.adnan120hz.applibraryfrosted",
+ "name": "App Library iOS 18 UI",
+ "prefs": [
+  {
+   "default": 40,
+   "key": "frostIntensity",
+   "kind": "slider",
+   "max": 100,
+   "min": 0,
+   "title": "Frosted intensity"
+  },
+  {
+   "kind": "note",
+   "title": "Higher = more frosted/opaque. Lower = clearer."
+  }
+ ],
+ "section": "3. App Library",
+ "version": "1.0.7"
+}

@@ -1,10 +1,10 @@
 {
   "id": "com.custom.autounlock",
   "name": "AutoUnlockX",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "custom",
   "section": "Tiện ích",
-  "description": "Tự mở khóa khi Face ID khớp (bản an toàn không crash SpringBoard): gỡ vòng lặp poll nặng & hook gây xung đột, ghi rõ class/event Face ID thực tế vào log để dễ đối chiếu trên iOS 27.",
+  "description": "Port chuẩn AutoUnlockX cho iOS 27 (an toàn không crash): bổ sung hook SBLockScreenBiometricAuthenticationCoordinator & CSCoverSheetViewController, bắt đủ event 3/4/6/10 và thử chuỗi mở khóa đa nguồn (12, 16, 0, CoverSheet dismiss).",
   "prefs": [
     {
       "key": "unlockDelay",

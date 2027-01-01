@@ -3,6 +3,16 @@
  "description": "Kho tweak giao diện iOS tùy chỉnh cho jinsb.",
  "packages": [
   {
+   "id": "com.adnan120hz.applibraryfrosted",
+   "name": "App Library iOS 18 UI",
+   "version": "1.0.7",
+   "author": "Adnan (adnan120hz)",
+   "description": "Frosted dark translucent App Library search bar and category cards after Solarium is disabled, instead of white solid. Icons untouched.",
+   "section": "3. App Library",
+   "file": "packages/com.adnan120hz.applibraryfrosted-1.0.7.json",
+   "sha256": "0747e2064cadf9872a05a62f1559575559702975bbb3c8752ebfc7ae908e1855"
+  },
+  {
    "id": "com.adnan120hz.ccblurrestore",
    "name": "CC Blur Restore (All-in-One)",
    "version": "1.7.12",
@@ -13,14 +23,34 @@
    "sha256": "82aea48f8f58420ff190f20b276c772a2e17a74d765ebc2b9c4c4d09f52b8e9e"
   },
   {
+   "id": "com.adnan120hz.dockfrosted",
+   "name": "Dockbar iOS 18 UI",
+   "version": "1.0.17",
+   "author": "Adnan (adnan120hz)",
+   "description": "Frosted glass iOS 18 style dockbar and Home Screen search pill after Solarium is disabled, instead of white solid. Icons untouched.",
+   "section": "2. Dock",
+   "file": "packages/com.adnan120hz.dockfrosted-1.0.17.json",
+   "sha256": "f64a4e64fb2a7b91e0c773904431fe6f15ec2b5679cf202058d7f7c2403a4dee"
+  },
+  {
+   "id": "com.adnan120hz.notificationfrosted",
+   "name": "Notification Frosted Blur",
+   "version": "1.0.2",
+   "author": "Adnan (adnan120hz)",
+   "description": "Frosted blur for lock-screen notifications after Solarium off. Beta tested by xFestival. (Make sure to remove this tweak before applying another tweak at the same time.)",
+   "section": "4. Notifications",
+   "file": "packages/com.adnan120hz.notificationfrosted-1.0.2.json",
+   "sha256": "655b56497795fea43d0fb780dfa9038eab789ad92bf81a400a48f53db3362d5a"
+  },
+  {
    "id": "com.custom.autounlock",
    "name": "AutoUnlockX",
-   "version": "2.1.0",
+   "version": "2.2.0",
    "author": "custom",
-   "description": "Tự mở khóa khi Face ID khớp (bản an toàn không crash SpringBoard): gỡ vòng lặp poll nặng & hook gây xung đột, ghi rõ class/event Face ID thực tế vào log để dễ đối chiếu trên iOS 27.",
+   "description": "Port chuẩn AutoUnlockX cho iOS 27 (an toàn không crash): bổ sung hook SBLockScreenBiometricAuthenticationCoordinator & CSCoverSheetViewController, bắt đủ event 3/4/6/10 và thử chuỗi mở khóa đa nguồn (12, 16, 0, CoverSheet dismiss).",
    "section": "Tiện ích",
-   "file": "packages/com.custom.autounlock-2.1.0.json",
-   "sha256": "81c36b3c56fb475025c8dfc4c17798b0ec9233f4d62c92595083aa0ccb3c4dfc"
+   "file": "packages/com.custom.autounlock-2.2.0.json",
+   "sha256": "41e1ebfcc8c8a1bb1fed6993e36ef4adc087023eca20d08e65009e24f22436b8"
   },
   {
    "id": "com.custom.battery26",
@@ -35,12 +65,12 @@
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "4.3.0",
+   "version": "4.4.0",
    "author": "custom",
-   "description": "Menu nhanh trên Camera Control: khôi phục animation cuộn mượt như bản cũ, làm lại giao diện thanh kéo độ sáng/âm lượng/âm chuông tối giản kiểu native, cho phép đổi màu chữ tuỳ ý.",
+   "description": "Menu nhanh trên Camera Control: sửa lỗi không tắt/bật được chuông (hỗ trợ cả fallback AVSystemController), làm đẹp nút & icon SF Symbol kèm nền kính tròn, thêm tuỳ chọn Ẩn tên mục chọn, giữ nguyên animation mượt và đổi màu chữ thanh trượt.",
    "section": "Tiện ích",
-   "file": "packages/com.custom.camerawheel-4.3.0.json",
-   "sha256": "29e922fd97b302f422eb5b8620f5d77ffe4f049033fbd1537aef80bbbcdcdda2"
+   "file": "packages/com.custom.camerawheel-4.4.0.json",
+   "sha256": "aacb4df2bf1cb55d89758efd5c70c7724e8aaf404ec071e1ac6862154ca7126d"
   },
   {
    "id": "com.custom.cleanstatusbar",
@@ -55,12 +85,12 @@
   {
    "id": "com.custom.debugall",
    "name": "Debug All Tweaks",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "author": "custom",
-   "description": "Ghi log tổng hợp cho mọi tweak (an toàn, không crash): tự kiểm tra class/selector có trên máy (Face ID, Camera Control, độ sáng, âm lượng, CC, Status Bar), quét toàn bộ overlay window (NetHUD/PerfectTime), theo dõi mở/khóa máy, CC, sự kiện Face ID.",
+   "description": "Ghi log toàn diện mọi tweak đang chạy (an toàn, không crash): kiểm tra class/selector, chụp trạng thái _UIStatusBarStringView, đọc độ sáng/âm lượng/chuông, quét toàn bộ overlay NetHUD/PerfectTime, theo dõi Face ID/CC/khóa màn hình.",
    "section": "Tiện ích",
-   "file": "packages/com.custom.debugall-1.0.0.json",
-   "sha256": "558da86dcf856122aea5fd1cb89c59e37fd9eca32e58b7f4e8c59b9c0f2be3c0"
+   "file": "packages/com.custom.debugall-1.1.0.json",
+   "sha256": "a5bc8d812299987b2b23f01edb60751d5f1e46eee4a6fac95d223c9690f62794"
   },
   {
    "id": "com.custom.dynamicnotland",
@@ -95,12 +125,12 @@
   {
    "id": "com.custom.statusbarpro",
    "name": "StatusBarPro",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "author": "custom",
-   "description": "Tùy chỉnh thanh trạng thái: chọn kiểu giờ rõ ràng (15:24, 15:24:23, 3:24 PM...), tự quét NetHUD & PerfectTime cài từ app để chỉnh offset X/Y, chế độ 1 hoặc 2 SIM, đổi tên nhà mạng, cố định vạch sóng, ẩn hiện Wi-Fi/sóng/pin.",
+   "description": "Đã sửa toàn bộ lỗi đọc frame/hook trên iOS 27: chọn kiểu giờ rõ ràng (15:24, 15:24:23, 3:24 PM...), tự quét NetHUD & PerfectTime cài từ app để chỉnh offset X/Y, 1 hoặc 2 SIM, đổi tên nhà mạng, cố định vạch sóng, ẩn hiện Wi-Fi/sóng/pin gốc.",
    "section": "Giao diện",
-   "file": "packages/com.custom.statusbarpro-1.1.0.json",
-   "sha256": "083f46b864d1307fa544f2d8eb251bdd192cce2ed7115f5e291a2874900a3ca9"
+   "file": "packages/com.custom.statusbarpro-1.2.0.json",
+   "sha256": "c9dec5196fb6e2f46a9fffca3bd10bc6dace713d2fee29ee8fc1ecd142b633c3"
   }
  ],
  "icon": "icon.png"

@@ -1,10 +1,10 @@
 {
   "id": "com.custom.debugall",
   "name": "Debug All Tweaks",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "custom",
   "section": "Tiện ích",
-  "description": "Ghi log tổng hợp cho mọi tweak (an toàn, không crash): tự kiểm tra class/selector có trên máy (Face ID, Camera Control, độ sáng, âm lượng, CC, Status Bar), quét toàn bộ overlay window (NetHUD/PerfectTime), theo dõi mở/khóa máy, CC, sự kiện Face ID.",
+  "description": "Ghi log toàn diện mọi tweak đang chạy (an toàn, không crash): kiểm tra class/selector, chụp trạng thái _UIStatusBarStringView, đọc độ sáng/âm lượng/chuông, quét toàn bộ overlay NetHUD/PerfectTime, theo dõi Face ID/CC/khóa màn hình.",
   "prefs": [
     {
       "key": "dumpClasses",
@@ -13,8 +13,14 @@
       "default": true
     },
     {
+      "key": "dumpStatusBar",
+      "title": "Ghi toàn bộ text & frame trên Status Bar",
+      "kind": "switch",
+      "default": true
+    },
+    {
       "key": "dumpOverlays",
-      "title": "Quét overlay top (NetHUD / PerfectTime / StatusBar)",
+      "title": "Quét toàn bộ overlay top (NetHUD / PerfectTime)",
       "kind": "switch",
       "default": true
     },
@@ -40,14 +46,14 @@
       "key": "dumpInterval",
       "title": "Chu kỳ quét thay đổi (giây, 0 = chỉ chạy 1 lần)",
       "kind": "slider",
-      "default": 10,
+      "default": 8,
       "min": 0,
       "max": 60,
       "step": 2
     },
     {
       "key": "onlyChanges",
-      "title": "Chỉ ghi khi trạng thái thay đổi (đỡ rác log)",
+      "title": "Chỉ ghi khi trạng thái thay đổi",
       "kind": "switch",
       "default": true
     }

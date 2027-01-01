@@ -1,9 +1,8 @@
-// Debug All Tweaks 1.0.0
-// Ghi log tổng hợp an toàn cho toàn bộ tweak (AutoUnlockX, CameraWheel, CCBlurRestore, StatusBarPro, NetHUD, PerfectTime...)
-// Giới hạn tốc độ log + bọc try/catch toàn bộ để không bao giờ gây crash hay lag SpringBoard.
+// Debug All Tweaks 1.1.0
+// Ghi log toàn diện mọi tweak đang chạy (an toàn, giới hạn tốc độ chống lag/crash).
 var enabled = true;
-var winStart = Date.now(), logCount = 0, MAX_LOGS_PER_MIN = 120;
-var lastState = { locked: null, ccOpen: null, overlaySig: "", auth: null, vol: "", br: "" };
+var winStart = Date.now(), logCount = 0, MAX_LOGS_PER_MIN = 240;
+var lastState = { locked: null, ccOpen: null, overlaySig: "", auth: null, sbSig: "" };
 
 function flag(k, def) {
   var v = pref(k);
@@ -19,30 +18,36 @@ function dlog(tag, msg) {
 }
 function safeCls(n) { try { return cls(n); } catch (_) { return null; } }
 function cname(o) { try { return o && o.class ? String(o.class()) : "?"; } catch (_) { return "?"; } }
-function fmtFrame(f) {
-  if (!f || f.length !== 4) return "?";
-  return Math.round(Number(f[0])) + "," + Math.round(Number(f[1])) + "," + Math.round(Number(f[2])) + "x" + Math.round(Number(f[3]));
+function parseFrame(v) {
+  try {
+    var f = v.frame();
+    if (!f) return null;
+    if (Array.isArray(f) && f.length === 4) return [Number(f[0]), Number(f[1]), Number(f[2]), Number(f[3])];
+    var nums = String(f).match(/-?\d+(\.\d+)?/g);
+    if (nums && nums.length >= 4) return [parseFloat(nums[0]), parseFloat(nums[1]), parseFloat(nums[2]), parseFloat(nums[3])];
+  } catch (_) {}
+  return null;
+}
+function fmtFrame(v) {
+  var f = parseFrame(v);
+  if (!f) return "?";
+  return Math.round(f[0]) + "," + Math.round(f[1]) + "," + Math.round(f[2]) + "x" + Math.round(f[3]);
 }
 function hasSel(obj, sel) {
   try { return !!(obj && obj.respondsToSelector_ && obj.respondsToSelector_(sel)); } catch (_) { return false; }
 }
 
 function readLock() {
-  try {
-    var m = safeCls("SBLockScreenManager");
-    return !!(m && m.sharedInstance().isUILocked());
-  } catch (_) { return null; }
+  try { var m = safeCls("SBLockScreenManager"); return !!(m && m.sharedInstance().isUILocked()); } catch (_) { return null; }
 }
 function readAuth() {
   try {
     var a = safeCls("SBFUserAuthenticationController");
-    if (a) {
-      var inst = a.sharedInstance();
-      if (hasSel(inst, "isAuthenticated")) return !!Number(inst.isAuthenticated());
-    }
+    if (a && hasSel(a.sharedInstance(), "isAuthenticated")) return !!Number(a.sharedInstance().isAuthenticated());
   } catch (_) {}
   return null;
 }
+
 function readBrightnessInfo() {
   var out = [];
   try {
@@ -55,27 +60,26 @@ function readBrightnessInfo() {
         else out.push("BSC=" + String(p).slice(0, 20));
       }
     }
-  } catch (e) { out.push("BSC=ERR"); }
-  try {
-    var bc = safeCls("SBBrightnessController").sharedInstance();
-    if (hasSel(bc, "brightnessLevel")) out.push("BC=" + Number(bc.brightnessLevel()).toFixed(2));
-  } catch (_) {}
-  try {
-    var sc = safeCls("UIScreen").mainScreen();
-    if (sc) out.push("Screen=" + Number(sc.brightness()).toFixed(2));
-  } catch (_) {}
+  } catch (_) { out.push("BSC=ERR"); }
+  try { var bc = safeCls("SBBrightnessController").sharedInstance(); if (hasSel(bc, "brightnessLevel")) out.push("BC=" + Number(bc.brightnessLevel()).toFixed(2)); } catch (_) {}
+  try { var sc = safeCls("UIScreen").mainScreen(); if (sc) out.push("Screen=" + Number(sc.brightness()).toFixed(2)); } catch (_) {}
   return out.join(" ") || "n/a";
 }
+
 function readVolumeInfo() {
   var out = [];
-  try {
-    var aas = safeCls("AVAudioSession").sharedInstance();
-    if (hasSel(aas, "outputVolume")) out.push("AAS=" + Number(aas.outputVolume()).toFixed(2));
-  } catch (_) {}
+  try { var aas = safeCls("AVAudioSession").sharedInstance(); if (hasSel(aas, "outputVolume")) out.push("AAS=" + Number(aas.outputVolume()).toFixed(2)); } catch (_) {}
   try {
     var mc = safeCls("SBMediaController").sharedInstance();
     if (hasSel(mc, "volume")) out.push("MC=" + Number(mc.volume()).toFixed(2));
-    if (hasSel(mc, "isRingerMuted")) out.push("Muted=" + !!Number(mc.isRingerMuted()));
+    if (hasSel(mc, "isRingerMuted")) out.push("MC.Muted=" + !!Number(mc.isRingerMuted()));
+  } catch (_) {}
+  try {
+    var rc = safeCls("UIApplication").sharedApplication().ringerControl();
+    if (rc) {
+      if (hasSel(rc, "isRingerMuted")) out.push("RC.Muted=" + !!Number(rc.isRingerMuted()));
+      if (hasSel(rc, "volume")) out.push("RC.Vol=" + Number(rc.volume()).toFixed(2));
+    }
   } catch (_) {}
   try {
     var vc = safeCls("SBVolumeControl").sharedInstance();
@@ -83,32 +87,53 @@ function readVolumeInfo() {
       if (hasSel(vc, "_effectiveVolume")) out.push("VC.eff=" + Number(vc._effectiveVolume()).toFixed(2));
       if (hasSel(vc, "_ringerVolume")) out.push("VC.rng=" + Number(vc._ringerVolume()).toFixed(2));
       if (hasSel(vc, "ringerVolume")) out.push("VC.rng2=" + Number(vc.ringerVolume()).toFixed(2));
+      if (hasSel(vc, "setRingerMuted:")) out.push("VC.setMute=OK");
     }
   } catch (_) {}
   return out.join(" ") || "n/a";
 }
 
-// 1. Kiểm tra class & selector quan trọng cho tất cả tweak
+function dumpStatusBarItems(force) {
+  if (!flag("dumpStatusBar", true)) return;
+  var items = [];
+  try {
+    var sv = views("_UIStatusBarStringView") || [];
+    for (var i = 0; i < Math.min(20, sv.length); i++) {
+      var v = sv[i];
+      var t = "";
+      try { t = String(v.text() || ""); } catch (_) {}
+      items.push('["' + t.replace(/\n/g, "\\n").slice(0, 24) + '" @' + fmtFrame(v) + "]");
+    }
+  } catch (_) {}
+  var sig = items.join(" ");
+  if (!force && flag("onlyChanges", true) && sig === lastState.sbSig) return;
+  lastState.sbSig = sig;
+  dlog("SB", "StringViews(" + items.length + "): " + (sig || "(none)"));
+}
+
 function probeAllClasses() {
   if (!flag("dumpClasses", true)) return;
   dlog("SYS", "model=" + (device && device.model) + " iOS=" + (device && device.system) + " scale=" + (device && device.scale));
   dlog("SYS", "locked=" + readLock() + " auth=" + readAuth());
   dlog("HW", "BRIGHTNESS: " + readBrightnessInfo());
-  dlog("HW", "VOLUME: " + readVolumeInfo());
+  dlog("HW", "VOLUME/RINGER: " + readVolumeInfo());
 
   var probes = [
+    ["SBLockScreenBiometricAuthenticationCoordinator", ["biometricEventMonitor:handleBiometricEvent:", "handleBiometricEvent:"]],
     ["SBUIBiometricResource", ["biometricEventMonitor:handleBiometricEvent:", "_setAuthenticated:"]],
     ["SBDashBoardBiometricUnlockController", ["handleBiometricEvent:"]],
     ["CSCoverSheetBiometricUnlockController", ["handleBiometricEvent:"]],
+    ["CSCoverSheetViewController", ["handleBiometricEvent:", "setAuthenticated:"]],
     ["SBFUserAuthenticationController", ["isAuthenticated", "_noteFinishedWithAuthenticationState:forKeybagState:"]],
-    ["SBLockScreenManager", ["isUILocked", "unlockUIFromSource:withOptions:", "coverSheetViewController"]],
+    ["SBLockScreenManager", ["isUILocked", "unlockUIFromSource:withOptions:", "coverSheetViewController", "lockScreenViewControllerRequestsUnlock"]],
     ["SBCaptureHardwareButton", ["requestActiveScanningModeForReason:", "_handleButtonDownAtTimestamp:isAccessibilityEvent:"]],
     ["SBCaptureHardwareButtonAppActivator", ["activateForGesture:atMachAbsoluteTime:pressDuration:suppressionOptions:"]],
     ["BrightnessSystemClient", ["copyPropertyForKey:", "setProperty:forKey:"]],
     ["SBBrightnessController", ["brightnessLevel", "setBrightnessLevel:", "setBrightnessLevel:animated:"]],
-    ["SBVolumeControl", ["_effectiveVolume", "_ringerVolume", "ringerVolume", "setActiveCategoryVolume:", "_setRingerVolume:"]],
-    ["AVSystemController", ["setVolumeTo:forCategory:", "getVolume:forCategory:"]],
+    ["SBVolumeControl", ["_effectiveVolume", "_ringerVolume", "ringerVolume", "setActiveCategoryVolume:", "_setRingerVolume:", "setRingerMuted:"]],
+    ["AVSystemController", ["setVolumeTo:forCategory:"]],
     ["CCUIContentModuleContentContainerView", ["setBackgroundColor:"]],
+    ["SBDockView", ["layoutSubviews"]],
     ["MTMaterialView", ["layoutSubviews", "recipeName"]],
     ["_UIStatusBarStringView", ["text", "setText:"]],
     ["_UIStatusBarCellularSignalView", ["setNumberOfActiveBars:", "setDualSubscriber:"]]
@@ -135,16 +160,9 @@ function probeAllClasses() {
   }
 }
 
-// 2. Quét toàn bộ overlay window & label ở phía trên (NetHUD / PerfectTime / StatusBar)
 function allWindows() {
   var seen = {}, out = [];
-  function add(w) {
-    if (!w) return;
-    var s = String(w);
-    if (seen[s]) return;
-    seen[s] = true;
-    out.push(w);
-  }
+  function add(w) { if (!w) return; var s = String(w); if (seen[s]) return; seen[s] = true; out.push(w); }
   try { var l = views("UIWindow") || []; for (var i = 0; i < l.length; i++) add(l[i]); } catch (_) {}
   try {
     var app = safeCls("UIApplication").sharedApplication();
@@ -160,18 +178,17 @@ function allWindows() {
 }
 
 function collectTopLabels(v, depth, out) {
-  if (!v || depth > 5 || out.length >= 20) return;
+  if (!v || depth > 5 || out.length >= 24) return;
   var n = cname(v);
   if (n.indexOf("Label") >= 0 || n.indexOf("StringView") >= 0) {
-    try {
-      var f = v.frame();
-      var txt = String(v.text() || "").replace(/\n/g, "\\n");
-      if (f && Number(f[1]) < 140 && txt.length > 0) {
-        var id = "";
-        try { if (hasSel(v, "accessibilityIdentifier")) id = String(v.accessibilityIdentifier() || ""); } catch (_) {}
-        out.push(n + "[" + fmtFrame(f) + "]" + (id ? " id=" + id : "") + '="' + txt.slice(0, 28) + '"');
-      }
-    } catch (_) {}
+    var f = parseFrame(v);
+    var txt = "";
+    try { txt = String(v.text() || "").replace(/\n/g, "\\n"); } catch (_) {}
+    if (f && f[1] < 140 && txt.length > 0) {
+      var id = "";
+      try { if (hasSel(v, "accessibilityIdentifier")) id = String(v.accessibilityIdentifier() || ""); } catch (_) {}
+      out.push(n + "[" + fmtFrame(v) + "]" + (id ? " id=" + id : "") + '="' + txt.slice(0, 28) + '"');
+    }
   }
   try {
     var subs = v.subviews();
@@ -187,27 +204,26 @@ function scanOverlays(force) {
   var items = [];
   for (var i = 0; i < wins.length; i++) {
     var w = wins[i];
-    var f = null, lvl = 0, tag = 0;
-    try { f = w.frame(); } catch (_) {}
+    var f = parseFrame(w);
+    var lvl = 0, tag = 0;
     try { lvl = Number(w.windowLevel()); } catch (_) {}
     try { tag = Number(w.tag()); } catch (_) {}
-    var isSmall = f && (Number(f[3]) < 160 || Number(f[2]) < 280);
+    var isSmall = f && (f[3] < 160 || f[2] < 280);
     if (isSmall || lvl >= 1000 || tag > 0) {
       var id = "";
       try { if (hasSel(w, "accessibilityIdentifier")) id = String(w.accessibilityIdentifier() || ""); } catch (_) {}
       var labels = [];
       collectTopLabels(w, 0, labels);
-      items.push(cname(w) + " lvl=" + lvl + " tag=" + tag + " [" + fmtFrame(f) + "]" + (id ? " id=" + id : "") + (labels.length ? " -> " + labels.slice(0, 4).join(" ; ") : ""));
+      items.push(cname(w) + " lvl=" + lvl + " tag=" + tag + " [" + fmtFrame(w) + "]" + (id ? " id=" + id : "") + (labels.length ? " -> " + labels.slice(0, 5).join(" ; ") : ""));
     }
   }
   var sig = items.join(" | ");
   if (!force && flag("onlyChanges", true) && sig === lastState.overlaySig) return;
   lastState.overlaySig = sig;
   dlog("OVERLAY", "totalWin=" + wins.length + " matches=" + items.length);
-  for (var j = 0; j < Math.min(12, items.length); j++) dlog("OVERLAY", "  " + items[j]);
+  for (var j = 0; j < Math.min(16, items.length); j++) dlog("OVERLAY", "  " + items[j]);
 }
 
-// 3. Quét trạng thái thay đổi định kỳ
 function checkState(force) {
   var onlyChg = flag("onlyChanges", true);
   if (flag("watchLock", true)) {
@@ -218,9 +234,8 @@ function checkState(force) {
     }
   }
   if (flag("watchCC", true)) {
-    var ccMods = [];
+    var ccMods = [], mats = [];
     try { ccMods = views("CCUIContentModuleContentContainerView") || []; } catch (_) {}
-    var mats = [];
     try { mats = views("MTMaterialView") || []; } catch (_) {}
     var open = false;
     try {
@@ -234,16 +249,18 @@ function checkState(force) {
       dlog("CC", "open=" + open + " containers=" + ccMods.length + " materials=" + mats.length);
     }
   }
+  dumpStatusBarItems(force);
   scanOverlays(force);
 }
 
-// 4. Hook Face ID event an toàn để bắt chính xác event number trên iOS 27
 function installBioHooks() {
   if (!flag("watchBio", true)) return;
   var targets = [
+    ["SBLockScreenBiometricAuthenticationCoordinator", "biometricEventMonitor:handleBiometricEvent:", 1],
     ["SBUIBiometricResource", "biometricEventMonitor:handleBiometricEvent:", 1],
     ["SBDashBoardBiometricUnlockController", "handleBiometricEvent:", 0],
-    ["CSCoverSheetBiometricUnlockController", "handleBiometricEvent:", 0]
+    ["CSCoverSheetBiometricUnlockController", "handleBiometricEvent:", 0],
+    ["CSCoverSheetViewController", "handleBiometricEvent:", 0]
   ];
   var count = 0;
   for (var i = 0; i < targets.length; i++) {
@@ -262,11 +279,10 @@ function installBioHooks() {
   dlog("BIO", "installed " + count + " bio watch hook(s)");
 }
 
-// 5. Khởi chạy
 var timer = 0;
 function startLoop() {
   var iv = Number(pref("dumpInterval"));
-  if (isNaN(iv)) iv = 10;
+  if (isNaN(iv)) iv = 8;
   if (iv <= 0) return;
   var mine = ++timer;
   function tick() {
@@ -277,7 +293,7 @@ function startLoop() {
   after(Math.max(2, iv), tick);
 }
 
-dlog("INIT", "DebugAll 1.0.0 started");
+dlog("INIT", "DebugAll 1.1.0 started");
 after(1.0, function () {
   probeAllClasses();
   checkState(true);
@@ -286,7 +302,7 @@ after(1.0, function () {
 });
 
 onPrefs(function () {
-  dlog("INIT", "Prefs changed -> re-running snapshot");
+  dlog("INIT", "Prefs changed -> re-running full snapshot");
   probeAllClasses();
   checkState(true);
   startLoop();

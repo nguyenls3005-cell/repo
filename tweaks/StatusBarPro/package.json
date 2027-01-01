@@ -1,10 +1,10 @@
 {
   "id": "com.custom.statusbarpro",
   "name": "StatusBarPro",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "custom",
   "section": "Giao diện",
-  "description": "Tùy chỉnh thanh trạng thái: chọn kiểu giờ rõ ràng (15:24, 15:24:23, 3:24 PM...), tự quét NetHUD & PerfectTime cài từ app để chỉnh offset X/Y, chế độ 1 hoặc 2 SIM, đổi tên nhà mạng, cố định vạch sóng, ẩn hiện Wi-Fi/sóng/pin.",
+  "description": "Đã sửa toàn bộ lỗi đọc frame/hook trên iOS 27: chọn kiểu giờ rõ ràng (15:24, 15:24:23, 3:24 PM...), tự quét NetHUD & PerfectTime cài từ app để chỉnh offset X/Y, 1 hoặc 2 SIM, đổi tên nhà mạng, cố định vạch sóng, ẩn hiện Wi-Fi/sóng/pin gốc.",
   "prefs": [
     {
       "key": "clockFormat",

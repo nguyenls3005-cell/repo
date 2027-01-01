@@ -1,10 +1,10 @@
 {
   "id": "com.custom.camerawheel",
   "name": "CameraWheel",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "author": "custom",
   "section": "Tiện ích",
-  "description": "Menu nhanh trên Camera Control: khôi phục animation cuộn mượt như bản cũ, làm lại giao diện thanh kéo độ sáng/âm lượng/âm chuông tối giản kiểu native, cho phép đổi màu chữ tuỳ ý.",
+  "description": "Menu nhanh trên Camera Control: sửa lỗi không tắt/bật được chuông (hỗ trợ cả fallback AVSystemController), làm đẹp nút & icon SF Symbol kèm nền kính tròn, thêm tuỳ chọn Ẩn tên mục chọn, giữ nguyên animation mượt và đổi màu chữ thanh trượt.",
   "prefs": [
     {
       "key": "openMode",
@@ -30,6 +30,12 @@
       "title": "Các mục (camera, photos, flashlight, screenshot, ringer, brightness, volume, ringervol, bundle id)",
       "kind": "text",
       "default": "camera,photos,flashlight,screenshot,ringer,brightness,volume,ringervol"
+    },
+    {
+      "key": "hideLabel",
+      "title": "Ẩn tên các mục chọn",
+      "kind": "switch",
+      "default": false
     },
     {
       "key": "reverse",
