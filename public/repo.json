@@ -1,97 +1,97 @@
 {
- "name": "iOS 27 Custom Repo",
- "description": "Custom UI tweaks for jinsb.",
- "packages": [
-  {
-   "id": "com.custom.cc18style",
-   "name": "CC18 Style",
-   "version": "2.4.0",
-   "author": "custom",
-   "description": "iOS 18 Control Center module geometry matching actual iOS 27.2.1 CC containers (CCUIContentModuleContentContainerView, CCUIPodLayoutView, MediaControlsModuleSessionView, _CCUIBaseSliderContentView). No recipeName bridge errors.",
-   "section": "Control Center",
-   "file": "packages/com.custom.cc18style-2.4.0.json",
-   "sha256": "e0f643f35e495318b85c1ca0fffaf3c1195f941a013c5001a2fce3c5f55f966d"
-  },
-  {
-   "id": "com.custom.ccdump",
-   "name": "CCDump",
-   "version": "1.6.0",
-   "author": "custom",
-   "description": "Read-only: ghi cây view của Control Center / đảo, hoặc sự kiện nút Camera Control, vào log jinsb.",
-   "section": "Debug",
-   "file": "packages/com.custom.ccdump-1.6.0.json",
-   "sha256": "af0fa9f6c75a4ea563deb7453b3009cc96e6892bee04e433c10f99251fad3df0"
-  },
-  {
-   "id": "com.custom.camerawheel",
-   "name": "CameraWheel",
-   "version": "1.0.1",
-   "author": "custom",
-   "description": "Bấm Camera Control hiện vòng chọn ở mép phải: đèn pin, ảnh, chụp màn hình, nhạc, app bất kỳ.",
-   "section": "Buttons",
-   "file": "packages/com.custom.camerawheel-1.0.1.json",
-   "sha256": "86ee413320ff314e9c0e44c45967f30960af9ac841a4d3c0838a2a7a8e37c9d1"
-  },
-  {
-   "id": "com.custom.cleanstatusbar",
-   "name": "CleanStatusBar",
-   "version": "1.0.0",
-   "author": "custom",
-   "description": "Hide individual status bar clutter (location arrow, alarm icon, Focus/DND moon, VPN label).",
-   "section": "Status Bar",
-   "file": "packages/com.custom.cleanstatusbar-1.0.0.json",
-   "sha256": "e34541cfab9dfa733e7632ca4f5acac18919110bd535e1c82a123197a09245fe"
-  },
-  {
-   "id": "com.custom.dynamicnotland",
-   "name": "DynamicNotLand",
-   "version": "1.1.0",
-   "author": "custom",
-   "description": "Nhẹ và mượt: ẩn Dynamic Island khi nghỉ (không có hoạt động), hiện lại ngay khi mở rộng hoặc có pill hoạt động. Không quét đệ quy, không gây lag.",
-   "section": "Status Bar",
-   "file": "packages/com.custom.dynamicnotland-1.1.0.json",
-   "sha256": "275b48540f300d642b0863e2985dd55df32c495c2f09585653feba2036d3a062"
-  },
-  {
-   "id": "com.custom.islandpic",
-   "name": "IslandPic",
-   "version": "1.0.1",
-   "author": "custom",
-   "description": "Adds a customizable icon, SF Symbol, or emoji mascot right beside/above the Dynamic Island (DynamicPets style).",
-   "section": "Status Bar",
-   "file": "packages/com.custom.islandpic-1.0.1.json",
-   "sha256": "ced02fb8853e4c70e3860670422288a29a42f3c24a08724b2c8b48204d3d3bab"
-  },
-  {
-   "id": "com.custom.liquidisland",
-   "name": "LiquidIsland",
-   "version": "7.0.0",
-   "author": "custom",
-   "description": "Đảo mở rộng: đen ở trên, trong suốt dần xuống. Thu gọn giữ nguyên gốc.",
-   "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-7.0.0.json",
-   "sha256": "ba3374daf99c5376dc8cdf3ef2746c98375d738c37ef139585fbcc7f2ac2eea2"
-  },
-  {
-   "id": "com.custom.shimastyle",
-   "name": "ShimaStyle",
-   "version": "4.1.0",
-   "author": "34306",
-   "description": "Ảnh nền đảo, ẩn lớp nền đen đè lên ảnh. Viên đen che camera do LiquidIsland quản lý.",
-   "section": "Status Bar",
-   "file": "packages/com.custom.shimastyle-4.1.0.json",
-   "sha256": "ec40c11ae839c3dcd4834db82abc99d279d639705b863614f7e3f66ad2ac8ce8"
-  },
-  {
-   "id": "com.custom.solariumccfix",
-   "name": "SolariumCCFix",
-   "version": "2.4.0",
-   "author": "custom",
-   "description": "Fixes solid-white iOS 27.2.1 Control Center tiles (systemBackgroundColor UIDynamicSystemColor) while preserving the full-screen CC background blur. Eliminates recipeName bridge errors.",
-   "section": "Control Center",
-   "file": "packages/com.custom.solariumccfix-2.4.0.json",
-   "sha256": "d854cf3f5eeeb36c5f40f3700d4cd177343b99655067542b4a5e9a6d6da515bc"
-  }
- ],
- "icon": "icon.png"
+  "name": "iOS 27 Custom Repo",
+  "description": "Custom UI tweaks for jinsb.",
+  "icon": "icon.png",
+  "packages": [
+    {
+      "id": "com.custom.cc18style",
+      "name": "CC18 Style",
+      "version": "2.4.0",
+      "author": "custom",
+      "description": "iOS 18 Control Center module geometry matching actual iOS 27.2.1 CC containers (CCUIContentModuleContentContainerView, CCUIPodLayoutView, MediaControlsModuleSessionView, _CCUIBaseSliderContentView). No recipeName bridge errors.",
+      "section": "Control Center",
+      "file": "packages/com.custom.cc18style-2.4.0.json",
+      "sha256": "62c8b12422b6a0de88c6fa1f09241bacdae93e01c4ff8977d481841eaadd7762"
+    },
+    {
+      "id": "com.custom.ccdump",
+      "name": "CCDump",
+      "version": "1.7.0",
+      "author": "custom",
+      "description": "Read-only: ghi cây view CC/đảo, hoặc TOÀN BỘ sự kiện Camera Control (light press, double light press, vuốt/cuộn, full press) vào log jinsb.",
+      "section": "Debug",
+      "file": "packages/com.custom.ccdump-1.7.0.json",
+      "sha256": "81f0a2d391f533ac94999c66dd20295db1021f6af9bfd7ee25a98dba1efe8078"
+    },
+    {
+      "id": "com.custom.camerawheel",
+      "name": "CameraWheel",
+      "version": "1.0.1",
+      "author": "custom",
+      "description": "Bấm Camera Control hiện vòng chọn ở mép phải: đèn pin, ảnh, chụp màn hình, nhạc, app bất kỳ.",
+      "section": "Buttons",
+      "file": "packages/com.custom.camerawheel-1.0.1.json",
+      "sha256": "9fc50dd47c27a190f7160f0b59f30461714cc94022134d02d24e37a9bfd329fe"
+    },
+    {
+      "id": "com.custom.cleanstatusbar",
+      "name": "CleanStatusBar",
+      "version": "1.0.0",
+      "author": "custom",
+      "description": "Hide individual status bar clutter (location arrow, alarm icon, Focus/DND moon, VPN label).",
+      "section": "Status Bar",
+      "file": "packages/com.custom.cleanstatusbar-1.0.0.json",
+      "sha256": "827d69422a4a2daf1a2c6d96ea87bb619b02852699a21096ecfe59d3dd937a8e"
+    },
+    {
+      "id": "com.custom.dynamicnotland",
+      "name": "DynamicNotLand",
+      "version": "1.1.0",
+      "author": "custom",
+      "description": "Nhẹ và mượt: ẩn Dynamic Island khi nghỉ (không có hoạt động), hiện lại ngay khi mở rộng hoặc có pill hoạt động. Không quét đệ quy, không gây lag.",
+      "section": "Status Bar",
+      "file": "packages/com.custom.dynamicnotland-1.1.0.json",
+      "sha256": "218bd547ee89ccab8fc4095ad4af8644656f7dcba89b108dcf756a9901acda22"
+    },
+    {
+      "id": "com.custom.islandpic",
+      "name": "IslandPic",
+      "version": "1.0.1",
+      "author": "custom",
+      "description": "Adds a customizable icon, SF Symbol, or emoji mascot right beside/above the Dynamic Island (DynamicPets style).",
+      "section": "Status Bar",
+      "file": "packages/com.custom.islandpic-1.0.1.json",
+      "sha256": "9574c22add47ef4c16c59c90628521d297fcb18bc8fa68ab38c06951ae1d8985"
+    },
+    {
+      "id": "com.custom.liquidisland",
+      "name": "LiquidIsland",
+      "version": "8.0.0",
+      "author": "custom",
+      "description": "Native Liquid Glass Dynamic Island (UIGlassEffect / UIBlurEffect) siêu mượt, bo góc squircle chuẩn như gốc, thanh độ mờ 0-95% đổi rõ rệt.",
+      "section": "Status Bar",
+      "file": "packages/com.custom.liquidisland-8.0.0.json",
+      "sha256": "bc7383221af4f757e1f9db600e57732736ea62121416da1ab0382a3f9d5256e5"
+    },
+    {
+      "id": "com.custom.shimastyle",
+      "name": "ShimaStyle",
+      "version": "4.2.0",
+      "author": "34306",
+      "description": "Ảnh nền Dynamic Island chuẩn bo góc squircle (fix lỗi vuông), zero-lag (bỏ quét đệ quy 500 view gây giật).",
+      "section": "Status Bar",
+      "file": "packages/com.custom.shimastyle-4.2.0.json",
+      "sha256": "3ef63536835529a3ce1e2e44293eafdff2a9ed88592c2d2835f30e053d33473d"
+    },
+    {
+      "id": "com.custom.solariumccfix",
+      "name": "SolariumCCFix",
+      "version": "2.4.0",
+      "author": "custom",
+      "description": "Fixes solid-white iOS 27.2.1 Control Center tiles (systemBackgroundColor UIDynamicSystemColor) while preserving the full-screen CC background blur. Eliminates recipeName bridge errors.",
+      "section": "Control Center",
+      "file": "packages/com.custom.solariumccfix-2.4.0.json",
+      "sha256": "2ac31b8cf8e79eaf696553c13e35fd178b217bfc7ea0fb78296a57fc74ef2065"
+    }
+  ]
 }

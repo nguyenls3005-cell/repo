@@ -1,9 +1,9 @@
 {
   "id": "com.custom.shimastyle",
   "name": "ShimaStyle",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "author": "34306",
-  "description": "Ảnh nền đảo, ẩn lớp nền đen đè lên ảnh. Viên đen che camera do LiquidIsland quản lý.",
+  "description": "Ảnh nền Dynamic Island chuẩn bo góc squircle (fix lỗi vuông), zero-lag (bỏ quét đệ quy 500 view gây giật).",
   "section": "Status Bar",
   "prefs": [
     {

@@ -1,28 +1,44 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "author": "custom",
-  "description": "Đảo mở rộng: đen ở trên, trong suốt dần xuống. Thu gọn giữ nguyên gốc.",
+  "description": "Native Liquid Glass Dynamic Island (UIGlassEffect / UIBlurEffect) siêu mượt, bo góc squircle chuẩn như gốc, thanh độ mờ 0-95% đổi rõ rệt.",
   "section": "Status Bar",
   "prefs": [
     {
       "key": "bgOpacity",
-      "title": "Độ đục ở đáy (0 = trong hẳn)",
+      "title": "Độ mờ / tối nền (%)",
       "kind": "slider",
-      "default": 15,
+      "default": 35,
       "min": 0,
-      "max": 100,
+      "max": 95,
       "step": 5
     },
     {
-      "key": "solid",
-      "title": "Phần đen đặc ở trên (%)",
-      "kind": "slider",
-      "default": 34,
-      "min": 20,
-      "max": 60,
-      "step": 2
+      "key": "glassStyle",
+      "title": "Kiểu kính (Liquid Glass)",
+      "kind": "choice",
+      "default": "Liquid Glass (Clear)",
+      "options": [
+        "Liquid Glass (Clear)",
+        "Ultra Thin Dark",
+        "Thin Dark",
+        "Regular Dark",
+        "Ultra Thin Light"
+      ]
+    },
+    {
+      "key": "glassBorder",
+      "title": "Viền kính sáng (Glass Rim)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "applyCompact",
+      "title": "Áp dụng cả khi thu gọn",
+      "kind": "switch",
+      "default": false
     },
     {
       "key": "sensorCap",

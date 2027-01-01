@@ -1,0 +1,63 @@
+{
+  "id": "com.custom.shimastyle",
+  "name": "ShimaStyle",
+  "version": "4.2.0",
+  "author": "34306",
+  "description": "Ảnh nền Dynamic Island chuẩn bo góc squircle (fix lỗi vuông), zero-lag (bỏ quét đệ quy 500 view gây giật).",
+  "section": "Status Bar",
+  "prefs": [
+    {
+      "key": "customBackgroundEnabled",
+      "title": "Custom background",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "displayMode",
+      "title": "Chế độ hiển thị",
+      "kind": "choice",
+      "default": "Bật tất cả mọi nơi",
+      "options": [
+        "Bật tất cả mọi nơi",
+        "Bật khi ấn vào"
+      ]
+    },
+    {
+      "key": "imagePreset",
+      "title": "Image preset",
+      "kind": "choice",
+      "default": "Orange Ocean (Pexels)",
+      "options": [
+        "Orange Ocean (Pexels)",
+        "Custom URL / Path",
+        "None"
+      ]
+    },
+    {
+      "key": "customBackgroundImagePath",
+      "title": "Custom image path or URL",
+      "kind": "text",
+      "default": "https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640"
+    },
+    {
+      "key": "backgroundOpacity",
+      "title": "Background opacity",
+      "kind": "slider",
+      "default": 0.85,
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "key": "borderStyle",
+      "title": "Border",
+      "kind": "choice",
+      "default": "None",
+      "options": [
+        "None",
+        "White Glass"
+      ]
+    }
+  ],
+  "script": "// ShimaStyle 4.2.0 - clean, zero-lag rewrite fixing square expanded banner corners (IMG_0889.png).\n// Removes the 500-node recursive window walk that froze SpringBoard every second.\nvar enabled = true;\nvar CAP_LI = 770021, BG_SHIMA = 770054, GLASS_TAG = 770022;\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction flag(key, def) {\n  var v = pref(key);\n  if (v === undefined || v === null || v === \"\") return def;\n  return !(v === false || v === 0 || v === \"0\" || v === \"false\");\n}\nfunction containers() { return views(\"SBSystemApertureContainerView\") || []; }\n\n// ---- Cached controller background parents (O(1) after discovery) ----\nvar vcs = {}, ivars = null, parents = {};\nfunction addVC(o) { if (o && /SystemApertureViewController$/.test(className(o))) vcs[ptr(o)] = o; }\nfunction findVCs(list) {\n  if (Object.keys(vcs).length) return;\n  for (var i = 0; i < list.length; i++) {\n    try {\n      var r = list[i];\n      for (var n = 0; r && n < 16; n++) { addVC(r); r = r.nextResponder(); }\n      var win = list[i].window(), root = win ? win.rootViewController() : null;\n      if (root) { addVC(root); var kids = root.childViewControllers() || []; for (var k = 0; k < kids.length; k++) addVC(kids[k]); }\n    } catch (_) {}\n  }\n}\nfunction setParentAlpha(list, a) {\n  findVCs(list);\n  for (var key in vcs) {\n    var vc = vcs[key];\n    try {\n      if (!ivars) {\n        var d = String(vc._ivarDescription());\n        ivars = [];\n        if (/_containerBackgroundParent\\b/.test(d)) ivars.push(\"containerBackgroundParent\");\n        if (/_containerSubBackgroundParent\\b/.test(d)) ivars.push(\"containerSubBackgroundParent\");\n      }\n      for (var i = 0; i < ivars.length; i++) {\n        var v = vc.valueForKey_(ivars[i]);\n        if (!v) continue;\n        parents[ptr(v)] = v;\n        if (Math.abs(Number(v.alpha()) - a) > 0.01) v.setAlpha_(a);\n      }\n    } catch (_) {}\n  }\n}\nfunction restoreParents() {\n  for (var k in parents) { try { parents[k].setAlpha_(1); } catch (_) {} }\n  parents = {};\n}\n\n// ---- Shallow, one-shot black curtain cleanup inside containers only ----\nvar cleared = {}, hidden = {};\nfunction isBlack(col) {\n  if (!col) return false;\n  var s = String(col);\n  if (/systemBackgroundColor/.test(s)) return true;\n  var n = s.split(\" \").slice(1).map(parseFloat);\n  if (/Gray|Monochrome|White/.test(s)) return n.length >= 2 && n[0] < 0.18 && n[1] > 0.05;\n  return n.length >= 4 && n[0] < 0.18 && n[1] < 0.18 && n[2] < 0.18 && n[3] > 0.05;\n}\nfunction hide(v) {\n  if (v.isHidden()) return;\n  hidden[ptr(v)] = v;\n  whenGone(v, \"setHidden:\", 0);\n  v.setHidden_(true);\n}\nfunction clearShallow(v, depth) {\n  if (!v || depth > 3) return;\n  try {\n    var tag = Number(v.tag());\n    if (tag === CAP_LI || tag === BG_SHIMA || tag === GLASS_TAG) return;\n    if (parents[ptr(v)]) return;\n    var name = className(v);\n    if (/Label|ImageView|Glyph|Artwork|Privacy|Camera|Microphone|Indicator|Slider|Button|Knob|UIVisualEffect/i.test(name)) return;\n    if (/GainMapView|MagiciansCurtain|BlackFill/i.test(name)) { hide(v); return; }\n    var col = v.backgroundColor();\n    if (isBlack(col)) {\n      var k = ptr(v);\n      if (!cleared[k]) cleared[k] = { v: v, c: col };\n      v.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    }\n    var subs = v.subviews() || [];\n    for (var i = 0; i < subs.length; i++) clearShallow(subs[i], depth + 1);\n  } catch (_) {}\n}\nfunction restoreBlack() {\n  for (var k in cleared) { try { cleared[k].v.setBackgroundColor_(cleared[k].c); } catch (_) {} }\n  for (var hk in hidden) { try { hidden[hk].setHidden_(false); } catch (_) {} }\n  cleared = {}; hidden = {};\n}\n\n// ---- Proper continuous squircle corner radius ----\nfunction targetRadius(c, b) {\n  if (b[3] <= 46) return b[3] / 2;\n  var r = 0;\n  try { r = Number(c.layer().cornerRadius()); } catch (_) {}\n  var maxR = Math.min(b[3] / 2, 42);\n  if (r >= 24 && r <= maxR + 4) return r;\n  return maxR;\n}\n\n// ---- ShimaStyle background image ----\nvar DEFAULT_URL = \"https://images.pexels.com/photos/31288311/pexels-photo-31288311.jpeg?auto=compress&cs=tinysrgb&w=640\";\nvar saved = {}, image = null, cfg = null, showing = false, lastExpanded = null, pending = false;\n\nfunction readCfg() {\n  var op = Number(pref(\"backgroundOpacity\"));\n  if (isNaN(op)) op = 0.85;\n  cfg = {\n    opacity: Math.max(0.05, Math.min(1, op > 1 ? op / 100 : op)),\n    tapOnly: String(pref(\"displayMode\") || \"\") === \"Bật khi ấn vào\",\n    border: String(pref(\"borderStyle\") || \"None\") === \"White Glass\"\n  };\n}\nfunction selectedPath() {\n  var preset = String(pref(\"imagePreset\") || \"Orange Ocean (Pexels)\");\n  if (preset === \"None\") return \"\";\n  if (preset === \"Orange Ocean (Pexels)\") return DEFAULT_URL;\n  var u = String(pref(\"customBackgroundImagePath\") || \"\").trim();\n  var m = u.match(/^https?:\\/\\/images\\.pexels\\.com\\/photos\\/(\\d+)\\//i);\n  if (m) return \"https://images.pexels.com/photos/\" + m[1] + \"/pexels-photo-\" + m[1] + \".jpeg?auto=compress&cs=tinysrgb&w=640\";\n  return u || DEFAULT_URL;\n}\nfunction loadImage() {\n  image = null;\n  var path = selectedPath();\n  if (!path) return;\n  try {\n    var UIImage = cls(\"UIImage\");\n    if (!/^https?:\\/\\//i.test(path)) { image = UIImage.imageWithContentsOfFile_(path); return; }\n    var h = 0;\n    for (var i = 0; i < path.length; i++) h = (h * 31 + path.charCodeAt(i)) >>> 0;\n    var file = \"/var/mobile/Library/Caches/shima_\" + h + \".img\";\n    image = UIImage.imageWithContentsOfFile_(file);\n    if (image) return;\n    var data = cls(\"NSData\").dataWithContentsOfURL_(cls(\"NSURL\").URLWithString_(path));\n    var len = data ? Number(data.length()) : 0;\n    if (len > 0 && len <= 2000000) {\n      image = UIImage.imageWithData_(data);\n      data.writeToFile_atomically_(file, true);\n    } else log(\"[ShimaStyle] không tải được ảnh (\" + len + \" byte)\");\n  } catch (e) { log(\"[ShimaStyle] \" + e); }\n}\n\nfunction syncLayout(c) {\n  if (!enabled || !flag(\"customBackgroundEnabled\", true) || !image) return false;\n  var b = c.bounds();\n  if (!b || b[2] < 10 || b[3] < 10) return false;\n  var show = !cfg.tapOnly || b[3] > 50;\n  var k = ptr(c), rec = saved[k];\n  if (!rec) {\n    if (!show) return false;\n    var bg = cls(\"UIView\").alloc().initWithFrame_(b);\n    bg.setTag_(BG_SHIMA);\n    bg.setUserInteractionEnabled_(false);\n    bg.setClipsToBounds_(true);\n    bg.layer().setCornerCurve_(\"continuous\");\n    var iv = cls(\"UIImageView\").alloc().initWithFrame_([0, 0, b[2], b[3]]);\n    iv.setContentMode_(2); // ScaleAspectFill\n    iv.setClipsToBounds_(true);\n    iv.setAlpha_(cfg.opacity);\n    iv.setImage_(image);\n    bg.addSubview_(iv);\n    if (cfg.border) {\n      bg.layer().setBorderWidth_(0.8);\n      bg.layer().setBorderColor_(cls(\"UIColor\").colorWithWhite_alpha_(1, 0.28).CGColor());\n    }\n    whenGone(bg, \"setHidden:\", 1);\n    c.insertSubview_atIndex_(bg, 0);\n    rec = saved[k] = { bg: bg, iv: iv, key: \"\", show: null };\n  }\n  if (rec.show !== show) {\n    rec.show = show;\n    rec.bg.setHidden_(!show);\n  }\n  if (!show) return false;\n\n  var r = targetRadius(c, b);\n  var key = [Math.round(b[2]), Math.round(b[3]), Math.round(r)].join(\",\");\n  if (rec.key !== key) {\n    rec.key = key;\n    rec.bg.setFrame_(b);\n    rec.bg.layer().setCornerCurve_(\"continuous\");\n    rec.bg.layer().setCornerRadius_(r);\n    rec.iv.setFrame_([0, 0, b[2], b[3]]);\n  }\n  return true;\n}\n\nfunction apply() {\n  if (!enabled) return;\n  try {\n    var list = containers(), any = false, exp = false;\n    for (var i = 0; i < list.length; i++) {\n      try {\n        var b = list[i].bounds();\n        if (b && b[3] > 50) exp = true;\n        if (syncLayout(list[i])) any = true;\n      } catch (_) {}\n    }\n    if (any) {\n      setParentAlpha(list, 0);\n      if (!showing || exp !== lastExpanded) {\n        (views(\"_SBSystemApertureMagiciansCurtainView\") || []).forEach(function (v) { try { hide(v); } catch (_) {} });\n        for (var j = 0; j < list.length; j++) clearShallow(list[j], 0);\n      }\n    } else if (showing) {\n      restoreParents();\n      restoreBlack();\n    }\n    showing = any;\n    lastExpanded = exp;\n  } catch (e) { log(\"[ShimaStyle] \" + e); }\n}\n\nfunction restore() {\n  for (var k in saved) { try { saved[k].bg.removeFromSuperview(); } catch (_) {} }\n  saved = {}; showing = false; lastExpanded = null;\n  restoreParents(); restoreBlack();\n}\nfunction reload() { restore(); readCfg(); if (enabled) loadImage(); apply(); }\n\nhook(\"SBSystemApertureContainerView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  if (!enabled || !image) return;\n  try {\n    syncLayout(self);\n  } catch (_) {}\n  if (!pending) {\n    pending = true;\n    after(0.04, function () { pending = false; apply(); });\n  }\n});\nhook(\"SBSystemApertureViewController\", \"viewWillAppear:\", function (self, orig) { orig(); addVC(self); });\nreadCfg();\nafter(0.8, reload);\nafter(15.0, function () { if (enabled && !image) reload(); });\nevery(3.0, apply);\nonPrefs(reload);\nonSwitch(function (s) { enabled = !!s; if (enabled) reload(); else restore(); });\n"
+}
