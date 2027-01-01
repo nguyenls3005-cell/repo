@@ -1,0 +1,47 @@
+{
+  "id": "com.adnan120hz.ccblurrestore",
+  "name": "CC Blur Restore (All-in-One)",
+  "version": "1.7.12",
+  "author": "Adnan (adnan120hz)",
+  "section": "Giao diện",
+  "description": "All-in-One Control Center (gốc CC Blur Restore 1.7.12 bởi Adnan / adnan120hz): kính mờ tối Solarium, sửa ô trắng đặc trên iOS 27, sửa lỗi nháy trắng nhạc mở rộng, sửa giật bo góc khi kéo thanh trượt độ sáng/âm lượng, tích hợp sẵn ghi log CCDump.",
+  "prefs": [
+    {
+      "key": "materialAlpha",
+      "title": "Độ đục kính mờ (%)",
+      "kind": "slider",
+      "default": 42,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "cornerRadius",
+      "title": "Độ bo góc ô CC (pt)",
+      "kind": "slider",
+      "default": 28,
+      "min": 0,
+      "max": 60,
+      "step": 1
+    },
+    {
+      "key": "interval",
+      "title": "Chu kỳ quét lại (x0.1 giây)",
+      "kind": "slider",
+      "default": 5,
+      "min": 2,
+      "max": 30,
+      "step": 1
+    },
+    {
+      "key": "ccdumpLog",
+      "title": "Ghi log hoạt động vào CCDump",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "Author: Adnan (adnan120hz). Góc 28pt = chuẩn gốc. Tắt công tắc sẽ khôi phục alpha ban đầu."
+    }
+  ]
+}

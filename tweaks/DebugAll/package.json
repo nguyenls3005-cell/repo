@@ -1,0 +1,55 @@
+{
+  "id": "com.custom.debugall",
+  "name": "Debug All Tweaks",
+  "version": "1.0.0",
+  "author": "custom",
+  "section": "Tiện ích",
+  "description": "Ghi log tổng hợp cho mọi tweak (an toàn, không crash): tự kiểm tra class/selector có trên máy (Face ID, Camera Control, độ sáng, âm lượng, CC, Status Bar), quét toàn bộ overlay window (NetHUD/PerfectTime), theo dõi mở/khóa máy, CC, sự kiện Face ID.",
+  "prefs": [
+    {
+      "key": "dumpClasses",
+      "title": "Kiểm tra class & selector khi khởi động",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "dumpOverlays",
+      "title": "Quét overlay top (NetHUD / PerfectTime / StatusBar)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "watchLock",
+      "title": "Theo dõi khóa / mở khóa màn hình",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "watchBio",
+      "title": "Theo dõi sự kiện Face ID (event)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "watchCC",
+      "title": "Theo dõi mở / đóng Control Center",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "dumpInterval",
+      "title": "Chu kỳ quét thay đổi (giây, 0 = chỉ chạy 1 lần)",
+      "kind": "slider",
+      "default": 10,
+      "min": 0,
+      "max": 60,
+      "step": 2
+    },
+    {
+      "key": "onlyChanges",
+      "title": "Chỉ ghi khi trạng thái thay đổi (đỡ rác log)",
+      "kind": "switch",
+      "default": true
+    }
+  ]
+}

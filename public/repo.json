@@ -3,14 +3,24 @@
  "description": "Kho tweak giao diện iOS tùy chỉnh cho jinsb.",
  "packages": [
   {
+   "id": "com.adnan120hz.ccblurrestore",
+   "name": "CC Blur Restore (All-in-One)",
+   "version": "1.7.12",
+   "author": "Adnan (adnan120hz)",
+   "description": "All-in-One Control Center (gốc CC Blur Restore 1.7.12 bởi Adnan / adnan120hz): kính mờ tối Solarium, sửa ô trắng đặc trên iOS 27, sửa lỗi nháy trắng nhạc mở rộng, sửa giật bo góc khi kéo thanh trượt độ sáng/âm lượng, tích hợp sẵn ghi log CCDump.",
+   "section": "Giao diện",
+   "file": "packages/com.adnan120hz.ccblurrestore-1.7.12.json",
+   "sha256": "82aea48f8f58420ff190f20b276c772a2e17a74d765ebc2b9c4c4d09f52b8e9e"
+  },
+  {
    "id": "com.custom.autounlock",
    "name": "AutoUnlockX",
-   "version": "2.0.0",
+   "version": "2.1.0",
    "author": "custom",
-   "description": "Port chuẩn từ AutoUnlockX (SparkDev) cho iOS 27: tự mở khóa ngay khi Face ID xác thực xong (hỗ trợ cả event 3 & 4, poll SBFUserAuthenticationController, tuỳ chọn giữ màn hình khóa khi có thông báo/nhạc).",
+   "description": "Tự mở khóa khi Face ID khớp (bản an toàn không crash SpringBoard): gỡ vòng lặp poll nặng & hook gây xung đột, ghi rõ class/event Face ID thực tế vào log để dễ đối chiếu trên iOS 27.",
    "section": "Tiện ích",
-   "file": "packages/com.custom.autounlock-2.0.0.json",
-   "sha256": "5a16efb7da2028583c5c347eebfbee2aa2132b745f563e012144bf2b029fb834"
+   "file": "packages/com.custom.autounlock-2.1.0.json",
+   "sha256": "81c36b3c56fb475025c8dfc4c17798b0ec9233f4d62c92595083aa0ccb3c4dfc"
   },
   {
    "id": "com.custom.battery26",
@@ -25,22 +35,12 @@
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "4.2.0",
+   "version": "4.3.0",
    "author": "custom",
-   "description": "Menu nhanh trên Camera Control tối ưu mượt native: sửa lỗi đọc 0% khi vào chỉnh, sửa lỗi đọc âm chuông và chỉnh độ sáng qua BrightnessSystemClient/SBBrightnessController/SBVolumeControl/AVAudioSession, giảm lag đáng kể.",
+   "description": "Menu nhanh trên Camera Control: khôi phục animation cuộn mượt như bản cũ, làm lại giao diện thanh kéo độ sáng/âm lượng/âm chuông tối giản kiểu native, cho phép đổi màu chữ tuỳ ý.",
    "section": "Tiện ích",
-   "file": "packages/com.custom.camerawheel-4.2.0.json",
-   "sha256": "976b48eacd232e6f76de1ade0e02182274704ceb1b77e65e58e140770f43a22c"
-  },
-  {
-   "id": "com.custom.cc18port",
-   "name": "ControlCenter 18",
-   "version": "1.0.0",
-   "author": "custom",
-   "description": "Port chuẩn Trung tâm điều khiển iOS 18 lên iOS 27: thay nền kính lỏng bằng nền mờ tối chuẩn iOS 18, sửa triệt để lỗi ô trắng đặc, đưa đúng bo góc 25pt continuous (ô lớn) và circular (nút tròn), giữ nguyên thanh trượt độ sáng/âm lượng.",
-   "section": "Giao diện",
-   "file": "packages/com.custom.cc18port-1.0.0.json",
-   "sha256": "476db0df0032b4b449191a49ad51549fb467f35a977ebdf6375280c2921dd1c6"
+   "file": "packages/com.custom.camerawheel-4.3.0.json",
+   "sha256": "29e922fd97b302f422eb5b8620f5d77ffe4f049033fbd1537aef80bbbcdcdda2"
   },
   {
    "id": "com.custom.cleanstatusbar",
@@ -51,6 +51,16 @@
    "section": "Thanh trạng thái",
    "file": "packages/com.custom.cleanstatusbar-1.1.0.json",
    "sha256": "b43b7af04c9ad8239765def907246703fa9d742d15ab9a43ba559ff8445975a6"
+  },
+  {
+   "id": "com.custom.debugall",
+   "name": "Debug All Tweaks",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Ghi log tổng hợp cho mọi tweak (an toàn, không crash): tự kiểm tra class/selector có trên máy (Face ID, Camera Control, độ sáng, âm lượng, CC, Status Bar), quét toàn bộ overlay window (NetHUD/PerfectTime), theo dõi mở/khóa máy, CC, sự kiện Face ID.",
+   "section": "Tiện ích",
+   "file": "packages/com.custom.debugall-1.0.0.json",
+   "sha256": "558da86dcf856122aea5fd1cb89c59e37fd9eca32e58b7f4e8c59b9c0f2be3c0"
   },
   {
    "id": "com.custom.dynamicnotland",

@@ -1,4 +1,7 @@
-// CameraWheel 4.2.0 - Native & mượt hơn, đọc chuẩn % hiện tại, sửa lỗi âm chuông và độ sáng.
+// CameraWheel 4.3.0
+// - Khôi phục animation cuộn mượt bằng UIView.beginAnimations_context_ (đúng như bản cũ)
+// - Làm lại UI chỉnh Độ sáng / Âm lượng / Âm chuông tối giản, gọn nhẹ kiểu native (không khung hộp thô)
+// - Thêm tuỳ chọn đổi màu chữ & thanh chỉ báo (labelColor / labelColorHex)
 var ACT = "SBCaptureHardwareButtonAppActivator", HW = "SBCaptureHardwareButton";
 var enabled = true, wheel = null, ui = null, shown = false, index = 0, holdTurn = 0;
 var holding = false, touching = false, anchor = null, lastSlide = 0, pressAt = 0, ranAt = 0;
@@ -6,18 +9,7 @@ var openedAt = 0, firstPress = 0, downSerial = 0, countedSerial = -1, scan = nul
 var adjustMode = null, adjustValue = 0, lastAdjApply = 0, lastInteractAt = 0, idleTimerRunning = false;
 var lastKnown = { brightness: 0.5, volume: 0.5, ringervol: 0.5 };
 var loggedOnce = {};
-var cache = {
-  av: null,
-  bsc: null,
-  bc: null,
-  blc: null,
-  vc: null,
-  mc: null,
-  aas: null,
-  rc: null,
-  mpSlider: null,
-  win: null
-};
+var cache = { av: null, bsc: null, bc: null, blc: null, vc: null, mc: null, aas: null, rc: null, mpSlider: null, win: null };
 
 var BUILTIN = {
   camera: { label: "CAMERA", app: "com.apple.camera" },
@@ -34,11 +26,7 @@ var BUILTIN = {
 };
 
 function say(m) { log("[CameraWheel] " + m); }
-function sayOnce(key, m) {
-  if (loggedOnce[key]) return;
-  loggedOnce[key] = true;
-  say(m);
-}
+function sayOnce(key, m) { if (!loggedOnce[key]) { loggedOnce[key] = true; say(m); } }
 function hardOnly() { return String(pref("openMode") || "").indexOf("Phải bấm") === 0; }
 function locked() {
   if (!enabled) return true;
@@ -58,51 +46,46 @@ function numValid(v) {
   return clamp01(n);
 }
 
-// --- Lazy-cached native controllers (zero repeated probing during drag) ---
-function getAV() {
-  if (!cache.av) try { cache.av = cls("AVSystemController").sharedAVSystemController(); } catch (_) {}
-  return cache.av;
+function parseHexColor(hex) {
+  var h = String(hex || "").trim().replace(/^#/, "");
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+  return cls("UIColor").colorWithRed_green_blue_alpha_(
+    parseInt(h.slice(0, 2), 16) / 255,
+    parseInt(h.slice(2, 4), 16) / 255,
+    parseInt(h.slice(4, 6), 16) / 255,
+    1.0
+  );
 }
-function getBSC() {
-  if (!cache.bsc) try {
-    var C = cls("BrightnessSystemClient");
-    if (C) cache.bsc = C.alloc().init();
-  } catch (_) {}
-  return cache.bsc;
+
+function accentColor() {
+  var UIColor = cls("UIColor");
+  var choice = String(pref("labelColor") || "Trắng");
+  if (choice === "Vàng") return UIColor.systemYellowColor();
+  if (choice === "Xanh dương") return UIColor.systemCyanColor ? UIColor.systemCyanColor() : UIColor.systemBlueColor();
+  if (choice === "Xanh lá") return UIColor.systemGreenColor();
+  if (choice === "Hồng") return UIColor.systemPinkColor();
+  if (choice === "Cam") return UIColor.systemOrangeColor();
+  if (choice === "Tùy chỉnh (HEX)") {
+    var parsed = parseHexColor(pref("labelColorHex"));
+    if (parsed) return parsed;
+  }
+  return UIColor.whiteColor();
 }
-function getBC() {
-  if (!cache.bc) try { cache.bc = cls("SBBrightnessController").sharedInstance(); } catch (_) {}
-  return cache.bc;
-}
-function getBLC() {
-  if (!cache.blc) try { cache.blc = cls("SBBacklightController").sharedInstance(); } catch (_) {}
-  return cache.blc;
-}
-function getVC() {
-  if (!cache.vc) try { cache.vc = cls("SBVolumeControl").sharedInstance(); } catch (_) {}
-  return cache.vc;
-}
-function getMC() {
-  if (!cache.mc) try { cache.mc = cls("SBMediaController").sharedInstance(); } catch (_) {}
-  return cache.mc;
-}
-function getAAS() {
-  if (!cache.aas) try { cache.aas = cls("AVAudioSession").sharedInstance(); } catch (_) {}
-  return cache.aas;
-}
+
+function getAV() { if (!cache.av) try { cache.av = cls("AVSystemController").sharedAVSystemController(); } catch (_) {} return cache.av; }
+function getBSC() { if (!cache.bsc) try { var C = cls("BrightnessSystemClient"); if (C) cache.bsc = C.alloc().init(); } catch (_) {} return cache.bsc; }
+function getBC() { if (!cache.bc) try { cache.bc = cls("SBBrightnessController").sharedInstance(); } catch (_) {} return cache.bc; }
+function getBLC() { if (!cache.blc) try { cache.blc = cls("SBBacklightController").sharedInstance(); } catch (_) {} return cache.blc; }
+function getVC() { if (!cache.vc) try { cache.vc = cls("SBVolumeControl").sharedInstance(); } catch (_) {} return cache.vc; }
+function getMC() { if (!cache.mc) try { cache.mc = cls("SBMediaController").sharedInstance(); } catch (_) {} return cache.mc; }
+function getAAS() { if (!cache.aas) try { cache.aas = cls("AVAudioSession").sharedInstance(); } catch (_) {} return cache.aas; }
 function ringer() {
   if (cache.rc) return cache.rc;
   var o = null;
-  try {
-    var app = cls("UIApplication").sharedApplication();
-    if (app && app.respondsToSelector_("ringerControl")) o = app.ringerControl();
-  } catch (_) {}
-  if (!o) o = getMC();
-  if (!o) o = getVC();
-  cache.rc = o;
-  return o;
+  try { var app = cls("UIApplication").sharedApplication(); if (app && app.respondsToSelector_("ringerControl")) o = app.ringerControl(); } catch (_) {}
+  cache.rc = o || getMC() || getVC();
+  return cache.rc;
 }
-
 function getMPSlider() {
   if (cache.mpSlider) return cache.mpSlider;
   try {
@@ -111,8 +94,7 @@ function getMPSlider() {
     var mv = MP.alloc().initWithFrame_([0, 0, 10, 10]);
     var subs = mv.subviews();
     if (subs) {
-      var count = Number(subs.count());
-      for (var i = 0; i < count; i++) {
+      for (var i = 0; i < Number(subs.count()); i++) {
         var sv = subs.objectAtIndex_(i);
         if (sv && sv.respondsToSelector_("value") && sv.respondsToSelector_("setValue:")) {
           cache.mpSlider = sv;
@@ -123,21 +105,10 @@ function getMPSlider() {
   } catch (_) {}
   return null;
 }
-
 function muted() {
-  try {
-    var rc = ringer();
-    if (rc && rc.respondsToSelector_("isRingerMuted")) return !!Number(rc.isRingerMuted());
-  } catch (_) {}
-  try {
-    var mc = getMC();
-    if (mc && mc.respondsToSelector_("isRingerMuted")) return !!Number(mc.isRingerMuted());
-  } catch (_) {}
-  try {
-    var vc = getVC();
-    if (vc && vc.respondsToSelector_("isRingerMuted")) return !!Number(vc.isRingerMuted());
-  } catch (_) {}
-  sayOnce("muted_err", "Không đọc được trạng thái tắt chuông trên bản iOS này");
+  try { var rc = ringer(); if (rc && rc.respondsToSelector_("isRingerMuted")) return !!Number(rc.isRingerMuted()); } catch (_) {}
+  try { var mc = getMC(); if (mc && mc.respondsToSelector_("isRingerMuted")) return !!Number(mc.isRingerMuted()); } catch (_) {}
+  try { var vc = getVC(); if (vc && vc.respondsToSelector_("isRingerMuted")) return !!Number(vc.isRingerMuted()); } catch (_) {}
   return false;
 }
 
@@ -148,201 +119,107 @@ function extractBrightnessFromObj(prop) {
     if (prop.respondsToSelector_ && prop.respondsToSelector_("objectForKey:")) {
       var b = prop.objectForKey_("Brightness");
       if (b !== null && b !== undefined) return numValid(b.floatValue ? b.floatValue() : b);
-      var nits = prop.objectForKey_("Nits");
-      if (nits !== null && nits !== undefined) return null;
     }
     if (prop.floatValue) return numValid(prop.floatValue());
   } catch (_) {}
   return null;
 }
 
-// --- Đọc giá trị thực tế hiện tại (KHÔNG dùng out-pointer mảng JS [0] vì sẽ luôn trả 0%) ---
 function readBrightness() {
-  // 1. BrightnessSystemClient (chính xác nhất trên SpringBoard iOS hiện đại)
   try {
     var bsc = getBSC();
     if (bsc && bsc.respondsToSelector_("copyPropertyForKey:")) {
       var val = extractBrightnessFromObj(bsc.copyPropertyForKey_("DisplayBrightness"));
-      if (val !== null) { sayOnce("br_get", "Đọc sáng qua BrightnessSystemClient: " + Math.round(val * 100) + "%"); return val; }
+      if (val !== null) return val;
     }
   } catch (_) {}
-  // 2. SBBrightnessController
   try {
     var bc = getBC();
     if (bc) {
-      if (bc.respondsToSelector_("brightnessLevel")) {
-        var v2 = numValid(bc.brightnessLevel());
-        if (v2 !== null) { sayOnce("br_get", "Đọc sáng qua SBBrightnessController.brightnessLevel"); return v2; }
-      }
-      if (bc.respondsToSelector_("_brightnessLevel")) {
-        var v2b = numValid(bc._brightnessLevel());
-        if (v2b !== null) { sayOnce("br_get", "Đọc sáng qua SBBrightnessController._brightnessLevel"); return v2b; }
-      }
+      if (bc.respondsToSelector_("brightnessLevel")) { var v2 = numValid(bc.brightnessLevel()); if (v2 !== null) return v2; }
+      if (bc.respondsToSelector_("_brightnessLevel")) { var v2b = numValid(bc._brightnessLevel()); if (v2b !== null) return v2b; }
     }
   } catch (_) {}
-  // 3. UIScreen.mainScreen.brightness (lưu ý: nếu trả đúng 0 trong khi có khả năng đang sáng, kiểm tra tiếp)
-  var screenVal = null;
-  try {
-    var sc = cls("UIScreen").mainScreen();
-    if (sc && sc.respondsToSelector_("brightness")) screenVal = numValid(sc.brightness());
-  } catch (_) {}
-  // 4. SBBacklightController
+  var sv = null;
+  try { var sc = cls("UIScreen").mainScreen(); if (sc && sc.respondsToSelector_("brightness")) sv = numValid(sc.brightness()); } catch (_) {}
   try {
     var blc = getBLC();
     if (blc && blc.respondsToSelector_("backlightFactor")) {
       var v4 = numValid(blc.backlightFactor());
-      if (v4 !== null && (v4 > 0.001 || screenVal === null)) {
-        sayOnce("br_get", "Đọc sáng qua SBBacklightController.backlightFactor");
-        return v4;
-      }
+      if (v4 !== null && (v4 > 0.001 || sv === null)) return v4;
     }
   } catch (_) {}
-  if (screenVal !== null) {
-    sayOnce("br_get", "Đọc sáng qua UIScreen.brightness");
-    return screenVal;
-  }
-  return lastKnown.brightness;
+  return sv !== null ? sv : lastKnown.brightness;
 }
 
 function readMediaVolume() {
-  // 1. AVAudioSession.outputVolume (trả trực tiếp float, luôn chính xác)
-  try {
-    var aas = getAAS();
-    if (aas && aas.respondsToSelector_("outputVolume")) {
-      var v1 = numValid(aas.outputVolume());
-      if (v1 !== null) { sayOnce("vol_get", "Đọc âm lượng qua AVAudioSession.outputVolume"); return v1; }
-    }
-  } catch (_) {}
-  // 2. SBMediaController.volume
-  try {
-    var mc = getMC();
-    if (mc && mc.respondsToSelector_("volume")) {
-      var v2 = numValid(mc.volume());
-      if (v2 !== null) { sayOnce("vol_get", "Đọc âm lượng qua SBMediaController.volume"); return v2; }
-    }
-  } catch (_) {}
-  // 3. SBVolumeControl
+  try { var aas = getAAS(); if (aas && aas.respondsToSelector_("outputVolume")) { var v1 = numValid(aas.outputVolume()); if (v1 !== null) return v1; } } catch (_) {}
+  try { var mc = getMC(); if (mc && mc.respondsToSelector_("volume")) { var v2 = numValid(mc.volume()); if (v2 !== null) return v2; } } catch (_) {}
   try {
     var vc = getVC();
     if (vc) {
-      if (vc.respondsToSelector_("_effectiveVolume")) {
-        var v3 = numValid(vc._effectiveVolume());
-        if (v3 !== null) { sayOnce("vol_get", "Đọc âm lượng qua SBVolumeControl._effectiveVolume"); return v3; }
-      }
-      if (vc.respondsToSelector_("volume")) {
-        var v3b = numValid(vc.volume());
-        if (v3b !== null) { sayOnce("vol_get", "Đọc âm lượng qua SBVolumeControl.volume"); return v3b; }
-      }
+      if (vc.respondsToSelector_("_effectiveVolume")) { var v3 = numValid(vc._effectiveVolume()); if (v3 !== null) return v3; }
+      if (vc.respondsToSelector_("volume")) { var v3b = numValid(vc.volume()); if (v3b !== null) return v3b; }
     }
   } catch (_) {}
-  // 4. MPVolumeView slider fallback
-  try {
-    var sl = getMPSlider();
-    if (sl) {
-      var v4 = numValid(sl.value());
-      if (v4 !== null) { sayOnce("vol_get", "Đọc âm lượng qua MPVolumeView"); return v4; }
-    }
-  } catch (_) {}
+  try { var sl = getMPSlider(); if (sl) { var v4 = numValid(sl.value()); if (v4 !== null) return v4; } } catch (_) {}
   return lastKnown.volume;
 }
 
 function readRingerVolume() {
-  // 1. SBVolumeControl ringer getters
   try {
     var vc = getVC();
     if (vc) {
       var sels = ["_ringerVolume", "ringerVolume", "lastKnownRingerVolume"];
       for (var i = 0; i < sels.length; i++) {
-        if (vc.respondsToSelector_(sels[i] + "") || vc.respondsToSelector_(sels[i])) {
+        if (vc.respondsToSelector_(sels[i])) {
           var v = numValid(vc[sels[i]]());
-          if (v !== null) { sayOnce("rng_get", "Đọc âm chuông qua SBVolumeControl." + sels[i]); return v; }
+          if (v !== null) return v;
         }
       }
       if (vc.respondsToSelector_("volumeForCategory:")) {
         var vCat = numValid(vc.volumeForCategory_("Ringtone"));
-        if (vCat !== null) { sayOnce("rng_get", "Đọc âm chuông qua SBVolumeControl.volumeForCategory:"); return vCat; }
+        if (vCat !== null) return vCat;
       }
     }
   } catch (_) {}
-  // 2. ringerControl / SBMediaController
   try {
     var rc = ringer();
-    if (rc && rc.respondsToSelector_("volume")) {
-      var vr = numValid(rc.volume());
-      if (vr !== null) { sayOnce("rng_get", "Đọc âm chuông qua ringerControl.volume"); return vr; }
-    }
+    if (rc && rc.respondsToSelector_("volume")) { var vr = numValid(rc.volume()); if (vr !== null) return vr; }
     var mc = getMC();
-    if (mc && mc.respondsToSelector_("ringerVolume")) {
-      var vm = numValid(mc.ringerVolume());
-      if (vm !== null) { sayOnce("rng_get", "Đọc âm chuông qua SBMediaController.ringerVolume"); return vm; }
-    }
+    if (mc && mc.respondsToSelector_("ringerVolume")) { var vm = numValid(mc.ringerVolume()); if (vm !== null) return vm; }
   } catch (_) {}
-  // 3. Nếu đang tắt chuông thật thì trả 0, còn lại giữ giá trị biết gần nhất (tránh tụt về 0% giả)
   if (muted()) return 0;
-  sayOnce("rng_fallback", "Không tìm thấy getter âm chuông trực tiếp, giữ mức " + Math.round(lastKnown.ringervol * 100) + "%");
   return lastKnown.ringervol;
 }
 
 function getAdjustValue(kind) {
-  var v = 0.5;
-  if (kind === "brightness") v = readBrightness();
-  else if (kind === "ringervol") v = readRingerVolume();
-  else v = readMediaVolume();
+  var v = kind === "brightness" ? readBrightness() : (kind === "ringervol" ? readRingerVolume() : readMediaVolume());
   if (v === null) v = lastKnown[kind] !== undefined ? lastKnown[kind] : 0.5;
   lastKnown[kind] = v;
   return v;
 }
 
-// --- Ghi giá trị xuống phần cứng (nhanh, bỏ qua lỗi, cache) ---
 function setBrightness(val) {
   var ok = false;
   try {
     var bsc = getBSC();
     if (bsc && bsc.respondsToSelector_("setProperty:forKey:")) {
-      var dict = cls("NSDictionary").dictionaryWithObject_forKey_(
-        cls("NSNumber").numberWithFloat_(val), "Brightness"
-      );
+      var dict = cls("NSDictionary").dictionaryWithObject_forKey_(cls("NSNumber").numberWithFloat_(val), "Brightness");
       bsc.setProperty_forKey_(dict, "DisplayBrightness");
       ok = true;
-      sayOnce("br_set", "Chỉnh sáng qua BrightnessSystemClient");
     }
   } catch (_) {}
   try {
     var bc = getBC();
     if (bc) {
-      if (bc.respondsToSelector_("setBrightnessLevel:animated:")) {
-        bc.setBrightnessLevel_animated_(val, false);
-        ok = true;
-        sayOnce("br_set2", "Chỉnh sáng qua SBBrightnessController.setBrightnessLevel:animated:");
-      } else if (bc.respondsToSelector_("setBrightnessLevel:")) {
-        bc.setBrightnessLevel_(val);
-        ok = true;
-        sayOnce("br_set2", "Chỉnh sáng qua SBBrightnessController.setBrightnessLevel:");
-      }
-      if (bc.respondsToSelector_("_setBrightnessLevel:showHUD:")) {
-        bc._setBrightnessLevel_showHUD_(val, false);
-        ok = true;
-      }
+      if (bc.respondsToSelector_("setBrightnessLevel:animated:")) { bc.setBrightnessLevel_animated_(val, false); ok = true; }
+      else if (bc.respondsToSelector_("setBrightnessLevel:")) { bc.setBrightnessLevel_(val); ok = true; }
+      if (bc.respondsToSelector_("_setBrightnessLevel:showHUD:")) { bc._setBrightnessLevel_showHUD_(val, false); ok = true; }
     }
   } catch (_) {}
-  if (!ok) {
-    try {
-      var blc = getBLC();
-      if (blc && blc.respondsToSelector_("setBacklightFactor:")) {
-        blc.setBacklightFactor_(val);
-        ok = true;
-        sayOnce("br_set3", "Chỉnh sáng qua SBBacklightController");
-      }
-    } catch (_) {}
-  }
-  if (!ok) {
-    try {
-      cls("UIScreen").mainScreen().setBrightness_(val);
-      sayOnce("br_set4", "Chỉnh sáng qua UIScreen.setBrightness:");
-    } catch (e) {
-      sayOnce("br_err", "Lỗi chỉnh độ sáng: " + e);
-    }
-  }
+  if (!ok) try { var blc = getBLC(); if (blc && blc.respondsToSelector_("setBacklightFactor:")) { blc.setBacklightFactor_(val); ok = true; } } catch (_) {}
+  if (!ok) try { cls("UIScreen").mainScreen().setBrightness_(val); } catch (e) { sayOnce("br_err", "Lỗi chỉnh sáng: " + e); }
 }
 
 function setAdjustValue(kind, val) {
@@ -350,54 +227,23 @@ function setAdjustValue(kind, val) {
   if (val === null) return;
   lastKnown[kind] = val;
   if (kind === "brightness") { setBrightness(val); return; }
-
   var cat = kind === "ringervol" ? "Ringtone" : "Audio/Video";
   var done = false;
   try {
     var av = getAV();
-    if (av && av.respondsToSelector_("setVolumeTo:forCategory:")) {
-      av.setVolumeTo_forCategory_(val, cat);
-      done = true;
-    }
-  } catch (e) { sayOnce("av_err_" + cat, "Lỗi AVSystemController(" + cat + "): " + e); }
-
+    if (av && av.respondsToSelector_("setVolumeTo:forCategory:")) { av.setVolumeTo_forCategory_(val, cat); done = true; }
+  } catch (_) {}
   if (kind === "volume") {
-    try {
-      var vc = getVC();
-      if (vc && vc.respondsToSelector_("setActiveCategoryVolume:")) {
-        vc.setActiveCategoryVolume_(val);
-        done = true;
-      }
-    } catch (_) {}
-    if (!done) {
-      try {
-        var mc = getMC();
-        if (mc && mc.respondsToSelector_("setVolume:")) { mc.setVolume_(val); done = true; }
-      } catch (_) {}
-    }
-    if (!done) {
-      try {
-        var sl = getMPSlider();
-        if (sl) { sl.setValue_animated_(val, false); done = true; }
-      } catch (_) {}
-    }
-  } else if (kind === "ringervol") {
+    try { var vc = getVC(); if (vc && vc.respondsToSelector_("setActiveCategoryVolume:")) { vc.setActiveCategoryVolume_(val); done = true; } } catch (_) {}
+    if (!done) try { var mc = getMC(); if (mc && mc.respondsToSelector_("setVolume:")) { mc.setVolume_(val); done = true; } } catch (_) {}
+    if (!done) try { var sl = getMPSlider(); if (sl) { sl.setValue_animated_(val, false); done = true; } } catch (_) {}
+  } else {
     try {
       var vc2 = getVC();
-      if (vc2 && vc2.respondsToSelector_("_setRingerVolume:")) {
-        vc2._setRingerVolume_(val);
-        done = true;
-      } else if (vc2 && vc2.respondsToSelector_("setRingerVolume:")) {
-        vc2.setRingerVolume_(val);
-        done = true;
-      }
+      if (vc2 && vc2.respondsToSelector_("_setRingerVolume:")) { vc2._setRingerVolume_(val); done = true; }
+      else if (vc2 && vc2.respondsToSelector_("setRingerVolume:")) { vc2.setRingerVolume_(val); done = true; }
     } catch (_) {}
-    try {
-      var rc = ringer();
-      if (rc && rc.respondsToSelector_("setRingerMuted:")) {
-        rc.setRingerMuted_(val <= 0.01);
-      }
-    } catch (_) {}
+    try { var rc = ringer(); if (rc && rc.respondsToSelector_("setRingerMuted:")) rc.setRingerMuted_(val <= 0.01); } catch (_) {}
   }
 }
 
@@ -410,8 +256,7 @@ function adjustSymbol(kind, val) {
   if (kind === "brightness") return val < 0.35 ? "sun.min.fill" : "sun.max.fill";
   if (kind === "ringervol") return val <= 0.01 ? "bell.slash.fill" : "bell.and.waves.left.and.right.fill";
   if (val <= 0.01) return "speaker.slash.fill";
-  if (val < 0.5) return "speaker.wave.1.fill";
-  return "speaker.wave.2.fill";
+  return val < 0.5 ? "speaker.wave.1.fill" : "speaker.wave.2.fill";
 }
 
 function items() {
@@ -441,68 +286,57 @@ function build() {
   if (!win) { sayOnce("no_win", "Không tìm thấy cửa sổ để gắn menu"); return false; }
 
   var b = win.bounds(), pct = Number(pref("posY")) || 68, all = items();
-  wheel = cls("UIView").alloc().initWithFrame_([b[2] - 230, Math.round(b[3] * pct / 100) - 82, 230, 164]);
+  var accent = accentColor();
+  var UIView = cls("UIView"), UIColor = cls("UIColor");
+
+  wheel = UIView.alloc().initWithFrame_([b[2] - 224, Math.round(b[3] * pct / 100) - 76, 224, 152]);
   wheel.setUserInteractionEnabled_(false);
   wheel.layer().setZPosition_(10001);
   whenGone(wheel, "setHidden:", 1);
 
   function add(v) {
     v.layer().setShadowOpacity_(0.55);
-    v.layer().setShadowRadius_(2);
-    v.layer().setShadowOffset_([0, 0]);
+    v.layer().setShadowRadius_(3);
+    v.layer().setShadowOffset_([0, 1]);
     wheel.addSubview_(v);
     return v;
   }
 
   var icons = all.map(function (it) {
-    var v = cls("UIImageView").alloc().initWithFrame_([196, 72, 22, 22]);
+    var v = cls("UIImageView").alloc().initWithFrame_([190, 66, 22, 22]);
     v.setContentMode_(1);
-    v.setTintColor_(cls("UIColor").whiteColor());
+    v.setTintColor_(UIColor.whiteColor());
     v.setAlpha_(0);
     v.setImage_(icon(it));
     return add(v);
   });
 
-  var label = cls("UILabel").alloc().initWithFrame_([0, 67, 174, 30]);
+  // Nhãn chính bên trái (màu chữ chỉnh được trong cài đặt)
+  var label = cls("UILabel").alloc().initWithFrame_([0, 60, 170, 32]);
   label.setTextAlignment_(2);
   label.setFont_(cls("UIFont").boldSystemFontOfSize_(15));
-  label.setTextColor_(cls("UIColor").systemYellowColor());
+  label.setTextColor_(accent);
 
-  // Capsule HUD native khi chỉnh Độ sáng / Âm lượng / Âm chuông
-  var hud = cls("UIView").alloc().initWithFrame_([188, 12, 34, 140]);
-  hud.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(0.08, 0.78));
-  hud.layer().setCornerRadius_(17);
-  hud.layer().setBorderWidth_(1);
-  hud.layer().setBorderColor_(cls("UIColor").colorWithWhite_alpha_(1, 0.16).CGColor());
-  hud.layer().setMasksToBounds_(true);
-  hud.setHidden_(true);
+  // Giao diện thanh trượt tối giản kiểu native (không khung hộp thô)
+  var adjIcon = cls("UIImageView").alloc().initWithFrame_([192, 8, 18, 18]);
+  adjIcon.setContentMode_(1);
+  adjIcon.setTintColor_(accent);
+  adjIcon.setHidden_(true);
+  add(adjIcon);
 
-  var hudIcon = cls("UIImageView").alloc().initWithFrame_([9, 10, 16, 16]);
-  hudIcon.setContentMode_(1);
-  hudIcon.setTintColor_(cls("UIColor").systemYellowColor());
-  hud.addSubview_(hudIcon);
-
-  var barBg = cls("UIView").alloc().initWithFrame_([13, 34, 8, 94]);
-  barBg.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(1, 0.22));
-  barBg.layer().setCornerRadius_(4);
+  var barBg = UIView.alloc().initWithFrame_([196, 34, 10, 108]);
+  barBg.setBackgroundColor_(UIColor.colorWithWhite_alpha_(1, 0.25));
+  barBg.layer().setCornerRadius_(5);
   barBg.layer().setMasksToBounds_(true);
-  var barFill = cls("UIView").alloc().initWithFrame_([0, 47, 8, 47]);
-  barFill.setBackgroundColor_(cls("UIColor").systemYellowColor());
-  barFill.layer().setCornerRadius_(4);
+  barBg.setHidden_(true);
+
+  var barFill = UIView.alloc().initWithFrame_([0, 54, 10, 54]);
+  barFill.setBackgroundColor_(accent);
+  barFill.layer().setCornerRadius_(5);
   barBg.addSubview_(barFill);
-  hud.addSubview_(barBg);
+  add(barBg);
 
-  wheel.addSubview_(hud);
-
-  ui = {
-    items: all,
-    icons: icons,
-    label: add(label),
-    hud: hud,
-    hudIcon: hudIcon,
-    barFill: barFill,
-    lastSym: ""
-  };
+  ui = { items: all, icons: icons, label: add(label), adjIcon: adjIcon, barBg: barBg, barFill: barFill, lastSym: "", accent: accent };
   win.addSubview_(wheel);
   return true;
 }
@@ -512,55 +346,48 @@ function drawAdjust() {
   var v = clamp01(adjustValue);
   if (v === null) v = 0;
   for (var i = 0; i < ui.icons.length; i++) ui.icons[i].setAlpha_(0);
-  ui.hud.setHidden_(false);
+  ui.barBg.setHidden_(false);
+  ui.adjIcon.setHidden_(false);
 
-  var h = Math.round(94 * v);
-  ui.barFill.setFrame_([0, 94 - h, 8, h]);
+  var h = Math.round(108 * v);
+  ui.barFill.setFrame_([0, 108 - h, 10, h]);
 
   var sym = adjustSymbol(adjustMode, v);
   if (sym !== ui.lastSym) {
     ui.lastSym = sym;
-    try { ui.hudIcon.setImage_(cls("UIImage").systemImageNamed_(sym)); } catch (_) {}
+    try { ui.adjIcon.setImage_(cls("UIImage").systemImageNamed_(sym)); } catch (_) {}
   }
 
   var pct = Math.round(v * 100);
   var txt = (adjustMode === "ringervol" && muted() && pct === 0)
     ? "IM LẶNG"
-    : (adjustLabel(adjustMode) + " " + pct + "%");
+    : (adjustLabel(adjustMode) + "  " + pct + "%");
   ui.label.setText_(txt);
 }
 
+// Khôi phục đúng UIView.beginAnimations_context_ để animation cuộn mượt như bản cũ
 function draw(animated) {
   if (!ui) return;
   if (adjustMode) { drawAdjust(); return; }
-  if (ui.hud) ui.hud.setHidden_(true);
+  if (ui.barBg) ui.barBg.setHidden_(true);
+  if (ui.adjIcon) ui.adjIcon.setHidden_(true);
   index = Math.max(0, Math.min(ui.items.length - 1, index));
 
-  function applyLayout() {
-    for (var i = 0; i < ui.icons.length; i++) {
-      var slot = Math.max(-2, Math.min(2, i - index));
-      var size = slot === 0 ? 28 : 20;
-      ui.icons[i].setFrame_([206 - size / 2, 82 + slot * 50 - size / 2, size, size]);
-      ui.icons[i].setAlpha_(slot === 0 ? 1 : (Math.abs(slot) === 1 ? 0.52 : 0));
-    }
+  var UIView = null;
+  if (animated) try {
+    UIView = cls("UIView");
+    UIView.beginAnimations_context_(null, null);
+    UIView.setAnimationDuration_(0.22);
+  } catch (_) { UIView = null; }
+
+  for (var i = 0; i < ui.icons.length; i++) {
+    var slot = Math.max(-2, Math.min(2, i - index));
+    var size = slot === 0 ? 28 : 20;
+    ui.icons[i].setFrame_([201 - size / 2, 76 + slot * 52 - size / 2, size, size]);
+    ui.icons[i].setAlpha_(slot === 0 ? 1 : (Math.abs(slot) === 1 ? 0.55 : 0));
   }
 
-  if (animated) {
-    try {
-      var UIView = cls("UIView");
-      if (UIView.respondsToSelector_("animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:")) {
-        UIView.animateWithDuration_delay_usingSpringWithDamping_initialSpringVelocity_options_animations_completion_(
-          0.26, 0, 0.82, 0.4, 0, applyLayout, null
-        );
-      } else {
-        UIView.animateWithDuration_animations_(0.18, applyLayout);
-      }
-    } catch (_) {
-      applyLayout();
-    }
-  } else {
-    applyLayout();
-  }
+  if (UIView) try { UIView.commitAnimations(); } catch (_) {}
   ui.label.setText_(ui.items[index].label);
 }
 
@@ -572,20 +399,15 @@ function close() {
   wheel = null; ui = null;
 }
 
-// Một bộ đếm idle duy nhất thay vì tạo hàng chục timer mỗi lần vuốt
 function touchActivity() {
   lastInteractAt = Date.now();
   if (idleTimerRunning) return;
   idleTimerRunning = true;
   function tick() {
     if (!shown) { idleTimerRunning = false; return; }
-    var timeout = adjustMode ? 5000 : 3800;
+    var timeout = adjustMode ? 5000 : 4000;
     var remain = timeout - (Date.now() - lastInteractAt);
-    if (remain <= 0) {
-      idleTimerRunning = false;
-      close();
-      return;
-    }
+    if (remain <= 0) { idleTimerRunning = false; close(); return; }
     after(Math.max(0.25, remain / 1000), tick);
   }
   after(1.0, tick);
@@ -621,7 +443,7 @@ function run() {
   if (it.adjust) { enterAdjust(it.adjust); return; }
   close();
   ranAt = Date.now();
-  after(0.03, function () {
+  after(0.04, function () {
     try {
       var app = cls("UIApplication").sharedApplication();
       if (it.app) app.launchApplicationWithIdentifier_suspended_(it.app, false);
@@ -681,9 +503,7 @@ function slide(pos) {
     anchor = pos;
     adjustValue = clamp01(adjustValue + delta);
     if (adjustValue === null) adjustValue = 0;
-    // Cập nhật UI ngay lập tức cho cảm giác 1:1 native
     drawAdjust();
-    // Chỉ ghi xuống phần cứng ~33Hz để tránh lag
     if (now - lastAdjApply >= 30) {
       lastAdjApply = now;
       setAdjustValue(adjustMode, adjustValue);
@@ -691,7 +511,7 @@ function slide(pos) {
     return;
   }
 
-  if (Math.abs(diff) < 0.11 || now - lastSlide < 190) return;
+  if (Math.abs(diff) < 0.12 || now - lastSlide < 220) return;
   var dir = diff > 0 ? -1 : 1;
   if (pref("reverse") === true || pref("reverse") === 1 || pref("reverse") === "1") dir = -dir;
   anchor = pos; lastSlide = now;
@@ -716,11 +536,7 @@ hook("UIWindow", "sendEvent:", function (self, orig, event) {
     if (!e.ok) return;
     if (e.phase === "began") touchBegan(e.y);
     else if (e.phase === "changed" || e.phase === "stationary") { touching = true; slide(e.y); }
-    else {
-      // Ghi lại giá trị cuối cùng ngay khi nhả tay nếu đang chỉnh
-      if (adjustMode) setAdjustValue(adjustMode, adjustValue);
-      touchEnded();
-    }
+    else { if (adjustMode) setAdjustValue(adjustMode, adjustValue); touchEnded(); }
   } catch (err) { sayOnce("send_err", "Lỗi sendEvent: " + err); }
 });
 
@@ -773,4 +589,4 @@ onSwitch(function (on) {
   try { if (scan) scan.invalidate(); } catch (_) {}
   scan = null;
 });
-say("4.2.0 sẵn sàng | activate=" + !!ok + " | native HUD + fixed brightness/volume/ringer");
+say("4.3.0 sẵn sàng | activate=" + !!ok + " | animation gốc + UI thanh kéo tối giản + chỉnh màu chữ");
