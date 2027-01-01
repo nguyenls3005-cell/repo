@@ -1,4 +1,4 @@
-// Battery26 1.2.0 - Chuẩn tỷ lệ pin iOS 26 (lớn hơn, sắc nét, đầu pin bo chuẩn, % cân giữa, tia sét sạc chuẩn) + log đầy đủ.
+// Battery26 1.2.1 - Chuẩn tỷ lệ pin iOS 26 (lớn hơn, sắc nét, đầu pin bo chuẩn, % cân giữa, tia sét sạc chuẩn) + log đầy đủ.
 var enabled = true, busy = false;
 var NAMES = ["_UIBatteryView", "STUIBatteryView", "_UIStaticBatteryView"];
 var recs = {}, state = null, said = {}, pending = false, lastStateKey = "", lastViewCount = -1;
@@ -256,7 +256,7 @@ function draw(rec) {
     rec.fill.setFrame_([inset, inset, innerW, h - inset * 2]);
     rec.fill.layer().setCornerRadius_(2.3 * s);
     rec.bolt.setFrame_([x + (w - 10.5 * s) / 2, y + 0.8 * s, 10.5 * s, h - 1.6 * s]);
-    rec.bolt.setTintColor_(state.charging ? C.whiteColor() : fg.c);
+    rec.bolt.setTintColor_(fg.light ? C.whiteColor() : C.blackColor());
   }
 
   rec.fill.setBackgroundColor_(tone || fg.c);
@@ -355,4 +355,4 @@ onSwitch(function (s) {
   blog("Công tắc: " + (enabled ? "BẬT" : "TẮT"));
   if (enabled) runAll(); else restore();
 });
-blog("1.2.0 sẵn sàng | showPercent=" + flag("showPercent", true) + " color=" + String(pref("color") || "Tự động"));
+blog("1.2.1 sẵn sàng | showPercent=" + flag("showPercent", true) + " color=" + String(pref("color") || "Tự động"));

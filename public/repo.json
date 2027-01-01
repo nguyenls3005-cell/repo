@@ -5,22 +5,22 @@
   {
    "id": "com.custom.battery26",
    "name": "Battery26",
-   "version": "1.2.0",
+   "version": "1.2.1",
    "author": "custom",
-   "description": "Đổi icon pin phẳng của iOS 27 về chuẩn iOS 26: thân pin lớn sắc nét, đầu pin bo chuẩn, % rõ giữa thân, màu sạc / tiết kiệm pin / pin yếu và ghi log đầy đủ.",
+   "description": "Đổi icon pin phẳng của iOS 27 về chuẩn iOS 26: thân pin lớn sắc nét, tia sét sạc tự đổi đen/trắng theo nền, % rõ giữa thân và ghi log đầy đủ.",
    "section": "Thanh trạng thái",
-   "file": "packages/com.custom.battery26-1.2.0.json",
-   "sha256": "98e4c01e80972c2e28773cb6e371e982fd6c1001bddc12d32f18accec31e806e"
+   "file": "packages/com.custom.battery26-1.2.1.json",
+   "sha256": "997f8af91ab6a5c1c404e469e3f83a22c0a3aaad8cb4a823a7beb069e3629105"
   },
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "3.2.0",
+   "version": "3.3.0",
    "author": "custom",
-   "description": "Camera Control: nhấn nhẹ mở menu, trượt để chọn, nhấn mạnh 2 lần để chạy (1 lần = mục kế). Ghi log đầy đủ mọi thao tác.",
+   "description": "Camera Control: nhấn nhẹ mở menu, chọn kiểu vuốt (1 lần = 1 mục hoặc kéo liên tục), nhấn mạnh 2 lần để chạy (1 lần = mục kế). Ghi log đầy đủ.",
    "section": "Tiện ích",
-   "file": "packages/com.custom.camerawheel-3.2.0.json",
-   "sha256": "8844a54ab8bdbde43b1237b9b661b3afc37193303f2f6131f6097e9ae5924eff"
+   "file": "packages/com.custom.camerawheel-3.3.0.json",
+   "sha256": "6a7e7dc48896b070ef3518a574b946ac334409939ea3715f2c4b5d85a84e8a06"
   },
   {
    "id": "com.custom.cc18style",

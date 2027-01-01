@@ -1,11 +1,11 @@
-// CameraWheel 3.2.0 - Ghi log đầy đủ mọi thao tác Camera Control (light press, vuốt, hard press 1x/2x, volume, mở/đóng/chạy/chặn).
+// CameraWheel 3.3.0 - Ghi log đầy đủ mọi thao tác Camera Control (light press, vuốt, hard press 1x/2x, volume, mở/đóng/chạy/chặn).
 var enabled = true;
 var ACT = "SBCaptureHardwareButtonAppActivator";
 var RECOG = "SBCaptureHardwareButtonFullPressRecognizer";
 var HW = "SBCaptureHardwareButton";
 
 var wheel = null, ui = null, shown = false, index = 0, turn = 0;
-var lastLight = 0, lastHard = 0, lastSlide = 0, slideAnchor = null;
+var lastLight = 0, lastHard = 0, lastSlide = 0, slideAnchor = null, slideLocked = false;
 var logBudget = 0, volume = false, lastPosLog = 0;
 var downSerial = 0, countedSerial = -1, openedAt = 0, ranAt = 0, lastPressAt = 0, lastAny = 0, tapTurn = 0;
 var lastArm = 0;
@@ -57,6 +57,7 @@ function useLightControl() {
   return m.indexOf("Âm lượng") !== 0;
 }
 function noWrap() { return !flag("wrap", false); }
+function isSingleStepSlide() { return String(pref("slideMode") || "Kéo liên tục") === "Kéo một cái chuyển một mục"; }
 
 function icon(it) {
   var UIImage = cls("UIImage");
@@ -117,7 +118,7 @@ function draw(direction) {
 
 function close(reason) {
   var was = shown;
-  shown = false; turn++; tapTurn++; lastPressAt = 0; slideAnchor = null;
+  shown = false; turn++; tapTurn++; lastPressAt = 0; slideAnchor = null; slideLocked = false;
   if (wheel) { try { wheel.removeFromSuperview(); } catch (_) {} }
   wheel = null; ui = null;
   if (was) dlog("Đóng menu (lý do=" + (reason || "?") + ")", true);
@@ -169,6 +170,7 @@ function openMenu(source) {
   openedAt = Date.now();
   lastPressAt = 0;
   slideAnchor = null;
+  slideLocked = false;
   draw(0);
   arm();
   dlog("MỞ menu (nguồn=" + (source || "?") + ") tổng=" + items().length + " mục, đang chọn=" + items()[0].label, true);
@@ -286,23 +288,30 @@ function handleSlideValue(pos, posSrc) {
   if (!shown || pos === null) return;
   var now = Date.now();
   if (now - lastArm > 500) { lastArm = now; arm(); }
+  var single = isSingleStepSlide();
+  if (single && slideLocked) return;
   if (slideAnchor === null) {
     slideAnchor = pos;
-    dlog("Đặt mốc vuốt anchor=" + pos.toFixed(3) + " (" + posSrc + ")");
+    dlog("Đặt mốc vuốt anchor=" + pos.toFixed(3) + " (" + posSrc + ", kiểu=" + (single ? "1-mục" : "liên-tục") + ")");
     return;
   }
   var unit = (Number(pref("slideStep")) || 3) / 100;
   var diff = pos - slideAnchor;
   if (now - lastPosLog > 200) {
     lastPosLog = now;
-    dlog("Vuốt " + posSrc + "=" + pos.toFixed(3) + " anchor=" + slideAnchor.toFixed(3) + " diff=" + diff.toFixed(3) + " unit=" + unit.toFixed(2));
+    dlog("Vuốt " + posSrc + "=" + pos.toFixed(3) + " anchor=" + slideAnchor.toFixed(3) + " diff=" + diff.toFixed(3) + " unit=" + unit.toFixed(2) + " single=" + single);
   }
   if (Math.abs(diff) < unit || now - lastSlide < 90) return;
   var dir = diff > 0 ? 1 : -1;
   lastSlide = now;
-  slideAnchor += dir * unit;
+  if (single) {
+    slideLocked = true;
+    slideAnchor = pos;
+  } else {
+    slideAnchor += dir * unit;
+  }
   if (flag("reverse", false)) dir = -dir;
-  step(dir, "vuốt");
+  step(dir, single ? "vuốt(1-mục)" : "vuốt(liên-tục)");
 }
 
 function onDynamicEvent(event) {
@@ -314,11 +323,13 @@ function onDynamicEvent(event) {
   if (info.phase === "began") {
     onLightPress("sendEvent");
     slideAnchor = info.pos;
+    slideLocked = false;
   } else if (info.phase === "changed" || info.phase === "stationary") {
     handleSlideValue(info.pos, info.posSrc);
   } else {
     dlog("Kết thúc chạm stage=" + info.stage + " phase=" + info.phase + " -> xoá mốc vuốt");
     slideAnchor = null;
+    slideLocked = false;
   }
 }
 
@@ -380,10 +391,10 @@ var up = hook("SBVolumeControl", "increaseVolume", onVolume(-1));
 var down = hook("SBVolumeControl", "decreaseVolume", onVolume(1));
 volume = !!(up && down);
 
-dlog("3.2.0 sẵn sàng | window=" + !!win + " activate=" + !!a + " launch=" + !!b + " volume=" + volume + " lightMode=" + useLightControl() + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap() + " debugLog=" + flag("debugLog", true), true);
+dlog("3.3.0 sẵn sàng | slideMode=" + String(pref("slideMode") || "Kéo liên tục") + " window=" + !!win + " activate=" + !!a + " launch=" + !!b + " volume=" + volume + " lightMode=" + useLightControl() + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap() + " debugLog=" + flag("debugLog", true), true);
 onPrefs(function () {
   logBudget = 0;
-  dlog("Đổi cài đặt: mode=" + String(pref("mode")) + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap(), true);
+  dlog("Đổi cài đặt: mode=" + String(pref("mode")) + " slideMode=" + String(pref("slideMode") || "Kéo liên tục") + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap(), true);
   close("đổi cài đặt");
 });
 onSwitch(function (s) {

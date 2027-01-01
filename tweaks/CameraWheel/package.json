@@ -1,10 +1,10 @@
 {
   "id": "com.custom.camerawheel",
   "name": "CameraWheel",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "author": "custom",
   "section": "Tiện ích",
-  "description": "Camera Control: nhấn nhẹ mở menu, trượt để chọn, nhấn mạnh 2 lần để chạy (1 lần = mục kế). Ghi log đầy đủ mọi thao tác.",
+  "description": "Camera Control: nhấn nhẹ mở menu, chọn kiểu vuốt (1 lần = 1 mục hoặc kéo liên tục), nhấn mạnh 2 lần để chạy (1 lần = mục kế). Ghi log đầy đủ.",
   "prefs": [
     {
       "key": "mode",
@@ -81,6 +81,16 @@
       "title": "Đảo chiều vuốt",
       "kind": "switch",
       "default": false
+    },
+    {
+      "key": "slideMode",
+      "title": "Kiểu vuốt chọn mục",
+      "kind": "choice",
+      "default": "Kéo liên tục",
+      "options": [
+        "Kéo liên tục",
+        "Kéo một cái chuyển một mục"
+      ]
     }
   ]
 }

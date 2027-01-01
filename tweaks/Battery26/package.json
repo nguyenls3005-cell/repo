@@ -1,9 +1,9 @@
 {
   "id": "com.custom.battery26",
   "name": "Battery26",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "custom",
-  "description": "Đổi icon pin phẳng của iOS 27 về chuẩn iOS 26: thân pin lớn sắc nét, đầu pin bo chuẩn, % rõ giữa thân, màu sạc / tiết kiệm pin / pin yếu và ghi log đầy đủ.",
+  "description": "Đổi icon pin phẳng của iOS 27 về chuẩn iOS 26: thân pin lớn sắc nét, tia sét sạc tự đổi đen/trắng theo nền, % rõ giữa thân và ghi log đầy đủ.",
   "section": "Thanh trạng thái",
   "prefs": [
     {
