@@ -1,24 +1,24 @@
 {
   "id": "com.custom.camerawheel",
   "name": "CameraWheel",
-  "version": "3.7.0",
+  "version": "4.0.0",
   "author": "custom",
   "section": "Tiện ích",
-  "description": "Camera Control: bấm 1 lần mở menu, kéo để chọn mục (kéo xuống = lên, kéo lên = xuống), bấm 2 lần mở app. Không nhảy mục khi đang bấm.",
+  "description": "Menu nhanh trên Camera Control: mở bằng chạm nhẹ hoặc bấm mạnh, kéo để chọn, bấm mạnh 2 lần để chạy.",
   "prefs": [
     {
-      "key": "mode",
-      "title": "Cách điều khiển",
+      "key": "openMode",
+      "title": "Cách mở menu",
       "kind": "choice",
-      "default": "Nhấn nhẹ mở, trượt chọn, nhấn mạnh 2 lần chạy",
+      "default": "Chạm nhẹ là ra menu",
       "options": [
-        "Nhấn nhẹ mở, trượt chọn, nhấn mạnh 2 lần chạy",
-        "Âm lượng để chọn, nhấn để chạy"
+        "Chạm nhẹ là ra menu",
+        "Phải bấm mạnh mới ra menu"
       ]
     },
     {
       "key": "openHold",
-      "title": "Độ nhạy gọi menu (giây giữ nhẹ, kéo max = phải đè lâu mới lên)",
+      "title": "Giữ nhẹ bao lâu mới ra menu (giây)",
       "kind": "slider",
       "default": 0.35,
       "min": 0.0,
@@ -26,35 +26,10 @@
       "step": 0.05
     },
     {
-      "key": "slots",
-      "title": "Các mục (cách nhau dấu phẩy, nhận cả bundle id)",
+      "key": "menu",
+      "title": "Các mục (camera, photos, flashlight, screenshot, ringer, bundle id)",
       "kind": "text",
-      "default": "photos,flashlight,screenshot,facebook,music"
-    },
-    {
-      "key": "wrap",
-      "title": "Lặp vòng khi cuộn hết danh sách",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "slideStep",
-      "title": "Độ nhạy vuốt (số càng lớn càng từ từ)",
-      "kind": "slider",
-      "default": 12,
-      "min": 4,
-      "max": 30,
-      "step": 1
-    },
-    {
-      "key": "slideMode",
-      "title": "Kiểu vuốt chọn mục",
-      "kind": "choice",
-      "default": "Kéo liên tục",
-      "options": [
-        "Kéo liên tục",
-        "Kéo một cái chuyển một mục"
-      ]
+      "default": "camera,photos,flashlight,screenshot,ringer"
     },
     {
       "key": "reverse",
@@ -63,34 +38,13 @@
       "default": false
     },
     {
-      "key": "tapNext",
-      "title": "Bấm mạnh 1 lần = sang mục kế",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "position",
+      "key": "posY",
       "title": "Vị trí theo chiều dọc (%)",
       "kind": "slider",
       "default": 68,
       "min": 30,
       "max": 85,
       "step": 1
-    },
-    {
-      "key": "idleClose",
-      "title": "Tự đóng menu sau (giây không thao tác)",
-      "kind": "slider",
-      "default": 4.0,
-      "min": 1.5,
-      "max": 8.0,
-      "step": 0.5
-    },
-    {
-      "key": "debugLog",
-      "title": "Ghi log chi tiết sự kiện Camera Control",
-      "kind": "switch",
-      "default": true
     }
   ]
 }
