@@ -1,62 +1,67 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "8.0.0",
-  "author": "custom",
-  "description": "Liquid Glass native mượt (blur + gradient kính + viền sáng giống ảnh mẫu). Chỉnh độ đục 0–100% có tác dụng thật, không lag.",
+  "version": "10.0.1",
+  "author": "custom (port từ DAN9 liquid-island-src)",
+  "description": "Liquid Glass theo bản gốc của DAN9 (UIGlassEffect Clear + gradient đen đỉnh), xử lý nền đen sóng âm.",
   "section": "Status Bar",
   "prefs": [
     {
-      "key": "bgOpacity",
-      "title": "Độ đục nền đảo (0 = kính trong, 100 = đen đặc)",
+      "key": "clarity",
+      "title": "Độ trong của kính (%)",
       "kind": "slider",
-      "default": 25,
+      "default": 98,
       "min": 0,
       "max": 100,
-      "step": 5
+      "step": 1
     },
     {
-      "key": "solid",
-      "title": "Độ tối phần đỉnh gần camera (%)",
+      "key": "gIdle",
+      "title": "Gradient đỉnh - Thu gọn (%)",
       "kind": "slider",
-      "default": 30,
+      "default": 3,
       "min": 0,
       "max": 60,
-      "step": 2
+      "step": 1
     },
     {
-      "key": "glass",
-      "title": "Chất liệu kính",
-      "kind": "choice",
-      "default": "Mỏng tối (Liquid Dark)",
-      "options": [
-        "Mỏng tối (Liquid Dark)",
-        "Mờ (Regular)",
-        "Sáng trong (Light)",
-        "Không dùng blur"
-      ]
+      "key": "gCompact",
+      "title": "Gradient đỉnh - Vừa (%)",
+      "kind": "slider",
+      "default": 8,
+      "min": 0,
+      "max": 60,
+      "step": 1
     },
     {
-      "key": "style",
-      "title": "Kiểu đổ nền",
-      "kind": "choice",
-      "default": "Gradient kính",
-      "options": [
-        "Gradient kính",
-        "Trong đều"
-      ]
-    },
-    {
-      "key": "applyCollapsed",
-      "title": "Áp dụng độ trong cả khi thu gọn",
-      "kind": "switch",
-      "default": true
+      "key": "gExpanded",
+      "title": "Gradient đỉnh - Mở rộng (%)",
+      "kind": "slider",
+      "default": 6,
+      "min": 0,
+      "max": 60,
+      "step": 1
     },
     {
       "key": "sensorCap",
       "title": "Giữ viên đen che camera + cảm biến khi thu gọn",
       "kind": "switch",
-      "default": false
+      "default": true
+    },
+    {
+      "key": "capWidth",
+      "title": "Bề ngang viên đen (%)",
+      "kind": "slider",
+      "default": 70,
+      "min": 40,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "waveFix",
+      "title": "Xoá nền đen sóng âm",
+      "kind": "switch",
+      "default": true
     }
   ]
 }

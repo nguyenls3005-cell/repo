@@ -1,9 +1,7 @@
-// CameraWheel 2.0.0
-// Luồng Camera Control theo yêu cầu:
-//   - Light press 1 lần: mở menu vòng chọn ở mép phải.
-//   - Trượt / kéo Camera Control: cuộn chọn mục (đến đầu/cuối tự dừng, KHÔNG chuyển trang / không nhảy lung tung).
-//   - Hard press 2 lần: chạy mục đang chọn.
-// Ghi log đầy đủ sự kiện dynamic button (light press / slide / hard press) để debug trên iOS 27.2.1.
+// CameraWheel 3.1.0
+// Theo log iPhone thật: light press / vuốt đi vào UIWindow sendEvent: (event type 16), stage 1-2;
+// bấm mạnh là stage 4 rồi activateForGesture:. Một lần vuốt đo được chỉ lệch y khoảng 0.05.
+// Bấm mạnh 2 lần mới chạy; bấm mạnh 1 lần khi menu đang mở = sang mục kế.
 var enabled = true;
 var ACT = "SBCaptureHardwareButtonAppActivator";
 var RECOG = "SBCaptureHardwareButtonFullPressRecognizer";
@@ -12,6 +10,8 @@ var HW = "SBCaptureHardwareButton";
 var wheel = null, ui = null, shown = false, index = 0, turn = 0;
 var lastLight = 0, lastHard = 0, hardCount = 0, lastSlide = 0, slideAnchor = null;
 var logBudget = 0, volume = false;
+var downSerial = 0, countedSerial = -1, openedAt = 0, ranAt = 0, lastPressAt = 0, lastAny = 0, tapTurn = 0;
+var lastArm = 0;
 
 var BUILTIN = {
   camera: { label: "CAMERA", app: "com.apple.camera" },
@@ -49,8 +49,10 @@ function items() {
   return out.length ? out : [BUILTIN.camera];
 }
 
+// Mặc định dùng Light Press / Slide / Hard Press 2x (kể cả khi còn dính chuỗi pref cũ từ bản 1.x)
 function useLightControl() {
-  return String(pref("mode") || "").indexOf("Nhấn nhẹ") === 0;
+  var m = String(pref("mode") || "");
+  return m.indexOf("Âm lượng") !== 0;
 }
 function noWrap() { return !flag("wrap", false); }
 
@@ -112,7 +114,7 @@ function draw(direction) {
 }
 
 function close() {
-  shown = false; turn++; hardCount = 0; slideAnchor = null;
+  shown = false; turn++; tapTurn++; lastPressAt = 0; slideAnchor = null;
   if (wheel) { try { wheel.removeFromSuperview(); } catch (_) {} }
   wheel = null; ui = null;
 }
@@ -149,7 +151,8 @@ function openMenu() {
   index = 0;
   if (!build()) return;
   shown = true;
-  hardCount = 0;
+  openedAt = Date.now();
+  lastPressAt = 0;
   slideAnchor = null;
   draw(0);
   arm();
@@ -162,7 +165,7 @@ function step(d) {
   var next = index + d;
   if (noWrap()) next = Math.max(0, Math.min(list.length - 1, next));
   else next = ((next % list.length) + list.length) % list.length;
-  if (next === old) { arm(); return; } // hết danh sách: dừng, KHÔNG chuyển trang
+  if (next === old) { arm(); return; }
   index = next;
   draw(d);
   arm();
@@ -172,32 +175,41 @@ function onLightPress() {
   var now = Date.now();
   if (now - lastLight < 220) return;
   lastLight = now;
+  if (now - ranAt < 700) return; // nhả nút sau khi chạy app đi ngang stage 1, không mở lại menu
   if (!shown) openMenu();
   else arm();
 }
 
+function nextItem() {
+  var n = items().length;
+  index = (index + 1) % n;
+  draw(1);
+  arm();
+}
+
 function onHardPress(source) {
   var now = Date.now();
-  if (now - lastHard < 160) return;
-  if (!shown) {
-    // Nếu chưa mở menu, hard press đầu tiên mở menu; hard press thứ 2 trong 750ms chạy ngay
-    lastHard = now;
-    hardCount = 1;
-    openMenu();
-    log("[CameraWheel] hard press #1 (" + source + ") -> open menu");
+  if (downSerial > 0 && countedSerial === downSerial) { dlog("bỏ qua " + source + " trùng cú bấm #" + downSerial); return; }
+  if (now - lastAny < 120) return;
+  countedSerial = downSerial;
+  lastAny = now;
+  if (!shown) { openMenu(); return; }
+  if (now - openedAt < 450) return; // chính cú bấm vừa mở menu
+  if (lastPressAt && now - lastPressAt <= 750) {
+    lastPressAt = 0; tapTurn++; ranAt = now;
+    run();
     return;
   }
-  if (now - lastHard <= 750) {
-    hardCount++;
-  } else {
-    hardCount = 1;
-  }
-  lastHard = now;
-  log("[CameraWheel] hard press #" + hardCount + " (" + source + ")");
-  if (hardCount >= 2) {
-    run();
-  } else {
-    arm();
+  lastPressAt = now;
+  arm();
+  dlog("bấm mạnh lần 1 (" + source + "), chờ lần 2");
+  if (flag("tapNext", true)) {
+    var mine = ++tapTurn;
+    after(0.78, function () {
+      if (mine !== tapTurn || !shown) return;
+      lastPressAt = 0;
+      nextItem();
+    });
   }
 }
 
@@ -208,61 +220,88 @@ function passThrough() {
 
 function dlog(msg) {
   if (!flag("debugLog", true)) return;
-  if (logBudget++ > 250) return;
+  if (logBudget++ > 300) return;
   log("[CameraWheel] " + msg);
 }
 
-// Đọc giá trị toạ độ / vị trí / lực từ chuỗi mô tả dynamic button event (an toàn với mọi phiên bản iOS 27.x)
-function extractSlideMetric(buttons, event) {
-  var s = String(buttons || "") + " " + String(event || "");
-  var m = s.match(/(?:stage|position|location|x|y|delta|value|offset)\s*[:=]\s*([-+]?\d+(?:\.\d+)?)/i);
-  if (m) return { val: parseFloat(m[1]), raw: s };
-  return { val: null, raw: s };
+// Parse chính xác cấu trúc _UIDynamicButton trên iOS 27.2.1:
+// "<_UIDynamicButton: ...; button: cameraCapture; stage: 1; phase: began; isTouching: YES; position: {nan, -0.309}; positionDelta: ...>"
+function parseDynamicButton(rawObj) {
+  var s = String(rawObj || "");
+  var stageM = s.match(/stage\s*[:=]\s*(\d+)/i);
+  var stage = stageM ? parseInt(stageM[1], 10) : -1;
+  var phaseM = s.match(/phase\s*[:=]\s*([a-z]+)/i);
+  var phase = phaseM ? phaseM[1].toLowerCase() : "";
+  var touching = /isTouching\s*[:=]\s*(YES|1|true)/i.test(s);
+  var pos = null;
+  var posM = s.match(/position\s*[:=]\s*\{\s*([^,}]+)\s*,\s*([^}]+)\s*\}/i);
+  if (posM) {
+    var py = parseFloat(posM[2]);
+    if (!isNaN(py)) pos = py;
+  }
+  if (pos === null) {
+    var yM = s.match(/positionDelta\s*[:=]\s*\{\s*([^,}]+)\s*,\s*([^}]+)\s*\}/i);
+    if (yM) {
+      var dy = parseFloat(yM[2]);
+      if (!isNaN(dy)) pos = dy;
+    }
+  }
+  return { raw: s, stage: stage, phase: phase, touching: touching, pos: pos };
 }
 
-function isStageLight(s) { return /stage\s*[:=]\s*[12]\b|light|half/i.test(s); }
-function isStageFull(s) { return /stage\s*[:=]\s*[345]\b|full|hard/i.test(s); }
+function handleSlideValue(pos) {
+  if (!shown || pos === null) return;
+  if (Date.now() - lastArm > 500) { lastArm = Date.now(); arm(); } // đang chạm thì không tự đóng
+  if (slideAnchor === null) { slideAnchor = pos; return; }
+  var unit = (Number(pref("slideStep")) || 3) / 100;
+  var diff = pos - slideAnchor;
+  if (Math.abs(diff) < unit || Date.now() - lastSlide < 90) return;
+  var dir = diff > 0 ? 1 : -1;
+  lastSlide = Date.now();
+  slideAnchor += dir * unit;
+  if (flag("reverse", false)) dir = -dir;
+  dlog("vuốt y=" + pos.toFixed(3) + " -> " + dir);
+  step(dir);
+}
 
-// ---- 1) Hook SBCaptureHardwareButtonFullPressRecognizer: bắt light press + slide + full press ----
-["Began", "Changed", "Ended", "Cancelled"].forEach(function (phase) {
-  hook(RECOG, "_dynamicButtons" + phase + ":withEvent:", function (self, orig, buttons, event) {
-    if (!passThrough() && useLightControl()) {
-      var info = extractSlideMetric(buttons, event);
-      dlog("dyn=" + phase + " " + info.raw.slice(0, 180));
-      var full = false;
-      try { full = !!self.isCaptureButtonFullyPressed(); } catch (_) {}
+function onDynamicEvent(event) {
+  var s = String(event);
+  var m = s.match(/dynamicButtonForDispatch:\s*(<[^>]*>[^>]*>|[^\n]*)/);
+  var info = parseDynamicButton(m ? m[1] : s);
+  if (info.stage !== 1 && info.stage !== 2) return;
+  if (info.phase === "began") {
+    onLightPress();
+    slideAnchor = info.pos;
+  } else if (info.phase === "changed" || info.phase === "stationary") {
+    handleSlideValue(info.pos);
+  } else {
+    slideAnchor = null;
+  }
+}
 
-      if (phase === "Began") {
-        if (!full) onLightPress();
-      } else if (phase === "Changed" && shown && !full) {
-        if (info.val !== null) {
-          if (slideAnchor === null) slideAnchor = info.val;
-          var diff = info.val - slideAnchor;
-          var now = Date.now();
-          if (Math.abs(diff) >= 0.08 && now - lastSlide > 140) {
-            lastSlide = now;
-            slideAnchor = info.val;
-            step(diff > 0 ? 1 : -1);
-          }
-        }
-      } else if (phase === "Ended" || phase === "Cancelled") {
-        slideAnchor = null;
-      }
-      if (isStageLight(info.raw) && !full && phase === "Began") onLightPress();
-      if (isStageFull(info.raw) && phase === "Began") onHardPress("dynFull");
-    }
-    orig();
-  });
+// Nguồn chính của light press và vuốt
+var win = hook("UIWindow", "sendEvent:", function (self, orig, event) {
+  orig();
+  try {
+    if (Number(event.type()) !== 16) return;
+    if (passThrough() || !useLightControl()) return;
+    onDynamicEvent(event);
+  } catch (e) { dlog("sendEvent: " + e); }
 });
 
+// ---- 1) Dự phòng mở menu bằng light press (không can thiệp kết quả của bộ nhận diện) ----
 hook(RECOG, "_shouldReceiveDynamicButton:", function (self, orig, button) {
   var answer = orig();
-  if (!passThrough()) dlog("shouldReceive btn=" + String(button).slice(0, 140) + " -> " + String(answer));
+  if (passThrough() || !useLightControl()) return answer;
+  var info = parseDynamicButton(button);
+  dlog("shouldReceive stage=" + info.stage + " " + info.phase + " -> " + answer);
+  if ((info.stage === 1 || info.stage === 2) && info.phase === "began") onLightPress();
   return answer;
 });
 
-// ---- 2) Hook SBCaptureHardwareButton: ghi nhận down/up/click count ----
+// ---- 3) Hook SBCaptureHardwareButton: ghi nhận down/up ----
 hook(HW, "_handleButtonDownAtTimestamp:isAccessibilityEvent:", function (self, orig, ts, isAcc) {
+  downSerial++;
   if (!passThrough()) dlog("hwDown ts=" + ts + " shown=" + shown);
   orig();
 });
@@ -271,14 +310,14 @@ hook(HW, "_handleButtonUpAtTimestamp:forDownTimestamp:isAccessibilityEvent:", fu
   orig();
 });
 
-// ---- 3) Hook SBCaptureHardwareButtonAppActivator: chặn mở Camera mặc định & xử lý Hard Press 2x ----
+// ---- 4) Hook SBCaptureHardwareButtonAppActivator: chặn mở Camera mặc định & bắt buộc Hard Press 2x ----
 var a = hook(ACT, "activateForGesture:atMachAbsoluteTime:pressDuration:suppressionOptions:", function (self, orig, gesture, at, duration) {
   if (passThrough()) { orig(); return; }
   dlog("activate gesture=" + gesture + " duration=" + duration);
   if (useLightControl()) onHardPress("activate");
   else {
-    // Chế độ phụ: âm lượng để chọn
-    if (!shown) openMenu(); else run();
+    // Chế độ phụ: âm lượng để chọn, nhấn mạnh 2 lần để chạy
+    onHardPress("activate-volmode");
   }
   return null;
 });
@@ -292,7 +331,7 @@ var b = hook(ACT, "_launchCaptureApp", function (self, orig) {
   return null;
 });
 
-// ---- 4) Backup: Volume Up/Down để chọn khi menu đang mở ----
+// ---- 5) Backup: Volume Up/Down để chọn khi menu đang mở ----
 function onVolume(d) {
   return function (self, orig) {
     if (!enabled || !shown) { orig(); return; }
@@ -304,6 +343,6 @@ var up = hook("SBVolumeControl", "increaseVolume", onVolume(-1));
 var down = hook("SBVolumeControl", "decreaseVolume", onVolume(1));
 volume = !!(up && down);
 
-log("[CameraWheel] 2.0.0 ready activate=" + a + " launch=" + b + " volume=" + volume + " mode=" + String(pref("mode")));
+log("[CameraWheel] 3.1.0 ready window=" + win + " activate=" + a + " launch=" + b + " volume=" + volume + " lightMode=" + useLightControl() + " mode=" + String(pref("mode")));
 onPrefs(function () { logBudget = 0; close(); });
 onSwitch(function (s) { enabled = !!s; if (!enabled) close(); });

@@ -1,10 +1,10 @@
 {
   "id": "com.custom.camerawheel",
   "name": "CameraWheel",
-  "version": "2.0.0",
+  "version": "3.1.0",
   "author": "custom",
-  "section": "Buttons",
-  "description": "Camera Control: light press 1× mở menu, kéo/trượt để chọn (không chuyển trang), hard press 2× chạy mục đang chọn.",
+  "section": "Utilities",
+  "description": "Camera Control: nhấn nhẹ mở, trượt chọn, nhấn mạnh 2 lần chạy (1 lần = mục kế). Sửa lỗi bấm 1 lần đã chạy app.",
   "prefs": [
     {
       "key": "mode",
@@ -29,6 +29,15 @@
       "default": false
     },
     {
+      "key": "slideThreshold",
+      "title": "Độ nhạy trượt (nhỏ = nhạy hơn)",
+      "kind": "slider",
+      "default": 0.08,
+      "min": 0.03,
+      "max": 0.25,
+      "step": 0.01
+    },
+    {
       "key": "position",
       "title": "Vị trí theo chiều dọc (%)",
       "kind": "slider",
@@ -51,6 +60,27 @@
       "title": "Ghi log sự kiện Camera Control",
       "kind": "switch",
       "default": true
+    },
+    {
+      "key": "tapNext",
+      "title": "Bấm mạnh 1 lần = sang mục kế",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "slideStep",
+      "title": "Độ nhạy vuốt (số càng nhỏ càng nhạy)",
+      "kind": "slider",
+      "default": 3,
+      "min": 1,
+      "max": 10,
+      "step": 1
+    },
+    {
+      "key": "reverse",
+      "title": "Đảo chiều vuốt",
+      "kind": "switch",
+      "default": false
     }
   ]
 }
