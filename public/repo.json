@@ -4,13 +4,13 @@
  "packages": [
   {
    "id": "com.custom.autounlock",
-   "name": "AutoUnlock",
-   "version": "1.0.0",
+   "name": "AutoUnlockX",
+   "version": "2.0.0",
    "author": "custom",
-   "description": "Tự động mở khóa máy ngay khi Face ID nhận diện thành công, không cần vuốt lên. Tùy chọn giữ nguyên màn hình khóa khi có thông báo.",
-   "section": "Màn hình khóa",
-   "file": "packages/com.custom.autounlock-1.0.0.json",
-   "sha256": "9a57af40457f150b1f9bf14675b5e4e28f4fb3b4b575cfb6914e7f76b5c85654"
+   "description": "Port chuẩn từ AutoUnlockX (SparkDev) cho iOS 27: tự mở khóa ngay khi Face ID xác thực xong (hỗ trợ cả event 3 & 4, poll SBFUserAuthenticationController, tuỳ chọn giữ màn hình khóa khi có thông báo/nhạc).",
+   "section": "Tiện ích",
+   "file": "packages/com.custom.autounlock-2.0.0.json",
+   "sha256": "5a16efb7da2028583c5c347eebfbee2aa2132b745f563e012144bf2b029fb834"
   },
   {
    "id": "com.custom.battery26",
@@ -25,42 +25,22 @@
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "4.1.0",
+   "version": "4.2.0",
    "author": "custom",
-   "description": "Menu nhanh trên Camera Control: mở bằng chạm nhẹ hoặc bấm mạnh, kéo chọn, bấm 2 lần chạy. Hỗ trợ chỉnh trực tiếp Độ sáng (brightness), Âm lượng (volume) và Âm chuông (ringervol) bằng cách kéo lên/xuống.",
+   "description": "Menu nhanh trên Camera Control tối ưu mượt native: sửa lỗi đọc 0% khi vào chỉnh, sửa lỗi đọc âm chuông và chỉnh độ sáng qua BrightnessSystemClient/SBBrightnessController/SBVolumeControl/AVAudioSession, giảm lag đáng kể.",
    "section": "Tiện ích",
-   "file": "packages/com.custom.camerawheel-4.1.0.json",
-   "sha256": "8b5f35ca1f6376e7f883f12f50849aeb2a1d72ec5c5b95e0b6bd72e46bd5faa6"
+   "file": "packages/com.custom.camerawheel-4.2.0.json",
+   "sha256": "976b48eacd232e6f76de1ade0e02182274704ceb1b77e65e58e140770f43a22c"
   },
   {
-   "id": "com.custom.cc18style",
-   "name": "CC18 Style",
-   "version": "2.5.0",
-   "author": "custom",
-   "description": "Đưa bo góc các ô Trung tâm điều khiển về kiểu iOS 18 chuẩn các container trên iOS 27.2.1. Ghi log đầy đủ mọi thay đổi bo góc.",
-   "section": "Trung tâm điều khiển",
-   "file": "packages/com.custom.cc18style-2.5.0.json",
-   "sha256": "4d2c1fb17ed7c64498d5993daaa20ee6a096630006c06d831bc9cdd3a4767806"
-  },
-  {
-   "id": "com.custom.ccdump",
-   "name": "CCDump",
-   "version": "1.9.0",
-   "author": "custom",
-   "description": "Công cụ chỉ đọc để ghi cây view Trung tâm điều khiển / Dynamic Island và dò hàm Camera Control + trạng thái quét cảm ứng (scanMode).",
-   "section": "Công cụ",
-   "file": "packages/com.custom.ccdump-1.9.0.json",
-   "sha256": "b5a6ecf9a9a8230a39b9a0ac7452621eee7a4a327381b04ae0b14547e855b592"
-  },
-  {
-   "id": "com.custom.ccpolish",
-   "name": "CCPolish",
+   "id": "com.custom.cc18port",
+   "name": "ControlCenter 18",
    "version": "1.0.0",
    "author": "custom",
-   "description": "Tùy chỉnh tự do Trung tâm điều khiển: màu ô (hex), độ trong suốt, độ mờ/tối nền, bo góc ô nhỏ/lớn và độ dày/màu/độ rõ của viền kính.",
-   "section": "Trung tâm điều khiển",
-   "file": "packages/com.custom.ccpolish-1.0.0.json",
-   "sha256": "2704535c0105f4f2d8e39c294ce403e6fe71ab7653fa34ad82384f691ed6c96a"
+   "description": "Port chuẩn Trung tâm điều khiển iOS 18 lên iOS 27: thay nền kính lỏng bằng nền mờ tối chuẩn iOS 18, sửa triệt để lỗi ô trắng đặc, đưa đúng bo góc 25pt continuous (ô lớn) và circular (nút tròn), giữ nguyên thanh trượt độ sáng/âm lượng.",
+   "section": "Giao diện",
+   "file": "packages/com.custom.cc18port-1.0.0.json",
+   "sha256": "476db0df0032b4b449191a49ad51549fb467f35a977ebdf6375280c2921dd1c6"
   },
   {
    "id": "com.custom.cleanstatusbar",
@@ -103,14 +83,14 @@
    "sha256": "5cf665788ed5a0c3f2fa5e3c441061b665943a765c60f8f76b726f15a0b3baae"
   },
   {
-   "id": "com.custom.solariumccfix",
-   "name": "SolariumCCFix",
-   "version": "2.5.0",
+   "id": "com.custom.statusbarpro",
+   "name": "StatusBarPro",
+   "version": "1.1.0",
    "author": "custom",
-   "description": "Sửa lỗi các ô Trung tâm điều khiển iOS 27.2.1 bị trắng đặc trong chế độ Sáng, giữ nguyên nền mờ toàn màn hình. Ghi log đầy đủ.",
-   "section": "Trung tâm điều khiển",
-   "file": "packages/com.custom.solariumccfix-2.5.0.json",
-   "sha256": "cbb9759c676dbdb86896814a7673470d5bdd7b9e76d8d4ee85c9de16b32bdeb7"
+   "description": "Tùy chỉnh thanh trạng thái: chọn kiểu giờ rõ ràng (15:24, 15:24:23, 3:24 PM...), tự quét NetHUD & PerfectTime cài từ app để chỉnh offset X/Y, chế độ 1 hoặc 2 SIM, đổi tên nhà mạng, cố định vạch sóng, ẩn hiện Wi-Fi/sóng/pin.",
+   "section": "Giao diện",
+   "file": "packages/com.custom.statusbarpro-1.1.0.json",
+   "sha256": "083f46b864d1307fa544f2d8eb251bdd192cce2ed7115f5e291a2874900a3ca9"
   }
  ],
  "icon": "icon.png"

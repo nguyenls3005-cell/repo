@@ -1,0 +1,152 @@
+{
+ "id": "com.custom.statusbarpro",
+ "name": "StatusBarPro",
+ "version": "1.0.0",
+ "author": "custom",
+ "section": "Giao diện",
+ "description": "Tùy chỉnh thanh trạng thái toàn diện: định dạng giờ có giây/ngày/chữ, tự quét và chỉnh vị trí X/Y của NetHUD & PerfectTime, chế độ 1 hoặc 2 SIM, đổi tên nhà mạng, cố định vạch sóng, ẩn hiện Wi-Fi/sóng/pin.",
+ "prefs": [
+  {
+   "key": "clockEnable",
+   "title": "Bật chỉnh đồng hồ (giờ/phút/giây)",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "clockFormat",
+   "title": "Định dạng giờ",
+   "kind": "choice",
+   "default": "HH:mm:ss",
+   "options": [
+    "HH:mm",
+    "HH:mm:ss",
+    "h:mm a",
+    "h:mm:ss a",
+    "dd/MM HH:mm",
+    "HH:mm dd/MM"
+   ]
+  },
+  {
+   "key": "clockSuffix",
+   "title": "Chữ thêm sau giờ (tùy chọn)",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "clockBold",
+   "title": "In đậm giờ",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "simMode",
+   "title": "Chế độ SIM",
+   "kind": "choice",
+   "default": "Mặc định",
+   "options": [
+    "Mặc định",
+    "1 SIM",
+    "2 SIM"
+   ]
+  },
+  {
+   "key": "carrier1",
+   "title": "Tên nhà mạng SIM 1 (để trống = giữ nguyên)",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "carrier2",
+   "title": "Tên nhà mạng SIM 2 (khi chọn 2 SIM)",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "simSeparator",
+   "title": "Ký tự ngăn cách 2 SIM",
+   "kind": "text",
+   "default": " · "
+  },
+  {
+   "key": "signalBars",
+   "title": "Số vạch sóng (0 = theo thực tế)",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 4,
+   "step": 1
+  },
+  {
+   "key": "signalStyle",
+   "title": "Hiển thị icon sóng",
+   "kind": "choice",
+   "default": "Mặc định",
+   "options": [
+    "Mặc định",
+    "Gọn",
+    "Ẩn"
+   ]
+  },
+  {
+   "key": "hideWifi",
+   "title": "Ẩn icon Wi-Fi",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideBattery",
+   "title": "Ẩn icon pin gốc",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "nethudMove",
+   "title": "Tự quét & chỉnh vị trí NetHUD",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "nethudX",
+   "title": "NetHUD - Vị trí X (px)",
+   "kind": "slider",
+   "default": 0,
+   "min": -180,
+   "max": 180,
+   "step": 1
+  },
+  {
+   "key": "nethudY",
+   "title": "NetHUD - Vị trí Y (px)",
+   "kind": "slider",
+   "default": 0,
+   "min": -40,
+   "max": 80,
+   "step": 1
+  },
+  {
+   "key": "perfectTimeMove",
+   "title": "Tự quét & chỉnh vị trí PerfectTime",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "perfectTimeX",
+   "title": "PerfectTime - Vị trí X (px)",
+   "kind": "slider",
+   "default": 0,
+   "min": -180,
+   "max": 180,
+   "step": 1
+  },
+  {
+   "key": "perfectTimeY",
+   "title": "PerfectTime - Vị trí Y (px)",
+   "kind": "slider",
+   "default": 0,
+   "min": -40,
+   "max": 80,
+   "step": 1
+  }
+ ],
+ "script": "// StatusBarPro 1.0.0 - Chỉnh thanh trạng thái: giờ/giây, 1/2 SIM, đổi tên nhà mạng,\n// ẩn/hiện sóng-wifi-pin (không chỉnh độ lớn icon pin), tự quét & chỉnh vị trí NetHUD / PerfectTime.\nvar enabled = true;\nvar loggedOnce = {};\nvar baseFrames = []; // [{ view, frame }] để tránh cộng dồn khi đổi offset X/Y nhiều lần\nvar scanState = { nethudCount: -1, ptCount: -1, dualLabel: null };\nvar clockTimer = 0;\n\nfunction say(m) { log(\"[StatusBarPro] \" + m); }\nfunction sayOnce(k, m) { if (!loggedOnce[k]) { loggedOnce[k] = true; say(m); } }\n\nfunction pad2(n) { return n < 10 ? \"0\" + n : \"\" + n; }\n\nfunction formatClock() {\n  var d = new Date();\n  var fmt = String(pref(\"clockFormat\") || \"HH:mm:ss\");\n  var H = d.getHours(), m = d.getMinutes(), s = d.getSeconds();\n  var h12 = H % 12; if (h12 === 0) h12 = 12;\n  var ampm = H < 12 ? \"AM\" : \"PM\";\n  var day = pad2(d.getDate()), mon = pad2(d.getMonth() + 1);\n  var out = fmt\n    .replace(\"HH\", pad2(H))\n    .replace(\"hh\", pad2(h12))\n    .replace(\"h\", \"\" + h12)\n    .replace(\"mm\", pad2(m))\n    .replace(\"ss\", pad2(s))\n    .replace(\"dd\", day)\n    .replace(\"MM\", mon)\n    .replace(\"a\", ampm);\n  var suf = String(pref(\"clockSuffix\") || \"\");\n  if (suf) out += (suf.charAt(0) === \" \" ? \"\" : \" \") + suf;\n  return out;\n}\n\nfunction getBaseFrame(v) {\n  for (var i = 0; i < baseFrames.length; i++) {\n    if (baseFrames[i].view === v) return baseFrames[i].frame;\n  }\n  try {\n    var f = v.frame();\n    if (f && f.length === 4) {\n      var copy = [Number(f[0]), Number(f[1]), Number(f[2]), Number(f[3])];\n      baseFrames.push({ view: v, frame: copy });\n      return copy;\n    }\n  } catch (_) {}\n  return null;\n}\n\nfunction applyOffset(v, dx, dy) {\n  if (!v) return;\n  try {\n    var base = getBaseFrame(v);\n    if (!base) return;\n    var nf = [base[0] + dx, base[1] + dy, base[2], base[3]];\n    v.setFrame_(nf);\n  } catch (_) {}\n}\n\nfunction isTimeText(t) {\n  return /^\\s*\\d{1,2}:\\d{2}(:\\d{2})?(\\s*[AP]M)?(\\s.*)?\\s*$/i.test(String(t || \"\"));\n}\n\nfunction isNetHUDText(t) {\n  var s = String(t || \"\");\n  if (!s || s.length > 48) return false;\n  return /(\\d+(\\.\\d+)?\\s*(B|KB|MB|GB|Kb|Mb|Gb)\\/s)|([↑↓▲▼]\\s*\\d)|((DL|UL)\\s*:?\\s*\\d)/i.test(s);\n}\n\nfunction isPerfectTimeText(t) {\n  var s = String(t || \"\");\n  if (!s || s.length > 48) return false;\n  if (isNetHUDText(s)) return false;\n  // Ngày ngắn kiểu \"T4 01/01\", \"01/01\", \"Fri 1/1\", hoặc có xuống dòng giờ+ngày\n  return /\\n/.test(s) || /\\b\\d{1,2}\\/\\d{1,2}\\b/.test(s) || /^(T[2-7]|CN|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\\b/i.test(s);\n}\n\nfunction classNameOf(obj) {\n  try {\n    if (obj && obj.class) return String(obj.class());\n  } catch (_) {}\n  return \"\";\n}\n\nfunction identOf(v) {\n  try {\n    if (v && v.respondsToSelector_(\"accessibilityIdentifier\")) {\n      var id = v.accessibilityIdentifier();\n      if (id) return String(id);\n    }\n  } catch (_) {}\n  return \"\";\n}\n\nfunction allWindows() {\n  var out = [];\n  try {\n    var app = cls(\"UIApplication\").sharedApplication();\n    if (app.respondsToSelector_(\"connectedScenes\")) {\n      var scenes = app.connectedScenes();\n      if (scenes && scenes.allObjects) {\n        var arr = scenes.allObjects();\n        var scCount = Number(arr.count());\n        for (var i = 0; i < scCount; i++) {\n          var sc = arr.objectAtIndex_(i);\n          if (sc && sc.respondsToSelector_(\"windows\")) {\n            var ws = sc.windows();\n            var wCount = Number(ws.count());\n            for (var j = 0; j < wCount; j++) out.push(ws.objectAtIndex_(j));\n          }\n        }\n      }\n    }\n    if (!out.length && app.respondsToSelector_(\"windows\")) {\n      var ws2 = app.windows();\n      var n2 = Number(ws2.count());\n      for (var k = 0; k < n2; k++) out.push(ws2.objectAtIndex_(k));\n    }\n  } catch (_) {}\n  return out;\n}\n\nfunction collectLabelsTop(v, depth, out) {\n  if (!v || depth > 5) return;\n  var cn = classNameOf(v);\n  if (cn.indexOf(\"Label\") >= 0 || cn.indexOf(\"StringView\") >= 0) out.push(v);\n  try {\n    var subs = v.subviews();\n    if (!subs) return;\n    var n = Number(subs.count());\n    for (var i = 0; i < n; i++) collectLabelsTop(subs.objectAtIndex_(i), depth + 1, out);\n  } catch (_) {}\n}\n\n// --- 1. Đồng hồ ---\nfunction applyClock() {\n  if (!enabled || !pref(\"clockEnable\")) return;\n  var list = views(\"_UIStatusBarStringView\") || [];\n  var text = formatClock();\n  var bold = !!pref(\"clockBold\");\n  for (var i = 0; i < list.length; i++) {\n    var v = list[i];\n    if (!v) continue;\n    try {\n      var cur = String(v.text() || \"\");\n      var frame = v.frame();\n      // Chỉ sửa nhãn ở góc trái thanh trạng thái (vùng đồng hồ x < 160)\n      if (frame && Number(frame[0]) < 160 && (isTimeText(cur) || cur === text)) {\n        if (cur !== text) v.setText_(text);\n        if (bold && v.respondsToSelector_(\"setFont:\")) {\n          try {\n            var sz = v.font() ? Number(v.font().pointSize()) : 15;\n            v.setFont_(cls(\"UIFont\").boldSystemFontOfSize_(sz || 15));\n          } catch (_) {}\n        }\n      }\n    } catch (_) {}\n  }\n}\n\n// --- 2. Nhà mạng, 1/2 SIM, sóng, Wi-Fi, pin (ẩn/hiện) ---\nfunction isCarrierLabel(v) {\n  try {\n    var f = v.frame();\n    if (!f) return false;\n    var t = String(v.text() || \"\");\n    if (!t || isTimeText(t) || t.indexOf(\"%\") >= 0) return false;\n    // Trên iOS có tai thỏ/Dynamic Island, tên mạng thường nằm ở vùng trái hoặc trên CC/LS\n    var id = identOf(v).toLowerCase();\n    if (id.indexOf(\"carrier\") >= 0 || id.indexOf(\"service\") >= 0) return true;\n    var p = v.superview();\n    var pcn = classNameOf(p).toLowerCase();\n    if (pcn.indexOf(\"cellular\") >= 0 || pcn.indexOf(\"service\") >= 0 || pcn.indexOf(\"carrier\") >= 0) return true;\n  } catch (_) {}\n  return false;\n}\n\nfunction applyCarrierAndSim() {\n  var simMode = String(pref(\"simMode\") || \"Mặc định\");\n  var c1 = String(pref(\"carrier1\") || \"\").trim();\n  var c2 = String(pref(\"carrier2\") || \"\").trim();\n  var sep = String(pref(\"simSeparator\") || \" · \");\n\n  var wantCarrier = \"\";\n  if (enabled) {\n    if (simMode === \"2 SIM\") {\n      if (c1 && c2) wantCarrier = c1 + sep + c2;\n      else if (c1) wantCarrier = c1 + sep + \"SIM 2\";\n      else if (c2) wantCarrier = \"SIM 1\" + sep + c2;\n      else wantCarrier = \"SIM 1\" + sep + \"SIM 2\";\n    } else if (simMode === \"1 SIM\" || c1) {\n      wantCarrier = c1 || \"SIM 1\";\n    }\n  }\n\n  var list = views(\"_UIStatusBarStringView\") || [];\n  for (var i = 0; i < list.length; i++) {\n    var v = list[i];\n    if (!v) continue;\n    if (wantCarrier && isCarrierLabel(v)) {\n      try {\n        if (String(v.text() || \"\") !== wantCarrier) v.setText_(wantCarrier);\n      } catch (_) {}\n    }\n  }\n\n  // Cố định số vạch sóng / kiểu hiển thị sóng\n  var sigStyle = String(pref(\"signalStyle\") || \"Mặc định\");\n  var hideSig = enabled && sigStyle === \"Ẩn\";\n  var compactSig = enabled && sigStyle === \"Gọn\";\n  var bars = Number(pref(\"signalBars\")) || 0;\n\n  var sigViews = views(\"_UIStatusBarCellularSignalView\") || [];\n  for (var j = 0; j < sigViews.length; j++) {\n    var sv = sigViews[j];\n    if (!sv) continue;\n    try {\n      whenGone(sv, \"setHidden:\", 0);\n      if (!!sv.isHidden() !== hideSig) sv.setHidden_(hideSig);\n      sv.setAlpha_(compactSig ? 0.72 : 1.0);\n      if (enabled && bars >= 1 && bars <= 4 && sv.respondsToSelector_(\"setNumberOfActiveBars:\")) {\n        sv.setNumberOfActiveBars_(bars);\n      }\n      if (enabled && simMode === \"2 SIM\" && sv.respondsToSelector_(\"setDualSubscriber:\")) {\n        sv.setDualSubscriber_(true);\n      }\n    } catch (_) {}\n  }\n\n  // Wi-Fi\n  var hideWifi = enabled && !!pref(\"hideWifi\");\n  var wifiViews = views(\"_UIStatusBarWifiSignalView\") || [];\n  for (var w = 0; w < wifiViews.length; w++) {\n    var wv = wifiViews[w];\n    if (!wv) continue;\n    try {\n      whenGone(wv, \"setHidden:\", 0);\n      if (!!wv.isHidden() !== hideWifi) wv.setHidden_(hideWifi);\n    } catch (_) {}\n  }\n\n  // Pin gốc (chỉ ẩn/hiện, KHÔNG chỉnh độ lớn icon pin)\n  var hideBat = enabled && !!pref(\"hideBattery\");\n  var batViews = views(\"_UIBatteryView\") || [];\n  for (var b = 0; b < batViews.length; b++) {\n    var bv = batViews[b];\n    if (!bv) continue;\n    try {\n      whenGone(bv, \"setHidden:\", 0);\n      if (!!bv.isHidden() !== hideBat) bv.setHidden_(hideBat);\n    } catch (_) {}\n  }\n}\n\n// --- 3. Tự quét & chỉnh vị trí NetHUD và PerfectTime ---\nfunction scanAndPositionHelpers() {\n  var moveNet = enabled && !!pref(\"nethudMove\");\n  var nx = Number(pref(\"nethudX\")) || 0;\n  var ny = Number(pref(\"nethudY\")) || 0;\n\n  var movePT = enabled && !!pref(\"perfectTimeMove\");\n  var px = Number(pref(\"perfectTimeX\")) || 0;\n  var py = Number(pref(\"perfectTimeY\")) || 0;\n\n  var foundNet = [];\n  var foundPT = [];\n\n  // Quét các window overlay riêng (NetHUD / PerfectTime thường tạo UIWindow riêng ở top)\n  var wins = allWindows();\n  for (var i = 0; i < wins.length; i++) {\n    var w = wins[i];\n    if (!w) continue;\n    var tag = 0;\n    try { tag = Number(w.tag()); } catch (_) {}\n    var wId = identOf(w).toLowerCase();\n    var wCls = classNameOf(w).toLowerCase();\n    var wf = null;\n    try { wf = w.frame(); } catch (_) {}\n    // Chỉ xét cửa sổ/nhãn nhỏ ở vùng status bar phía trên\n    var topLabels = [];\n    collectLabelsTop(w, 0, topLabels);\n\n    var matchedWinNet = (wId.indexOf(\"nethud\") >= 0 || wCls.indexOf(\"nethud\") >= 0 || tag === 0x4E535031);\n    var matchedWinPT = (wId.indexOf(\"perfecttime\") >= 0 || wCls.indexOf(\"perfecttime\") >= 0 || tag === 0x44415445);\n\n    if (matchedWinNet) { foundNet.push(w); continue; }\n    if (matchedWinPT) { foundPT.push(w); continue; }\n\n    for (var j = 0; j < topLabels.length; j++) {\n      var lbl = topLabels[j];\n      var txt = \"\";\n      try { txt = String(lbl.text() || \"\"); } catch (_) {}\n      var lId = identOf(lbl).toLowerCase();\n      var lCls = classNameOf(lbl).toLowerCase();\n      var lf = null;\n      try { lf = lbl.frame(); } catch (_) {}\n      var isTop = lf ? Number(lf[1]) < 120 : (wf ? Number(wf[1]) < 120 : false);\n      if (!isTop) continue;\n\n      if (lId.indexOf(\"nethud\") >= 0 || lCls.indexOf(\"nethud\") >= 0 || isNetHUDText(txt)) {\n        foundNet.push(lbl);\n      } else if (lId.indexOf(\"perfecttime\") >= 0 || lId.indexOf(\"dateunder\") >= 0 || lCls.indexOf(\"perfecttime\") >= 0 || isPerfectTimeText(txt)) {\n        foundPT.push(lbl);\n      }\n    }\n  }\n\n  if (foundNet.length !== scanState.nethudCount) {\n    scanState.nethudCount = foundNet.length;\n    say(\"Quét NetHUD: tìm thấy \" + foundNet.length + \" view\");\n  }\n  if (foundPT.length !== scanState.ptCount) {\n    scanState.ptCount = foundPT.length;\n    say(\"Quét PerfectTime: tìm thấy \" + foundPT.length + \" view\");\n  }\n\n  for (var n = 0; n < foundNet.length; n++) {\n    applyOffset(foundNet[n], moveNet ? nx : 0, moveNet ? ny : 0);\n  }\n  for (var p = 0; p < foundPT.length; p++) {\n    applyOffset(foundPT[p], movePT ? px : 0, movePT ? py : 0);\n  }\n}\n\nfunction applyAll() {\n  applyClock();\n  applyCarrierAndSim();\n  scanAndPositionHelpers();\n}\n\n// Hook cập nhật số vạch sóng / 2 SIM nếu có\nhook(\"_UIStatusBarCellularSignalView\", \"setNumberOfActiveBars:\", function (self, orig, bars) {\n  var custom = Number(pref(\"signalBars\")) || 0;\n  if (enabled && custom >= 1 && custom <= 4) {\n    orig(custom);\n    return;\n  }\n  orig();\n});\n\nhook(\"_UIStatusBarStringView\", \"setText:\", function (self, orig, text) {\n  if (!enabled) { orig(); return; }\n  try {\n    var t = String(text || \"\");\n    if (pref(\"clockEnable\") && isTimeText(t)) {\n      var f = self.frame();\n      if (f && Number(f[0]) < 160) {\n        orig(formatClock());\n        return;\n      }\n    }\n    var simMode = String(pref(\"simMode\") || \"Mặc định\");\n    var c1 = String(pref(\"carrier1\") || \"\").trim();\n    var c2 = String(pref(\"carrier2\") || \"\").trim();\n    if ((simMode !== \"Mặc định\" || c1) && isCarrierLabel(self)) {\n      var sep = String(pref(\"simSeparator\") || \" · \");\n      var rep = simMode === \"2 SIM\"\n        ? ((c1 || \"SIM 1\") + sep + (c2 || \"SIM 2\"))\n        : (c1 || t);\n      orig(rep);\n      return;\n    }\n  } catch (_) {}\n  orig();\n});\n\n// Vòng lặp đồng hồ nhẹ (1s chỉ khi có giây, 10s nếu không có giây)\nfunction tickClock() {\n  if (enabled && pref(\"clockEnable\")) applyClock();\n  var fmt = String(pref(\"clockFormat\") || \"HH:mm:ss\");\n  var interval = fmt.indexOf(\"ss\") >= 0 ? 1.0 : 10.0;\n  var mine = ++clockTimer;\n  after(interval, function () { if (mine === clockTimer) tickClock(); });\n}\n\nsay(\"1.0.0 sẵn sàng | tự quét NetHUD & PerfectTime + giờ + 1/2 SIM\");\nafter(0.8, applyAll);\ntickClock();\nevery(5, function () { if (enabled) { applyCarrierAndSim(); scanAndPositionHelpers(); } });\n\nonPrefs(function () {\n  baseFrames = [];\n  applyAll();\n  tickClock();\n});\nonSwitch(function (on) {\n  enabled = !!on;\n  applyAll();\n});\n"
+}

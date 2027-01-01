@@ -1,0 +1,144 @@
+{
+  "id": "com.custom.statusbarpro",
+  "name": "StatusBarPro",
+  "version": "1.1.0",
+  "author": "custom",
+  "section": "Giao diện",
+  "description": "Tùy chỉnh thanh trạng thái: chọn kiểu giờ rõ ràng (15:24, 15:24:23, 3:24 PM...), tự quét NetHUD & PerfectTime cài từ app để chỉnh offset X/Y, chế độ 1 hoặc 2 SIM, đổi tên nhà mạng, cố định vạch sóng, ẩn hiện Wi-Fi/sóng/pin.",
+  "prefs": [
+    {
+      "key": "clockFormat",
+      "title": "Kiểu hiển thị giờ",
+      "kind": "choice",
+      "default": "Mặc định (giữ nguyên)",
+      "options": [
+        "Mặc định (giữ nguyên)",
+        "15:24",
+        "15:24:23",
+        "3:24 PM",
+        "3:24:23 PM"
+      ]
+    },
+    {
+      "key": "clockSuffix",
+      "title": "Chữ thêm sau giờ (tùy chọn)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "clockBold",
+      "title": "In đậm giờ",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "simMode",
+      "title": "Chế độ SIM",
+      "kind": "choice",
+      "default": "Mặc định",
+      "options": [
+        "Mặc định",
+        "1 SIM",
+        "2 SIM"
+      ]
+    },
+    {
+      "key": "carrier1",
+      "title": "Tên nhà mạng SIM 1 (để trống = giữ nguyên)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "carrier2",
+      "title": "Tên nhà mạng SIM 2 (khi chọn 2 SIM)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "simSeparator",
+      "title": "Ký tự ngăn cách 2 SIM",
+      "kind": "text",
+      "default": " · "
+    },
+    {
+      "key": "signalBars",
+      "title": "Số vạch sóng (0 = theo thực tế)",
+      "kind": "slider",
+      "default": 0,
+      "min": 0,
+      "max": 4,
+      "step": 1
+    },
+    {
+      "key": "signalStyle",
+      "title": "Hiển thị icon sóng",
+      "kind": "choice",
+      "default": "Mặc định",
+      "options": [
+        "Mặc định",
+        "Gọn",
+        "Ẩn"
+      ]
+    },
+    {
+      "key": "hideWifi",
+      "title": "Ẩn icon Wi-Fi",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "hideBattery",
+      "title": "Ẩn icon pin gốc",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "nethudMove",
+      "title": "Quét & chỉnh offset NetHUD (từ app)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "nethudX",
+      "title": "NetHUD - Offset X (px)",
+      "kind": "slider",
+      "default": 0,
+      "min": -200,
+      "max": 200,
+      "step": 1
+    },
+    {
+      "key": "nethudY",
+      "title": "NetHUD - Offset Y (px)",
+      "kind": "slider",
+      "default": 0,
+      "min": -50,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "perfectTimeMove",
+      "title": "Quét & chỉnh offset PerfectTime (từ app)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "perfectTimeX",
+      "title": "PerfectTime - Offset X (px)",
+      "kind": "slider",
+      "default": 0,
+      "min": -200,
+      "max": 200,
+      "step": 1
+    },
+    {
+      "key": "perfectTimeY",
+      "title": "PerfectTime - Offset Y (px)",
+      "kind": "slider",
+      "default": 0,
+      "min": -50,
+      "max": 100,
+      "step": 1
+    }
+  ]
+}

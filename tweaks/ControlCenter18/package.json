@@ -1,0 +1,26 @@
+{
+  "id": "com.custom.cc18port",
+  "name": "ControlCenter 18",
+  "version": "1.0.0",
+  "author": "custom",
+  "section": "Giao diện",
+  "description": "Port chuẩn Trung tâm điều khiển iOS 18 lên iOS 27: thay nền kính lỏng bằng nền mờ tối chuẩn iOS 18, sửa triệt để lỗi ô trắng đặc, đưa đúng bo góc 25pt continuous (ô lớn) và circular (nút tròn), giữ nguyên thanh trượt độ sáng/âm lượng.",
+  "prefs": [
+    {
+      "key": "theme",
+      "title": "Giao diện iOS 18",
+      "kind": "choice",
+      "default": "iOS 18 Chuẩn",
+      "options": [
+        "iOS 18 Chuẩn",
+        "iOS 18 Đen sâu OLED"
+      ]
+    },
+    {
+      "key": "showBorder",
+      "title": "Viền mảnh đặc trưng iOS 18",
+      "kind": "switch",
+      "default": true
+    }
+  ]
+}
