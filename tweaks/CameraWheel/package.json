@@ -1,10 +1,10 @@
 {
   "id": "com.custom.camerawheel",
   "name": "CameraWheel",
-  "version": "3.4.0",
+  "version": "3.7.0",
   "author": "custom",
   "section": "Tiện ích",
-  "description": "Camera Control: tự bật ActiveScanningMode để vuốt/nhấn nhẹ ngay trên Màn hình chính, chọn kiểu vuốt (1 lần = 1 mục hoặc kéo liên tục), nhấn mạnh 2 lần chạy (1 lần = mục kế). Ghi log đầy đủ.",
+  "description": "Camera Control: bấm 1 lần mở menu, kéo để chọn mục (kéo xuống = lên, kéo lên = xuống), bấm 2 lần mở app. Không nhảy mục khi đang bấm.",
   "prefs": [
     {
       "key": "mode",
@@ -17,10 +17,19 @@
       ]
     },
     {
+      "key": "openHold",
+      "title": "Độ nhạy gọi menu (giây giữ nhẹ, kéo max = phải đè lâu mới lên)",
+      "kind": "slider",
+      "default": 0.35,
+      "min": 0.0,
+      "max": 1.2,
+      "step": 0.05
+    },
+    {
       "key": "slots",
       "title": "Các mục (cách nhau dấu phẩy, nhận cả bundle id)",
       "kind": "text",
-      "default": "camera,flashlight,photos,screenshot,music,facebook"
+      "default": "photos,flashlight,screenshot,facebook,music"
     },
     {
       "key": "wrap",
@@ -29,19 +38,41 @@
       "default": false
     },
     {
-      "key": "slideThreshold",
-      "title": "Độ nhạy trượt (nhỏ = nhạy hơn)",
+      "key": "slideStep",
+      "title": "Độ nhạy vuốt (số càng lớn càng từ từ)",
       "kind": "slider",
-      "default": 0.08,
-      "min": 0.03,
-      "max": 0.25,
-      "step": 0.01
+      "default": 12,
+      "min": 4,
+      "max": 30,
+      "step": 1
+    },
+    {
+      "key": "slideMode",
+      "title": "Kiểu vuốt chọn mục",
+      "kind": "choice",
+      "default": "Kéo liên tục",
+      "options": [
+        "Kéo liên tục",
+        "Kéo một cái chuyển một mục"
+      ]
+    },
+    {
+      "key": "reverse",
+      "title": "Đảo chiều vuốt",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "tapNext",
+      "title": "Bấm mạnh 1 lần = sang mục kế",
+      "kind": "switch",
+      "default": false
     },
     {
       "key": "position",
       "title": "Vị trí theo chiều dọc (%)",
       "kind": "slider",
-      "default": 63,
+      "default": 68,
       "min": 30,
       "max": 85,
       "step": 1
@@ -60,37 +91,6 @@
       "title": "Ghi log chi tiết sự kiện Camera Control",
       "kind": "switch",
       "default": true
-    },
-    {
-      "key": "tapNext",
-      "title": "Bấm mạnh 1 lần = sang mục kế",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "slideStep",
-      "title": "Độ nhạy vuốt (số càng nhỏ càng nhạy)",
-      "kind": "slider",
-      "default": 3,
-      "min": 1,
-      "max": 10,
-      "step": 1
-    },
-    {
-      "key": "reverse",
-      "title": "Đảo chiều vuốt",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "slideMode",
-      "title": "Kiểu vuốt chọn mục",
-      "kind": "choice",
-      "default": "Kéo liên tục",
-      "options": [
-        "Kéo liên tục",
-        "Kéo một cái chuyển một mục"
-      ]
     }
   ]
 }

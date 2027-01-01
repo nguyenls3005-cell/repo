@@ -1,5 +1,7 @@
-// CameraWheel 3.4.0 - Tự giữ assertion requestActiveScanningModeForReason: trên SBCaptureHardwareButton
-// để Camera Control nhận sự kiện vuốt (stage=1/2) ngay trên Màn hình chính, không cần vào Trợ năng.
+// CameraWheel 3.7.0 - Giao diện theo video mẫu: bánh xe icon trượt mượt, chữ vàng đậm, nhớ mục đã chọn.
+// 3.6.0 - Bấm 1 lần chỉ mở menu, bấm 2 lần mở app; khoá vuốt 250ms quanh cú bấm.
+// 3.5.0 - Thêm độ nhạy gọi menu (openHold), đảo chiều vuốt (kéo xuống = lên, kéo lên = xuống),
+// kéo từ từ hơn (slideStep mặc định 12, cooldown 220ms), và bấm mạnh 2 lần chạy ngay không bị nhảy mục.
 var enabled = true;
 var ACT = "SBCaptureHardwareButtonAppActivator";
 var RECOG = "SBCaptureHardwareButtonFullPressRecognizer";
@@ -9,26 +11,41 @@ var wheel = null, ui = null, shown = false, index = 0, turn = 0;
 var lastLight = 0, lastHard = 0, lastSlide = 0, slideAnchor = null, slideLocked = false;
 var logBudget = 0, volume = false, lastPosLog = 0;
 var downSerial = 0, countedSerial = -1, openedAt = 0, ranAt = 0, lastPressAt = 0, lastAny = 0, tapTurn = 0;
-var lastArm = 0;
+var lastArm = 0, pressAt = 0;
 var hwBtn = null, scanAssertion = null, lastScanTry = 0;
+var openTurn = 0, openPending = false, touchActive = false, touchBeganPos = null;
 
 var BUILTIN = {
   camera: { label: "CAMERA", app: "com.apple.camera" },
-  photos: { label: "ẢNH", app: "com.apple.mobileslideshow" },
-  music: { label: "NHẠC", app: "com.apple.Music" },
+  photos: { label: "PHOTOS", app: "com.apple.mobileslideshow" },
+  music: { label: "MUSIC", app: "com.apple.Music" },
   facebook: { label: "FACEBOOK", app: "com.facebook.Facebook" },
   messenger: { label: "MESSENGER", app: "com.facebook.Messenger" },
   zalo: { label: "ZALO", app: "vn.com.vng.zingalo" },
   safari: { label: "SAFARI", app: "com.apple.mobilesafari" },
-  flashlight: { label: "ĐÈN PIN", symbol: "flashlight.on.fill" },
-  screenshot: { label: "CHỤP MÀN HÌNH", symbol: "camera.viewfinder" },
-  lock: { label: "KHÓA MÁY", symbol: "lock.fill" }
+  flashlight: { label: "FLASHLIGHT", symbol: "flashlight.on.fill" },
+  screenshot: { label: "SCREENSHOT", symbol: "camera.viewfinder" },
+  lock: { label: "LOCK", symbol: "lock.fill" }
 };
 
 function flag(key, def) {
   var v = pref(key);
   if (v === undefined || v === null || v === "") return def;
   return !(v === false || v === 0 || v === "0" || v === "false");
+}
+
+function getOpenHold() {
+  var v = pref("openHold");
+  if (v === undefined || v === null || v === "") return 0.35;
+  var n = Number(v);
+  if (isNaN(n) || n < 0) return 0.35;
+  return Math.min(1.5, n);
+}
+
+function getSlideUnit() {
+  var n = Number(pref("slideStep"));
+  if (!(n >= 4 && n <= 40)) n = 12;
+  return n / 100;
 }
 
 function dlog(msg, force) {
@@ -78,7 +95,7 @@ function ensureActiveScan(reason) {
 }
 
 function items() {
-  var raw = String(pref("slots") || "camera,flashlight,photos,screenshot,music,facebook").split(",");
+  var raw = String(pref("slots") || "photos,flashlight,screenshot,facebook,music").split(",");
   var out = [];
   for (var i = 0; i < raw.length; i++) {
     var s = raw[i].trim(), b = BUILTIN[s.toLowerCase()];
@@ -107,27 +124,41 @@ function build() {
   var list = views("SBSystemApertureContainerView") || [];
   var win = list.length ? list[0].window() : null;
   if (!win) { dlog("KHÔNG tìm thấy cửa sổ Dynamic Island để gắn menu", true); return false; }
-  var b = win.bounds(), pct = Number(pref("position")) || 63;
-  wheel = cls("UIView").alloc().initWithFrame_([b[2] - 220, Math.round(b[3] * pct / 100) - 62, 220, 124]);
+  var b = win.bounds(), pct = Number(pref("position")) || 68;
+  wheel = cls("UIView").alloc().initWithFrame_([b[2] - 220, Math.round(b[3] * pct / 100) - 70, 220, 140]);
   wheel.setUserInteractionEnabled_(false);
   wheel.layer().setZPosition_(10001);
   whenGone(wheel, "setHidden:", 1);
   var white = cls("UIColor").whiteColor();
-  function image(frame, alpha) {
-    var v = cls("UIImageView").alloc().initWithFrame_(frame);
-    v.setContentMode_(1); v.setTintColor_(white); v.setAlpha_(alpha);
-    v.layer().setShadowOpacity_(0.7); v.layer().setShadowRadius_(3); v.layer().setShadowOffset_([0, 0]);
+  function shadow(v) {
+    v.layer().setShadowOpacity_(0.6); v.layer().setShadowRadius_(2); v.layer().setShadowOffset_([0, 0]);
     wheel.addSubview_(v);
     return v;
   }
-  var label = cls("UILabel").alloc().initWithFrame_([0, 47, 170, 30]);
+  var icons = items().map(function (it) {
+    var v = cls("UIImageView").alloc().initWithFrame_([190, 60, 20, 20]);
+    v.setContentMode_(1); v.setTintColor_(white); v.setAlpha_(0); v.setImage_(icon(it));
+    return shadow(v);
+  });
+  var label = cls("UILabel").alloc().initWithFrame_([0, 55, 166, 30]);
   label.setTextAlignment_(2);
-  label.setFont_(cls("UIFont").systemFontOfSize_(15));
+  label.setFont_(cls("UIFont").boldSystemFontOfSize_(15));
   label.setTextColor_(cls("UIColor").systemYellowColor());
-  wheel.addSubview_(label);
-  ui = { prev: image([190, 8, 22, 22], 0.5), cur: image([180, 46, 32, 32], 1), next: image([190, 94, 22, 22], 0.5), label: label };
+  shadow(label);
+  ui = { icons: icons, label: label };
   win.addSubview_(wheel);
   return true;
+}
+
+// Mỗi mục có một icon riêng, trượt giữa các vị trí: trên (nhỏ) - giữa (to) - dưới (nhỏ)
+function place(n) {
+  for (var i = 0; i < ui.icons.length; i++) {
+    var d = i - index;
+    if (!noWrap()) { d = ((d % n) + n) % n; if (d > n / 2) d -= n; }
+    var slot = Math.max(-2, Math.min(2, d)), size = slot === 0 ? 28 : 20;
+    ui.icons[i].setFrame_([200 - size / 2, 70 + slot * 52 - size / 2, size, size]);
+    ui.icons[i].setAlpha_(slot === 0 ? 1 : (Math.abs(slot) === 1 ? 0.55 : 0));
+  }
 }
 
 function draw(direction) {
@@ -135,27 +166,30 @@ function draw(direction) {
   if (noWrap()) index = Math.max(0, Math.min(n - 1, index));
   else index = ((index % n) + n) % n;
 
+  var anim = null;
   if (direction) {
     try {
-      var t = cls("CATransition").animation();
-      t.setType_("push"); t.setSubtype_(direction > 0 ? "fromTop" : "fromBottom"); t.setDuration_(0.16);
-      wheel.layer().addAnimation_forKey_(t, "step");
-    } catch (_) {}
+      anim = cls("UIView");
+      anim.beginAnimations_context_(null, null);
+      anim.setAnimationDuration_(0.22);
+    } catch (e) { anim = null; dlog("Không tạo được hiệu ứng: " + e); }
   }
-  var prevIdx = index - 1, nextIdx = index + 1;
-  if (noWrap()) {
-    ui.prev.setImage_(prevIdx >= 0 ? icon(list[prevIdx]) : null);
-    ui.next.setImage_(nextIdx < n ? icon(list[nextIdx]) : null);
-  } else {
-    ui.prev.setImage_(icon(list[(prevIdx + n) % n]));
-    ui.next.setImage_(icon(list[nextIdx % n]));
-  }
-  ui.cur.setImage_(icon(list[index]));
+  place(n);
+  if (anim) { try { anim.commitAnimations(); } catch (_) {} }
   ui.label.setText_(list[index].label);
+}
+
+function cancelPendingOpen(reason) {
+  if (openPending) {
+    openTurn++;
+    openPending = false;
+    if (reason) dlog("Huỷ chờ mở menu (" + reason + ")");
+  }
 }
 
 function close(reason) {
   var was = shown;
+  cancelPendingOpen();
   shown = false; turn++; tapTurn++; lastPressAt = 0; slideAnchor = null; slideLocked = false;
   if (wheel) { try { wheel.removeFromSuperview(); } catch (_) {} }
   wheel = null; ui = null;
@@ -195,23 +229,49 @@ function run() {
   });
 }
 
-function openMenu(source) {
+function openMenu(source, initPos) {
+  cancelPendingOpen();
   if (shown) {
     dlog("openMenu bỏ qua (menu đang mở, nguồn=" + (source || "?") + ") -> gia hạn thời gian chờ");
     arm();
     return;
   }
   logBudget = 0;
-  index = 0;
   if (!build()) return;
   shown = true;
   openedAt = Date.now();
   lastPressAt = 0;
-  slideAnchor = null;
+  slideAnchor = (initPos !== undefined && initPos !== null) ? initPos : null;
   slideLocked = false;
   draw(0);
   arm();
-  dlog("MỞ menu (nguồn=" + (source || "?") + ") tổng=" + items().length + " mục, đang chọn=" + items()[0].label, true);
+  dlog("MỞ menu (nguồn=" + (source || "?") + ") tổng=" + items().length + " mục, đang chọn=" + items()[index].label, true);
+}
+
+function scheduleOpenMenu(source, pos) {
+  var now = Date.now();
+  if (now - ranAt < 800) {
+    dlog("Bỏ qua chạm vì vừa chạy app " + (now - ranAt) + "ms trước");
+    return;
+  }
+  if (shown) {
+    arm();
+    return;
+  }
+  var hold = getOpenHold();
+  if (hold <= 0.04) {
+    openMenu("lightPress/" + source, pos);
+    return;
+  }
+  if (openPending) return;
+  openPending = true;
+  var mine = ++openTurn;
+  dlog("Đang giữ nhẹ để mở menu (cần " + hold.toFixed(2) + "s, nguồn=" + source + ")");
+  after(hold, function () {
+    if (mine !== openTurn || !openPending || !touchActive || !enabled || passThrough()) return;
+    openPending = false;
+    openMenu("lightHold/" + source + "(" + hold.toFixed(2) + "s)", touchBeganPos);
+  });
 }
 
 function step(d, source) {
@@ -231,22 +291,11 @@ function step(d, source) {
   dlog("Chuyển mục " + old + "->" + index + " (" + list[index].label + ") dir=" + d + " nguồn=" + (source || "?"), true);
 }
 
-function onLightPress(source) {
+function onLightPress(source, pos) {
   var now = Date.now();
-  if (now - lastLight < 220) {
-    dlog("lightPress bỏ qua (chống dội <220ms, nguồn=" + source + ")");
-    return;
-  }
+  if (now - lastLight < 180) return;
   lastLight = now;
-  if (now - ranAt < 700) {
-    dlog("lightPress bỏ qua (vừa chạy app " + (now - ranAt) + "ms trước, nguồn=" + source + ")");
-    return;
-  }
-  if (!shown) openMenu("lightPress/" + source);
-  else {
-    dlog("lightPress khi menu đang mở (nguồn=" + source + ") -> gia hạn thời gian chờ");
-    arm();
-  }
+  scheduleOpenMenu(source, pos);
 }
 
 function nextItem(source) {
@@ -265,29 +314,35 @@ function onHardPress(source) {
   }
   countedSerial = downSerial;
   lastAny = now;
+  pressAt = now;
+  cancelPendingOpen("hardPress");
   if (!shown) {
     dlog("hardPress khi menu đóng (" + source + ") -> mở menu", true);
-    openMenu("hardPress/" + source);
+    openMenu("hardPress/" + source, null);
     return;
   }
-  if (now - openedAt < 450) {
+  if (now - openedAt < 400) {
     dlog("hardPress BỎ QUA (chính cú bấm vừa mở menu " + (now - openedAt) + "ms trước)");
     return;
   }
-  if (lastPressAt && now - lastPressAt <= 750) {
+  if (lastPressAt && now - lastPressAt <= 850) {
     var gap = now - lastPressAt;
-    lastPressAt = 0; tapTurn++; ranAt = now;
-    dlog("BẤM MẠNH LẦN 2 (" + source + ", cách lần 1=" + gap + "ms) -> CHẠY!", true);
+    lastPressAt = 0;
+    tapTurn++;
+    ranAt = now;
+    slideAnchor = null;
+    slideLocked = true;
+    dlog("BẤM MẠNH LẦN 2 (" + source + ", cách lần 1=" + gap + "ms) -> CHẠY (không nhảy mục)!", true);
     run();
     return;
   }
   lastPressAt = now;
   arm();
-  dlog("BẤM MẠNH LẦN 1 (" + source + ") -> chờ lần 2 trong 750ms", true);
-  if (flag("tapNext", true)) {
+  dlog("BẤM MẠNH LẦN 1 (" + source + ") -> chờ lần 2 trong 850ms", true);
+  if (flag("tapNext", false)) {
     var mine = ++tapTurn;
-    after(0.78, function () {
-      if (mine !== tapTurn || !shown) return;
+    after(0.90, function () {
+      if (mine !== tapTurn || !shown || lastPressAt === 0) return;
       lastPressAt = 0;
       nextItem("tapNext(1-lần)");
     });
@@ -326,6 +381,8 @@ function handleSlideValue(pos, posSrc) {
   if (!shown || pos === null) return;
   var now = Date.now();
   if (now - lastArm > 500) { lastArm = now; arm(); }
+  // Ngón tay hay trượt nhẹ lúc bấm: không đổi mục, chỉ đặt lại mốc
+  if (now - pressAt < 250) { slideAnchor = pos; return; }
   var single = isSingleStepSlide();
   if (single && slideLocked) return;
   if (slideAnchor === null) {
@@ -333,20 +390,22 @@ function handleSlideValue(pos, posSrc) {
     dlog("Đặt mốc vuốt anchor=" + pos.toFixed(3) + " (" + posSrc + ", kiểu=" + (single ? "1-mục" : "liên-tục") + ")");
     return;
   }
-  var unit = (Number(pref("slideStep")) || 3) / 100;
+  var unit = getSlideUnit();
   var diff = pos - slideAnchor;
-  if (now - lastPosLog > 200) {
+  if (now - lastPosLog > 250) {
     lastPosLog = now;
     dlog("Vuốt " + posSrc + "=" + pos.toFixed(3) + " anchor=" + slideAnchor.toFixed(3) + " diff=" + diff.toFixed(3) + " unit=" + unit.toFixed(2) + " single=" + single);
   }
-  if (Math.abs(diff) < unit || now - lastSlide < 90) return;
-  var dir = diff > 0 ? 1 : -1;
+  // Kéo êm hơn: ngưỡng mặc định 0.12 và cooldown 220ms
+  if (Math.abs(diff) < unit || now - lastSlide < 220) return;
+  // Đảo chiều tự nhiên: kéo xuống = lên, kéo lên = xuống
+  var dir = diff > 0 ? -1 : 1;
   lastSlide = now;
   if (single) {
     slideLocked = true;
     slideAnchor = pos;
   } else {
-    slideAnchor += dir * unit;
+    slideAnchor = pos; // neo lại tại vị trí hiện tại để kéo từ từ, không giật nhiều mục
   }
   if (flag("reverse", false)) dir = -dir;
   step(dir, single ? "vuốt(1-mục)" : "vuốt(liên-tục)");
@@ -359,12 +418,19 @@ function onDynamicEvent(event) {
   dlog("sendEvent(16) stage=" + info.stage + " phase=" + info.phase + " touch=" + info.touching + " " + info.posSrc + "=" + (info.pos === null ? "null" : info.pos.toFixed(3)) + " shown=" + shown);
   if (info.stage !== 1 && info.stage !== 2) return;
   if (info.phase === "began") {
-    onLightPress("sendEvent");
+    touchActive = true;
+    touchBeganPos = info.pos;
+    onLightPress("sendEvent", info.pos);
     slideAnchor = info.pos;
     slideLocked = false;
   } else if (info.phase === "changed" || info.phase === "stationary") {
+    touchActive = true;
+    if (info.pos !== null) touchBeganPos = info.pos;
     handleSlideValue(info.pos, info.posSrc);
   } else {
+    touchActive = false;
+    touchBeganPos = null;
+    cancelPendingOpen("thả tay trước khi đủ thời gian");
     dlog("Kết thúc chạm stage=" + info.stage + " phase=" + info.phase + " -> xoá mốc vuốt");
     slideAnchor = null;
     slideLocked = false;
@@ -385,7 +451,15 @@ hook(RECOG, "_shouldReceiveDynamicButton:", function (self, orig, button) {
   if (passThrough() || !useLightControl()) return answer;
   var info = parseDynamicButton(button);
   dlog("shouldReceive stage=" + info.stage + " phase=" + info.phase + " touch=" + info.touching + " -> " + answer);
-  if ((info.stage === 1 || info.stage === 2) && info.phase === "began") onLightPress("shouldReceive");
+  if (info.stage === 1 || info.stage === 2) {
+    if (info.phase === "began") {
+      touchActive = true;
+      onLightPress("shouldReceive", info.pos);
+    } else if (info.phase === "ended" || info.phase === "cancelled") {
+      touchActive = false;
+      cancelPendingOpen("shouldReceive/" + info.phase);
+    }
+  }
   return answer;
 });
 
@@ -402,6 +476,7 @@ hook(HW, "physicalButtonSceneOverridesDidChange:", function (self, orig, arg) {
 hook(HW, "_handleButtonDownAtTimestamp:isAccessibilityEvent:", function (self, orig, ts, isAcc) {
   hwBtn = self;
   downSerial++;
+  pressAt = Date.now();
   if (!passThrough()) dlog("hwDown #" + downSerial + " ts=" + ts + " isAcc=" + isAcc + " shown=" + shown, true);
   orig();
   ensureActiveScan("hwDown");
@@ -441,11 +516,11 @@ var up = hook("SBVolumeControl", "increaseVolume", onVolume(-1));
 var down = hook("SBVolumeControl", "decreaseVolume", onVolume(1));
 volume = !!(up && down);
 
-dlog("3.4.0 sẵn sàng | slideMode=" + String(pref("slideMode") || "Kéo liên tục") + " window=" + !!win + " activate=" + !!a + " launch=" + !!b + " volume=" + volume + " lightMode=" + useLightControl() + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap() + " debugLog=" + flag("debugLog", true), true);
+dlog("3.7.0 sẵn sàng | openHold=" + getOpenHold().toFixed(2) + "s slideMode=" + String(pref("slideMode") || "Kéo liên tục") + " slideStep=" + Math.round(getSlideUnit() * 100) + " tapNext=" + flag("tapNext", false) + " wrap=" + !noWrap() + " window=" + !!win + " activate=" + !!a + " launch=" + !!b + " volume=" + volume, true);
 after(1.5, function () { ensureActiveScan("startup"); });
 onPrefs(function () {
   logBudget = 0;
-  dlog("Đổi cài đặt: mode=" + String(pref("mode")) + " slideMode=" + String(pref("slideMode") || "Kéo liên tục") + " slideStep=" + (Number(pref("slideStep")) || 3) + " tapNext=" + flag("tapNext", true) + " wrap=" + !noWrap(), true);
+  dlog("Đổi cài đặt: openHold=" + getOpenHold().toFixed(2) + "s mode=" + String(pref("mode")) + " slideMode=" + String(pref("slideMode") || "Kéo liên tục") + " slideStep=" + Math.round(getSlideUnit() * 100) + " tapNext=" + flag("tapNext", false) + " wrap=" + !noWrap(), true);
   close("đổi cài đặt");
   ensureActiveScan("onPrefs");
 });

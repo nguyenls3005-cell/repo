@@ -15,12 +15,12 @@
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "3.4.0",
+   "version": "3.7.0",
    "author": "custom",
-   "description": "Camera Control: tự bật ActiveScanningMode để vuốt/nhấn nhẹ ngay trên Màn hình chính, chọn kiểu vuốt (1 lần = 1 mục hoặc kéo liên tục), nhấn mạnh 2 lần chạy (1 lần = mục kế). Ghi log đầy đủ.",
+   "description": "Camera Control: bấm 1 lần mở menu, kéo để chọn mục (kéo xuống = lên, kéo lên = xuống), bấm 2 lần mở app. Không nhảy mục khi đang bấm.",
    "section": "Tiện ích",
-   "file": "packages/com.custom.camerawheel-3.4.0.json",
-   "sha256": "c37ea4b3dc21c58bde6231821dd0d21b907edd6a3bad0c2072f0560a8b112b56"
+   "file": "packages/com.custom.camerawheel-3.7.0.json",
+   "sha256": "3dca981a9b6b13e3a1691ab331ed90f476e9ef44808ca21b8ed4ceb787af11fc"
   },
   {
    "id": "com.custom.cc18style",
