@@ -1,19 +1,19 @@
 {
   "id": "com.custom.camerawheel",
   "name": "CameraWheel",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "author": "custom",
   "section": "Buttons",
-  "description": "Bấm Camera Control hiện vòng chọn ở mép phải: đèn pin, ảnh, chụp màn hình, nhạc, app bất kỳ.",
+  "description": "Camera Control: light press 1× mở menu, kéo/trượt để chọn (không chuyển trang), hard press 2× chạy mục đang chọn.",
   "prefs": [
     {
       "key": "mode",
-      "title": "Cách chọn",
+      "title": "Cách điều khiển",
       "kind": "choice",
-      "default": "Âm lượng để chọn, bấm để chạy",
+      "default": "Nhấn nhẹ mở, trượt chọn, nhấn mạnh 2 lần chạy",
       "options": [
-        "Âm lượng để chọn, bấm để chạy",
-        "Một nút: bấm để đổi, ngừng là chạy"
+        "Nhấn nhẹ mở, trượt chọn, nhấn mạnh 2 lần chạy",
+        "Âm lượng để chọn, nhấn để chạy"
       ]
     },
     {
@@ -21,6 +21,12 @@
       "title": "Các mục (cách nhau dấu phẩy, nhận cả bundle id)",
       "kind": "text",
       "default": "camera,flashlight,photos,screenshot,music,facebook"
+    },
+    {
+      "key": "wrap",
+      "title": "Lặp vòng khi cuộn hết danh sách",
+      "kind": "switch",
+      "default": false
     },
     {
       "key": "position",
@@ -32,13 +38,19 @@
       "step": 1
     },
     {
-      "key": "delay",
-      "title": "Một nút: chờ bao lâu thì chạy (giây)",
+      "key": "idleClose",
+      "title": "Tự đóng menu sau (giây không thao tác)",
       "kind": "slider",
-      "default": 1.5,
-      "min": 0.8,
-      "max": 3,
-      "step": 0.1
+      "default": 4.0,
+      "min": 1.5,
+      "max": 8.0,
+      "step": 0.5
+    },
+    {
+      "key": "debugLog",
+      "title": "Ghi log sự kiện Camera Control",
+      "kind": "switch",
+      "default": true
     }
   ]
 }

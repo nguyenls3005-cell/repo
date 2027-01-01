@@ -3,48 +3,60 @@
   "name": "LiquidIsland",
   "version": "8.0.0",
   "author": "custom",
-  "description": "Native Liquid Glass Dynamic Island (UIGlassEffect / UIBlurEffect) siêu mượt, bo góc squircle chuẩn như gốc, thanh độ mờ 0-95% đổi rõ rệt.",
+  "description": "Liquid Glass native mượt (blur + gradient kính + viền sáng giống ảnh mẫu). Chỉnh độ đục 0–100% có tác dụng thật, không lag.",
   "section": "Status Bar",
   "prefs": [
     {
       "key": "bgOpacity",
-      "title": "Độ mờ / tối nền (%)",
+      "title": "Độ đục nền đảo (0 = kính trong, 100 = đen đặc)",
       "kind": "slider",
-      "default": 35,
+      "default": 25,
       "min": 0,
-      "max": 95,
+      "max": 100,
       "step": 5
     },
     {
-      "key": "glassStyle",
-      "title": "Kiểu kính (Liquid Glass)",
+      "key": "solid",
+      "title": "Độ tối phần đỉnh gần camera (%)",
+      "kind": "slider",
+      "default": 30,
+      "min": 0,
+      "max": 60,
+      "step": 2
+    },
+    {
+      "key": "glass",
+      "title": "Chất liệu kính",
       "kind": "choice",
-      "default": "Liquid Glass (Clear)",
+      "default": "Mỏng tối (Liquid Dark)",
       "options": [
-        "Liquid Glass (Clear)",
-        "Ultra Thin Dark",
-        "Thin Dark",
-        "Regular Dark",
-        "Ultra Thin Light"
+        "Mỏng tối (Liquid Dark)",
+        "Mờ (Regular)",
+        "Sáng trong (Light)",
+        "Không dùng blur"
       ]
     },
     {
-      "key": "glassBorder",
-      "title": "Viền kính sáng (Glass Rim)",
-      "kind": "switch",
-      "default": true
+      "key": "style",
+      "title": "Kiểu đổ nền",
+      "kind": "choice",
+      "default": "Gradient kính",
+      "options": [
+        "Gradient kính",
+        "Trong đều"
+      ]
     },
     {
-      "key": "applyCompact",
-      "title": "Áp dụng cả khi thu gọn",
+      "key": "applyCollapsed",
+      "title": "Áp dụng độ trong cả khi thu gọn",
       "kind": "switch",
-      "default": false
+      "default": true
     },
     {
       "key": "sensorCap",
-      "title": "Giữ đen chỗ camera + cảm biến",
+      "title": "Giữ viên đen che camera + cảm biến khi thu gọn",
       "kind": "switch",
-      "default": true
+      "default": false
     }
   ]
 }

@@ -1,30 +1,21 @@
 {
   "id": "com.custom.ccdump",
   "name": "CCDump",
-  "version": "1.7.0",
+  "version": "1.6.0",
   "author": "custom",
-  "description": "Read-only: ghi cây view CC/đảo, hoặc TOÀN BỘ sự kiện Camera Control (light press, double light press, vuốt/cuộn, full press) vào log jinsb.",
+  "description": "Read-only: ghi cây view của Control Center / đảo, hoặc sự kiện nút Camera Control, vào log jinsb.",
   "section": "Debug",
   "prefs": [
     {
       "key": "target",
       "title": "Target",
       "kind": "choice",
-      "default": "Camera Control",
+      "default": "Control Center",
       "options": [
         "Control Center",
         "Dynamic Island",
         "Camera Control"
       ]
-    },
-    {
-      "key": "maxEvents",
-      "title": "Số sự kiện tối đa",
-      "kind": "slider",
-      "default": 400,
-      "min": 80,
-      "max": 1000,
-      "step": 40
     }
   ]
 }
