@@ -1,4 +1,4 @@
-// CCDump 1.3.0 - read-only view tree logger with cycle guard (fixes RangeError: Maximum call stack size exceeded).
+// CCDump 1.4.0 - read-only view tree logger with cycle guard (fixes RangeError: Maximum call stack size exceeded).
 var on = true, done = false;
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
@@ -24,7 +24,7 @@ function dumpText(title, text) {
 }
 // Chỉ đọc: liệt kê method/ivar của nút Camera Control để tìm chỗ bắt light press và vuốt.
 function camera() {
-  ["SBCaptureHardwareButton", "SBCaptureHardwareButtonAppActivator", "SBCaptureButtonDispatchingDeferrer",
+  ["SBCaptureHardwareButtonFullPressRecognizer", "_UIAbstractDynamicButtonGestureRecognizer", "SBCaptureHardwareButton", "SBCaptureHardwareButtonAppActivator", "SBCaptureButtonDispatchingDeferrer",
    "SBCaptureButtonSuppressionManager", "SBCaptureButtonAppConfigurationCoordinator"].forEach(function (name) {
     try {
       var c = cls(name);
@@ -35,6 +35,7 @@ function camera() {
     var button = cls("UIApplication").sharedApplication().captureHardwareButton();
     var ivars = String(button._ivarDescription());
     dumpText("button ivars", ivars);
+    dumpText("recognizer ivars", button.valueForKey_("captureButtonRecognizer")._ivarDescription());
     var found, re = /(_\w*(?:Recognizer|Gesture|Interaction|Observer|Monitor)\w*)/g, seen = {};
     while ((found = re.exec(ivars))) {
       if (seen[found[1]]) continue;

@@ -1,11 +1,22 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "author": "custom",
-  "description": "Nền gradient đen trên, trong dưới khi đảo mở rộng. Viên đen che camera bám theo vị trí đảo; tắt đi thì ảnh chụp không có viên thuốc.",
+  "description": "Đảo mở rộng thành kính Liquid Glass của iOS, đen ở trên và trong dần xuống. Tắt ShimaStyle để thấy.",
   "section": "Status Bar",
   "prefs": [
+    {
+      "key": "glass",
+      "title": "Kính khi mở rộng",
+      "kind": "choice",
+      "default": "Trong (Clear)",
+      "options": [
+        "Trong (Clear)",
+        "Mờ (Regular)",
+        "Tắt"
+      ]
+    },
     {
       "key": "style",
       "title": "Kiểu nền khi mở rộng",

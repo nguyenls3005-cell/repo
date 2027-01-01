@@ -1,4 +1,4 @@
-// LiquidIsland 5.0.0 - nền gradient khi mở rộng, viên đen bám theo vị trí đảo (alpha nền: cách của Mineland, 34306).
+// LiquidIsland 6.0.0 - kính Liquid Glass của iOS + gradient khi mở rộng, viên đen bám theo vị trí đảo (alpha nền: cách của Mineland, 34306).
 var enabled = true;
 var CAP_LI = 770021, BG_SHIMA = 770054, SHADE = 770022;
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
@@ -128,57 +128,80 @@ function restoreBlack() {
   cleared = {}; filled = {}; hidden = {};
 }
 
-// ---- nền gradient: đen ở trên (che cảm biến), trong dần xuống dưới ----
-// Ghép từ các dải UIView mỏng, vì chỉ cần màu nền nên không phải truyền mảng CGColor qua cầu JS.
-var STRIPS = 28, shades = {};
+// ---- đảo mở rộng: lớp kính của iOS ở dưới, gradient đen (che cảm biến) phủ lên trên ----
+// Gradient ghép từ các dải UIView mỏng, vì chỉ cần màu nền nên không phải truyền mảng CGColor qua cầu JS.
+var STRIPS = 28, shades = {}, said = {};
+function once(msg) { if (!said[msg]) { said[msg] = 1; log("[LiquidIsland] " + msg); } }
 function level() {
   var a = Number(pref("bgOpacity"));
   if (isNaN(a)) a = 25;
   return Math.max(0, Math.min(100, a)) / 100;
 }
 function gradientOn() { return String(pref("style") || "Gradient").indexOf("Gradient") === 0; }
+function glassKind() { return String(pref("glass") || "Trong (Clear)"); }
 function px(v) { return Math.round(v * 3) / 3; }
+function makeGlass() {
+  var kind = glassKind();
+  if (kind.indexOf("Tắt") === 0) return null;
+  try {
+    var effect = cls("UIGlassEffect").effectWithStyle_(kind.indexOf("Mờ") === 0 ? 0 : 1);
+    var v = cls("UIVisualEffectView").alloc().initWithEffect_(effect);
+    v.setUserInteractionEnabled_(false);
+    once("kính: đã tạo");
+    return v;
+  } catch (e) { once("kính: không tạo được - " + e); return null; }
+}
+function round(view, r) {
+  view.layer().setCornerRadius_(r);
+  // kính iOS 26+ bỏ qua layer.cornerRadius, phải đặt cornerConfiguration
+  try {
+    view.setCornerConfiguration_(cls("UICornerConfiguration").configurationWithRadius_(cls("UICornerRadius").fixedRadius_(r)));
+  } catch (e) { once("bo góc kính: " + e); }
+}
 function shade(c, b) {
   var k = ptr(c), rec = shades[k], i;
-  var show = enabled && !shima && gradientOn() && b[3] > 60;
+  var show = enabled && !shima && b[3] > 60;
   if (!rec) {
     if (!show) return;
-    var bg = cls("UIView").alloc().initWithFrame_(b);
-    bg.setTag_(SHADE);
-    bg.setUserInteractionEnabled_(false);
-    bg.setClipsToBounds_(true);
-    bg.setAutoresizingMask_(18);
-    bg.layer().setCornerCurve_("continuous");
+    var host = cls("UIView").alloc().initWithFrame_(b);
+    host.setTag_(SHADE);
+    host.setUserInteractionEnabled_(false);
+    host.setClipsToBounds_(true);
+    host.layer().setCornerCurve_("continuous");
+    var glass = makeGlass();
+    if (glass) host.addSubview_(glass);
     var black = cls("UIColor").blackColor(), strips = [];
     for (i = 0; i < STRIPS; i++) {
       var v = cls("UIView").alloc().initWithFrame_([0, 0, 1, 1]);
       v.setBackgroundColor_(black);
-      bg.addSubview_(v);
+      host.addSubview_(v);
       strips.push(v);
     }
-    whenGone(bg, "setHidden:", 1);
-    c.insertSubview_atIndex_(bg, 0);
-    rec = shades[k] = { bg: bg, strips: strips, size: "", low: -1, show: null };
+    whenGone(host, "setHidden:", 1);
+    c.insertSubview_atIndex_(host, 0);
+    rec = shades[k] = { host: host, glass: glass, strips: strips, key: "", show: null };
   }
-  if (rec.show !== show) { rec.show = show; rec.bg.setHidden_(!show); }
+  if (rec.show !== show) { rec.show = show; rec.host.setHidden_(!show); }
   if (!show) return;
-  var size = b[2] + "x" + b[3], low = level();
-  if (rec.size === size && rec.low === low) return;
-  rec.size = size; rec.low = low;
-  rec.bg.setFrame_(b);
-  var r = Number(c.layer().cornerRadius());
-  rec.bg.layer().setCornerRadius_(r > 0 ? r : Math.min(b[3] / 2, 44));
+  var low = level(), grad = gradientOn(), key = [b[2], b[3], low, grad].join();
+  if (rec.key === key) return;
+  rec.key = key;
+  rec.host.setFrame_(b);
+  var radius = Number(c.layer().cornerRadius());
+  radius = radius > 0 ? radius : Math.min(b[3] / 2, 44);
+  rec.host.layer().setCornerRadius_(radius);
+  if (rec.glass) { rec.glass.setFrame_([0, 0, b[2], b[3]]); round(rec.glass, radius); }
   for (i = 0; i < STRIPS; i++) {
     var y0 = px(b[3] * i / STRIPS), y1 = px(b[3] * (i + 1) / STRIPS);
     var t = (i + 0.5) / STRIPS;
-    var m = Math.max(0, Math.min(1, (t - 0.3) / 0.5)); // 0-30% đen đặc, 80% trở xuống trong nhất
+    var m = grad ? Math.max(0, Math.min(1, (t - 0.25) / 0.4)) : 1; // 0-25% đen đặc, từ 65% trong nhất
     m = m * m * (3 - 2 * m);
     rec.strips[i].setFrame_([0, y0, b[2], y1 - y0]);
     rec.strips[i].setAlpha_(1 - (1 - low) * m);
   }
 }
 function removeShades() {
-  for (var k in shades) { try { shades[k].bg.removeFromSuperview(); } catch (_) {} }
+  for (var k in shades) { try { shades[k].host.removeFromSuperview(); } catch (_) {} }
   shades = {};
 }
 
@@ -249,8 +272,7 @@ function hasShima(list) {
 var shima = false, expanded = false, pending = false;
 // Tắt viên đen thì lúc thu gọn không để lại lớp đen nào, ảnh chụp sẽ không có viên thuốc.
 function parentAlpha() {
-  if (shima) return 0;
-  if (expanded) return gradientOn() ? 0 : level();
+  if (shima || expanded) return 0; // lúc mở rộng, nền do lớp kính + gradient ở trên vẽ
   return flag("sensorCap", true) ? level() : 0;
 }
 function apply() {
@@ -258,6 +280,7 @@ function apply() {
   try {
     var list = containers();
     shima = hasShima(list);
+    if (shima) once("ShimaStyle đang vẽ ảnh nền nên kính + gradient bị tắt");
     var state = scan(list);
     expanded = state.expanded;
     for (var i = 0; i < list.length; i++) { try { shade(list[i], list[i].bounds()); } catch (e) { log("[LiquidIsland] gradient: " + e); } }
