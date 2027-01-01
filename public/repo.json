@@ -15,12 +15,12 @@
   {
    "id": "com.custom.ccdump",
    "name": "CCDump",
-   "version": "1.5.0",
+   "version": "1.6.0",
    "author": "custom",
    "description": "Read-only: ghi cây view của Control Center / đảo, hoặc sự kiện nút Camera Control, vào log jinsb.",
    "section": "Debug",
-   "file": "packages/com.custom.ccdump-1.5.0.json",
-   "sha256": "d1cbbbc5d77aae776aab885ce1bbf353f56229e14abefae68781d7e43120199d"
+   "file": "packages/com.custom.ccdump-1.6.0.json",
+   "sha256": "af0fa9f6c75a4ea563deb7453b3009cc96e6892bee04e433c10f99251fad3df0"
   },
   {
    "id": "com.custom.camerawheel",

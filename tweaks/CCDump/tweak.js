@@ -1,4 +1,4 @@
-// CCDump 1.5.0 - read-only view tree logger with cycle guard (fixes RangeError: Maximum call stack size exceeded).
+// CCDump 1.6.0 - read-only view tree logger with cycle guard (fixes RangeError: Maximum call stack size exceeded).
 var on = true, done = false;
 function ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
@@ -27,6 +27,15 @@ var events = 0;
       log("[D] nút " + phase + " " + String(buttons) + " | " + String(event));
     }
   });
+});
+// Bộ nhận được hỏi trước với từng "nút" (mỗi mức lực là một stage). Ghi cả những mức nó từ chối.
+hook("SBCaptureHardwareButtonFullPressRecognizer", "_shouldReceiveDynamicButton:", function (self, orig, button) {
+  var answer = orig();
+  if (on && String(pref("target")) === "Camera Control" && events < 80) {
+    events++;
+    log("[D] hỏi nút " + String(button) + " -> " + String(answer));
+  }
+  return answer;
 });
 function run() {
   if (!on || done) return;
