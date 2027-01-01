@@ -3,6 +3,16 @@
  "description": "Kho tweak giao diện iOS tùy chỉnh cho jinsb.",
  "packages": [
   {
+   "id": "com.custom.autounlock",
+   "name": "AutoUnlock",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Tự động mở khóa máy ngay khi Face ID nhận diện thành công, không cần vuốt lên. Tùy chọn giữ nguyên màn hình khóa khi có thông báo.",
+   "section": "Màn hình khóa",
+   "file": "packages/com.custom.autounlock-1.0.0.json",
+   "sha256": "9a57af40457f150b1f9bf14675b5e4e28f4fb3b4b575cfb6914e7f76b5c85654"
+  },
+  {
    "id": "com.custom.battery26",
    "name": "Battery26",
    "version": "1.4.0",
@@ -15,12 +25,12 @@
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "4.0.0",
+   "version": "4.1.0",
    "author": "custom",
-   "description": "Menu nhanh trên Camera Control: mở bằng chạm nhẹ hoặc bấm mạnh, kéo để chọn, bấm mạnh 2 lần để chạy.",
+   "description": "Menu nhanh trên Camera Control: mở bằng chạm nhẹ hoặc bấm mạnh, kéo chọn, bấm 2 lần chạy. Hỗ trợ chỉnh trực tiếp Độ sáng (brightness), Âm lượng (volume) và Âm chuông (ringervol) bằng cách kéo lên/xuống.",
    "section": "Tiện ích",
-   "file": "packages/com.custom.camerawheel-4.0.0.json",
-   "sha256": "38775cce6ef0533614256f73ad406ed6d0bd64ba1994b1f3862a3d41157fbf51"
+   "file": "packages/com.custom.camerawheel-4.1.0.json",
+   "sha256": "8b5f35ca1f6376e7f883f12f50849aeb2a1d72ec5c5b95e0b6bd72e46bd5faa6"
   },
   {
    "id": "com.custom.cc18style",
@@ -41,6 +51,16 @@
    "section": "Công cụ",
    "file": "packages/com.custom.ccdump-1.9.0.json",
    "sha256": "b5a6ecf9a9a8230a39b9a0ac7452621eee7a4a327381b04ae0b14547e855b592"
+  },
+  {
+   "id": "com.custom.ccpolish",
+   "name": "CCPolish",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Tùy chỉnh tự do Trung tâm điều khiển: màu ô (hex), độ trong suốt, độ mờ/tối nền, bo góc ô nhỏ/lớn và độ dày/màu/độ rõ của viền kính.",
+   "section": "Trung tâm điều khiển",
+   "file": "packages/com.custom.ccpolish-1.0.0.json",
+   "sha256": "2704535c0105f4f2d8e39c294ce403e6fe71ab7653fa34ad82384f691ed6c96a"
   },
   {
    "id": "com.custom.cleanstatusbar",

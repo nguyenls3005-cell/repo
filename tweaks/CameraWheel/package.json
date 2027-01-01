@@ -1,10 +1,10 @@
 {
   "id": "com.custom.camerawheel",
   "name": "CameraWheel",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "author": "custom",
   "section": "Tiện ích",
-  "description": "Menu nhanh trên Camera Control: mở bằng chạm nhẹ hoặc bấm mạnh, kéo để chọn, bấm mạnh 2 lần để chạy.",
+  "description": "Menu nhanh trên Camera Control: mở bằng chạm nhẹ hoặc bấm mạnh, kéo chọn, bấm 2 lần chạy. Hỗ trợ chỉnh trực tiếp Độ sáng (brightness), Âm lượng (volume) và Âm chuông (ringervol) bằng cách kéo lên/xuống.",
   "prefs": [
     {
       "key": "openMode",
@@ -27,9 +27,9 @@
     },
     {
       "key": "menu",
-      "title": "Các mục (camera, photos, flashlight, screenshot, ringer, bundle id)",
+      "title": "Các mục (camera, photos, flashlight, screenshot, ringer, brightness, volume, ringervol, bundle id)",
       "kind": "text",
-      "default": "camera,photos,flashlight,screenshot,ringer"
+      "default": "camera,photos,flashlight,screenshot,ringer,brightness,volume,ringervol"
     },
     {
       "key": "reverse",

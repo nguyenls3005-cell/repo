@@ -1,8 +1,10 @@
-// CameraWheel 4.0.0 - Bản gọn: chọn cách mở menu (chạm nhẹ / bấm mạnh), bấm mạnh 2 lần để chạy.
+// CameraWheel 4.1.0 - Giữ nguyên nền 4.0.0 gọn mượt, thêm 3 mục chỉnh trực tiếp:
+// brightness (Độ sáng), volume (Âm lượng), ringervol (Âm chuông): ấn 2 lần vào mục để vào chế độ kéo tăng/giảm.
 var ACT = "SBCaptureHardwareButtonAppActivator", HW = "SBCaptureHardwareButton";
 var enabled = true, wheel = null, ui = null, shown = false, index = 0, turn = 0, holdTurn = 0;
 var holding = false, touching = false, anchor = null, lastSlide = 0, pressAt = 0, ranAt = 0;
 var openedAt = 0, firstPress = 0, downSerial = 0, countedSerial = -1, scan = null, hwBtn = null, lastScanTry = 0;
+var adjustMode = null, adjustValue = 0, lastAdjApply = 0;
 
 var BUILTIN = {
   camera: { label: "CAMERA", app: "com.apple.camera" },
@@ -10,6 +12,9 @@ var BUILTIN = {
   flashlight: { label: "FLASHLIGHT", symbol: "flashlight.on.fill" },
   screenshot: { label: "SCREENSHOT", symbol: "camera.viewfinder" },
   ringer: { label: "RING", symbol: "bell.fill" },
+  brightness: { label: "ĐỘ SÁNG", symbol: "sun.max.fill", adjust: "brightness" },
+  volume: { label: "ÂM LƯỢNG", symbol: "speaker.wave.2.fill", adjust: "volume" },
+  ringervol: { label: "ÂM CHUÔNG", symbol: "bell.and.waves.left.and.right.fill", adjust: "ringervol" },
   music: { label: "MUSIC", app: "com.apple.Music" },
   facebook: { label: "FACEBOOK", app: "com.facebook.Facebook" },
   zalo: { label: "ZALO", app: "vn.com.vng.zingalo" }
@@ -22,7 +27,6 @@ function locked() {
   try { return !!cls("SBLockScreenManager").sharedInstance().isUILocked(); } catch (_) { return false; }
 }
 
-// Đối tượng điều khiển chuông: ưu tiên SBRingerControl, dự phòng SBMediaController
 function ringer() {
   var o = null;
   try { o = cls("UIApplication").sharedApplication().ringerControl(); } catch (_) {}
@@ -33,9 +37,94 @@ function muted() {
   try { return !!Number(ringer().isRingerMuted()); } catch (e) { say("Không đọc được chuông: " + e); return false; }
 }
 
+function avController() {
+  try { return cls("AVSystemController").sharedAVSystemController(); } catch (_) { return null; }
+}
+
+function clamp01(v) {
+  v = Number(v);
+  if (isNaN(v)) return 0.5;
+  return Math.max(0, Math.min(1, v));
+}
+
+function getAdjustValue(kind) {
+  if (kind === "brightness") {
+    try {
+      var bc = cls("SBBrightnessController").sharedInstance();
+      if (bc && bc.respondsToSelector_("brightnessLevel")) return clamp01(bc.brightnessLevel());
+    } catch (_) {}
+    try { return clamp01(cls("UIScreen").mainScreen().brightness()); } catch (_) { return 0.5; }
+  }
+  var av = avController();
+  var cat = kind === "ringervol" ? "Ringtone" : "Audio/Video";
+  if (av && av.respondsToSelector_("volumeCategoryForAudioCategory:")) {
+    // try direct float getter if available
+  }
+  try {
+    if (av && av.respondsToSelector_("getVolume:forCategory:")) {
+      var out = [0];
+      av.getVolume_forCategory_(out, cat);
+      return clamp01(out[0]);
+    }
+  } catch (_) {}
+  try {
+    if (kind === "volume") {
+      var mc = cls("SBMediaController").sharedInstance();
+      if (mc && mc.respondsToSelector_("volume")) return clamp01(mc.volume());
+    }
+  } catch (_) {}
+  return 0.5;
+}
+
+function setAdjustValue(kind, val) {
+  val = clamp01(val);
+  if (kind === "brightness") {
+    var ok = false;
+    try {
+      var bc = cls("SBBrightnessController").sharedInstance();
+      if (bc && bc.respondsToSelector_("setBrightnessLevel:")) {
+        bc.setBrightnessLevel_(val);
+        ok = true;
+      }
+    } catch (_) {}
+    try {
+      cls("UIScreen").mainScreen().setBrightness_(val);
+      ok = true;
+    } catch (e) { if (!ok) say("Lỗi chỉnh độ sáng: " + e); }
+    return;
+  }
+  var cat = kind === "ringervol" ? "Ringtone" : "Audio/Video";
+  var done = false;
+  try {
+    var av = avController();
+    if (av && av.respondsToSelector_("setVolumeTo:forCategory:")) {
+      av.setVolumeTo_forCategory_(val, cat);
+      done = true;
+    }
+  } catch (e) { say("Lỗi AVSystemController(" + cat + "): " + e); }
+  if (!done && kind === "volume") {
+    try {
+      var mc = cls("SBMediaController").sharedInstance();
+      if (mc && mc.respondsToSelector_("setVolume:")) mc.setVolume_(val);
+    } catch (e2) { say("Lỗi chỉnh âm lượng: " + e2); }
+  }
+  if (!done && kind === "ringervol") {
+    try {
+      var rc = ringer();
+      if (rc && rc.respondsToSelector_("setRingerMuted:")) rc.setRingerMuted_(val <= 0.01);
+    } catch (_) {}
+  }
+}
+
+function adjustLabel(kind) {
+  if (kind === "brightness") return "ĐỘ SÁNG";
+  if (kind === "ringervol") return "ÂM CHUÔNG";
+  return "ÂM LƯỢNG";
+}
+
 function items() {
   var out = [];
-  String(pref("menu") || "camera,photos,flashlight,screenshot,ringer").split(",").forEach(function (raw) {
+  String(pref("menu") || "camera,photos,flashlight,screenshot,ringer,brightness,volume,ringervol").split(",").forEach(function (raw) {
     var s = raw.trim(), key = s.toLowerCase();
     if (key === "ringer" && muted()) out.push({ label: "SILENT", symbol: "bell.slash.fill" });
     else if (BUILTIN[key]) out.push(BUILTIN[key]);
@@ -73,12 +162,36 @@ function build() {
   label.setTextAlignment_(2);
   label.setFont_(cls("UIFont").boldSystemFontOfSize_(15));
   label.setTextColor_(cls("UIColor").systemYellowColor());
-  ui = { items: all, icons: icons, label: add(label) };
+
+  // Thanh trượt mảnh khi đang trong chế độ chỉnh Độ sáng / Âm lượng / Âm chuông
+  var barBg = cls("UIView").alloc().initWithFrame_([196, 16, 8, 108]);
+  barBg.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(1, 0.25));
+  barBg.layer().setCornerRadius_(4);
+  barBg.layer().setMasksToBounds_(true);
+  barBg.setHidden_(true);
+  var barFill = cls("UIView").alloc().initWithFrame_([0, 54, 8, 54]);
+  barFill.setBackgroundColor_(cls("UIColor").systemYellowColor());
+  barFill.layer().setCornerRadius_(4);
+  barBg.addSubview_(barFill);
+  wheel.addSubview_(barBg);
+
+  ui = { items: all, icons: icons, label: add(label), barBg: barBg, barFill: barFill };
   win.addSubview_(wheel);
   return true;
 }
 
+function drawAdjust() {
+  if (!ui || !adjustMode) return;
+  ui.icons.forEach(function (v) { v.setAlpha_(0); });
+  ui.barBg.setHidden_(false);
+  var h = Math.round(108 * clamp01(adjustValue));
+  ui.barFill.setFrame_([0, 108 - h, 8, h]);
+  ui.label.setText_(adjustLabel(adjustMode) + " " + Math.round(clamp01(adjustValue) * 100) + "%");
+}
+
 function draw(animated) {
+  if (adjustMode) { drawAdjust(); return; }
+  if (ui && ui.barBg) ui.barBg.setHidden_(true);
   index = Math.max(0, Math.min(ui.items.length - 1, index));
   var UIView = null;
   if (animated) try {
@@ -98,24 +211,43 @@ function draw(animated) {
 function cancelHold() { holdTurn++; holding = false; }
 function close() {
   cancelHold();
-  shown = false; turn++; firstPress = 0; anchor = null;
+  shown = false; adjustMode = null; turn++; firstPress = 0; anchor = null;
   if (wheel) try { wheel.removeFromSuperview(); } catch (_) {}
   wheel = null; ui = null;
 }
 function keepAlive() {
   var mine = ++turn;
-  after(4, function () { if (mine === turn && shown) close(); });
+  after(adjustMode ? 5 : 4, function () { if (mine === turn && shown) close(); });
 }
 function open() {
   cancelHold();
   if (shown || !build()) return;
-  shown = true; openedAt = Date.now(); firstPress = 0; anchor = null;
+  shown = true; adjustMode = null; openedAt = Date.now(); firstPress = 0; anchor = null;
   draw(false);
   keepAlive();
 }
 
+function enterAdjust(kind) {
+  adjustMode = kind;
+  adjustValue = getAdjustValue(kind);
+  anchor = null;
+  firstPress = 0;
+  keepAlive();
+  drawAdjust();
+  say("Vào chế độ chỉnh " + adjustLabel(kind) + " (" + Math.round(adjustValue * 100) + "%)");
+}
+
 function run() {
+  if (adjustMode) {
+    say("Thoát chế độ chỉnh " + adjustLabel(adjustMode) + " ở " + Math.round(adjustValue * 100) + "%");
+    close();
+    return;
+  }
   var it = ui.items[index];
+  if (it && it.adjust) {
+    enterAdjust(it.adjust);
+    return;
+  }
   close();
   ranAt = Date.now();
   after(0.04, function () {
@@ -166,9 +298,21 @@ function slide(pos) {
   if (!shown || pos === null) return;
   var now = Date.now();
   keepAlive();
-  // Ngón tay hay trượt lúc bấm: chỉ đặt lại mốc
   if (anchor === null || now - pressAt < 250) { anchor = pos; return; }
   var diff = pos - anchor;
+
+  if (adjustMode) {
+    if (Math.abs(diff) < 0.015 || now - lastAdjApply < 35) return;
+    var rev = (pref("reverse") === true || pref("reverse") === 1 || pref("reverse") === "1");
+    var delta = (rev ? diff : -diff) * 1.15;
+    anchor = pos;
+    lastAdjApply = now;
+    adjustValue = clamp01(adjustValue + delta);
+    setAdjustValue(adjustMode, adjustValue);
+    drawAdjust();
+    return;
+  }
+
   if (Math.abs(diff) < 0.12 || now - lastSlide < 220) return;
   var dir = diff > 0 ? -1 : 1;
   if (pref("reverse") === true || pref("reverse") === 1 || pref("reverse") === "1") dir = -dir;
@@ -206,7 +350,6 @@ hook("SBCaptureHardwareButtonFullPressRecognizer", "_shouldReceiveDynamicButton:
   return answer;
 });
 
-// Cần ActiveScanningMode để nhận thao tác kéo ở ngoài app Camera
 function activeScan() {
   if (!enabled || !hwBtn || scan || Date.now() - lastScanTry < 2000) return;
   lastScanTry = Date.now();
@@ -244,4 +387,4 @@ onSwitch(function (on) {
   try { if (scan) scan.invalidate(); } catch (_) {}
   scan = null;
 });
-say("4.0.0 sẵn sàng | activate=" + !!ok);
+say("4.1.0 sẵn sàng | activate=" + !!ok + " | hỗ trợ brightness/volume/ringervol");
