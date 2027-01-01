@@ -1,4 +1,4 @@
-// LiquidIsland 11.1.0
+// LiquidIsland 11.0.0
 // Giao diện cố định theo com.huudung.liquiddynamicisland (tác giả DAN9), không có tuỳ chỉnh:
 //   UIGlassEffect Clear luôn ở chế độ tối, tint đen 0.02; gradient đen đỉnh 3% / 8% / 6%.
 var enabled = true;
@@ -206,41 +206,6 @@ function gradientStop(w, h) {
   if (w <= 140) return 0.03;
   return h < 50 ? 0.08 : 0.06;
 }
-// ---- Viên đen che camera: đúng kích thước và vị trí đảo đo trên máy ----
-var island = null, islandLogged = false;
-function sane(f, win) {
-  return f && f[2] >= 90 && f[2] <= 140 && f[3] >= 28 && f[3] <= 42 &&
-    Math.abs(f[0] + f[2] / 2 - Number(win.bounds()[2]) / 2) < 3 && f[1] >= 0 && f[1] < 30;
-}
-function measureIsland(c, b, win) {
-  if (island && island.sure) return island;
-  var list = views("_SBSystemApertureMagiciansCurtainView") || [];
-  for (var i = 0; i < list.length; i++) {
-    try {
-      var w = list[i].window();
-      if (!w) continue;
-      var f = list[i].convertRect_toView_(list[i].bounds(), w);
-      if (sane(f, w)) return (island = { f: [f[0], f[1], f[2], f[3]], sure: true, from: "curtain" });
-    } catch (_) {}
-  }
-  var g = c.convertRect_toView_(b, win);
-  if (sane(g, win) && (!island || g[2] < island.f[2])) island = { f: [g[0], g[1], g[2], g[3]], sure: false, from: "đảo thu gọn" };
-  return island;
-}
-function placeCap(c, b, rec) {
-  var win = c.window();
-  var show = !!win && b[3] < 50 && flag("sensorCap", true) && Number(win.bounds()[2]) < Number(win.bounds()[3]);
-  var m = show ? measureIsland(c, b, win) : null;
-  rec.cap.setHidden_(!m); // chưa đo được thì không vẽ, tránh che sai cỡ
-  if (!m) return;
-  var r = c.convertRect_fromView_(m.f, win);
-  rec.cap.setFrame_([r[0] - b[0], r[1] - b[1], r[2], r[3]]);
-  rec.cap.layer().setCornerRadius_(r[3] / 2);
-  if (!islandLogged) {
-    islandLogged = true;
-    log("[LiquidIsland] đảo đo được " + m.f.map(function (v) { return Math.round(v * 10) / 10; }).join(",") + " (" + m.from + ")");
-  }
-}
 function updateGlass(c, b) {
   var k = ptr(c), rec = hosts[k];
   var show = enabled && !shima;
@@ -258,7 +223,6 @@ function updateGlass(c, b) {
   var radius = Number(c.layer().cornerRadius());
   if (!(radius > 0)) radius = b[3] > 60 ? 44 : b[3] / 2;
   radius = Math.min(radius, b[2] / 2, b[3] / 2); // bo quá nửa chiều cao sẽ thành hình thoi
-  placeCap(c, b, rec);
   var g = gradientStop(b[2], b[3]);
   var key = [b[2], b[3], radius, g].join("|");
   if (rec.key === key) return;
@@ -270,6 +234,13 @@ function updateGlass(c, b) {
   rec.fx.layer().setCornerRadius_(radius);
   rec.grad.setFrame_(full);
   rec.grad.setLocations_([0, g, Math.min(1, g + 0.5)]);
+  var small = b[3] < 50;
+  rec.cap.setHidden_(!small);
+  if (small) {
+    var cw = Math.max(20, Math.min(b[2], 125) - 14), ch = Math.max(10, b[3] - 10);
+    rec.cap.setFrame_([(b[2] - cw) / 2, 5, cw, ch]);
+    rec.cap.layer().setCornerRadius_(ch / 2);
+  }
 }
 
 // ---- Sóng âm: view nhỏ ở góc trên bên phải đảo, hoà trộn "screen" (đen -> trong suốt) ----
@@ -432,7 +403,7 @@ hook("SBSystemApertureContainerView", "layoutSubviews", function (self, orig) {
 });
 hook("SBSystemApertureViewController", "viewWillAppear:", function (self, orig) { orig(); addVC(self); schedule(); });
 
-log("[LiquidIsland] 11.1.0 ready");
+log("[LiquidIsland] 11.0.0 ready");
 after(0.6, apply);
 every(0.5, keep);
 every(1.0, apply);

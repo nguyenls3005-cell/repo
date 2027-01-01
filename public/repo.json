@@ -65,12 +65,12 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "11.1.0",
+   "version": "11.0.0",
    "author": "custom (port từ DAN9 liquid-island-src)",
    "description": "Liquid Glass Island theo giao diện của DAN9. Bật là dùng, không cần chỉnh.",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-11.1.0.json",
-   "sha256": "c9a47e00c1e3162baa05fc6ea14dbd790001230c432e71348f336ba0cf8e096d"
+   "file": "packages/com.custom.liquidisland-11.0.0.json",
+   "sha256": "b88b3260573b42c71fd3758d3cec413dec8cad5e71d0da58bc574941cf2e4722"
   },
   {
    "id": "com.custom.shimastyle",

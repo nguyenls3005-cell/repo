@@ -1,16 +1,9 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "11.1.0",
+  "version": "11.0.0",
   "author": "custom (port từ DAN9 liquid-island-src)",
   "description": "Liquid Glass Island theo giao diện của DAN9. Bật là dùng, không cần chỉnh.",
   "section": "Status Bar",
-  "prefs": [
-    {
-      "key": "sensorCap",
-      "title": "Giữ viên đen che camera (tự đo kích thước đảo)",
-      "kind": "switch",
-      "default": true
-    }
-  ]
+  "prefs": []
 }
