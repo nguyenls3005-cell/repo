@@ -1,0 +1,44 @@
+{
+  "id": "com.custom.camerawheel",
+  "name": "CameraWheel",
+  "version": "1.0.0",
+  "author": "custom",
+  "section": "Buttons",
+  "description": "Bấm Camera Control hiện vòng chọn ở mép phải: đèn pin, ảnh, chụp màn hình, nhạc, app bất kỳ.",
+  "prefs": [
+    {
+      "key": "mode",
+      "title": "Cách chọn",
+      "kind": "choice",
+      "default": "Âm lượng để chọn, bấm để chạy",
+      "options": [
+        "Âm lượng để chọn, bấm để chạy",
+        "Một nút: bấm để đổi, ngừng là chạy"
+      ]
+    },
+    {
+      "key": "slots",
+      "title": "Các mục (cách nhau dấu phẩy, nhận cả bundle id)",
+      "kind": "text",
+      "default": "camera,flashlight,photos,screenshot,music,facebook"
+    },
+    {
+      "key": "position",
+      "title": "Vị trí theo chiều dọc (%)",
+      "kind": "slider",
+      "default": 63,
+      "min": 30,
+      "max": 85,
+      "step": 1
+    },
+    {
+      "key": "delay",
+      "title": "Một nút: chờ bao lâu thì chạy (giây)",
+      "kind": "slider",
+      "default": 1.5,
+      "min": 0.8,
+      "max": 3,
+      "step": 0.1
+    }
+  ]
+}

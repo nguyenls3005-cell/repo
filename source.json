@@ -1,5 +1,5 @@
 {
   "name": "iOS 27 Custom Repo",
-  "description": "Custom, crash-free UI tweaks for jinsb (no valueForKey_, no global UIView/UILabel scans, throttled timers).",
+  "description": "Custom UI tweaks for jinsb.",
   "icon": "icon.png"
 }
