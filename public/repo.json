@@ -3,6 +3,26 @@
  "description": "Custom UI tweaks for jinsb.",
  "packages": [
   {
+   "id": "com.custom.battery26",
+   "name": "Battery26",
+   "version": "1.0.0",
+   "author": "custom",
+   "description": "Đổi icon pin phẳng của iOS 27 về kiểu iOS 26: khung pin có đầu pin, mức pin, % trong pin, màu sạc / tiết kiệm pin / pin yếu.",
+   "section": "Status Bar",
+   "file": "packages/com.custom.battery26-1.0.0.json",
+   "sha256": "0a1056e46d73b12fa8a6c53d6278c1d762b0c449b22ff7d44587e1caec6b3bab"
+  },
+  {
+   "id": "com.custom.camerawheel",
+   "name": "CameraWheel",
+   "version": "3.1.0",
+   "author": "custom",
+   "description": "Camera Control: nhấn nhẹ mở, trượt chọn, nhấn mạnh 2 lần chạy (1 lần = mục kế). Sửa lỗi bấm 1 lần đã chạy app.",
+   "section": "Buttons",
+   "file": "packages/com.custom.camerawheel-3.1.0.json",
+   "sha256": "792415797e19fa21e6f448bae74bb0960c88444b7a4414798ad3fcc24d5dede9"
+  },
+  {
    "id": "com.custom.cc18style",
    "name": "CC18 Style",
    "version": "2.4.0",
@@ -21,16 +41,6 @@
    "section": "Debug",
    "file": "packages/com.custom.ccdump-1.6.0.json",
    "sha256": "af0fa9f6c75a4ea563deb7453b3009cc96e6892bee04e433c10f99251fad3df0"
-  },
-  {
-   "id": "com.custom.camerawheel",
-   "name": "CameraWheel",
-   "version": "3.1.0",
-   "author": "custom",
-   "description": "Camera Control: nhấn nhẹ mở, trượt chọn, nhấn mạnh 2 lần chạy (1 lần = mục kế). Sửa lỗi bấm 1 lần đã chạy app.",
-   "section": "Buttons",
-   "file": "packages/com.custom.camerawheel-3.1.0.json",
-   "sha256": "792415797e19fa21e6f448bae74bb0960c88444b7a4414798ad3fcc24d5dede9"
   },
   {
    "id": "com.custom.cleanstatusbar",
@@ -65,12 +75,12 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "11.0.0",
-   "author": "custom (port từ DAN9 liquid-island-src)",
-   "description": "Liquid Glass Island theo giao diện của DAN9. Bật là dùng, không cần chỉnh.",
+   "version": "12.0.0",
+   "author": "DAN9 (gốc) - port jinsb",
+   "description": "Port theo bản gốc Liquid Island 0.1.0-20 của DAN9: kính UIGlassEffect gắn thẳng vào lớp đảo gốc, gradient đen đỉnh, chỉnh như app gốc. Respring trước khi Inject, tắt ShimaStyle.",
    "section": "Status Bar",
-   "file": "packages/com.custom.liquidisland-11.0.0.json",
-   "sha256": "b88b3260573b42c71fd3758d3cec413dec8cad5e71d0da58bc574941cf2e4722"
+   "file": "packages/com.custom.liquidisland-12.0.0.json",
+   "sha256": "9e5180c079454449e7923828d7d8b1d209993bebb9a1419d5919bbc87ac7cef7"
   },
   {
    "id": "com.custom.shimastyle",

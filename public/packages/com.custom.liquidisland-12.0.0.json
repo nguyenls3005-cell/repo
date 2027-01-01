@@ -1,0 +1,47 @@
+{
+ "id": "com.custom.liquidisland",
+ "name": "LiquidIsland",
+ "version": "12.0.0",
+ "author": "DAN9 (gốc) - port jinsb",
+ "description": "Port theo bản gốc Liquid Island 0.1.0-20 của DAN9: kính UIGlassEffect gắn thẳng vào lớp đảo gốc, gradient đen đỉnh, chỉnh như app gốc. Respring trước khi Inject, tắt ShimaStyle.",
+ "section": "Status Bar",
+ "prefs": [
+  {
+   "key": "Transparency",
+   "title": "Transparency (0 tối nhất - 1 trong nhất)",
+   "kind": "slider",
+   "default": 0.98,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "key": "GradientIdle",
+   "title": "Gradient đen - Idle (viên mặc định)",
+   "kind": "slider",
+   "default": 0.03,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "key": "GradientCompact",
+   "title": "Gradient đen - Compact (vd. hẹn giờ)",
+   "kind": "slider",
+   "default": 0.08,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "key": "GradientExpanded",
+   "title": "Gradient đen - Expanded (đảo mở rộng)",
+   "kind": "slider",
+   "default": 0.06,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  }
+ ],
+ "script": "// LiquidIsland 12.0.0 - port của com.huudung.liquiddynamicisland 0.1.0-20 (DAN9).\n// Logic lấy từ LiquidDynamicIsland.dylib: kính gắn vào view sẵn có của đảo bằng -[UIView _setGlassEffect:].\nvar enabled = true, busy = false;\nvar GRAD = \"LDIGradientLayer\";\nvar prefsNow = {}, effect = null, effectFor = null;\nvar ivarCache = {}, touched = {}, said = {};\n\nfunction ptr(o) { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); }\nfunction className(o) { try { return String(o.class() || \"\"); } catch (_) { return \"\"; } }\nfunction once(key, msg) { if (!said[key]) { said[key] = 1; log(\"[LiquidIsland] \" + msg); } }\nfunction unit(key, def) {\n  var v = pref(key);\n  if (v === undefined || v === null || v === \"\") return def;\n  var n = Number(v);\n  return isNaN(n) ? def : Math.max(0, Math.min(1, n));\n}\nfunction readPrefs() {\n  prefsNow = {\n    t: unit(\"Transparency\", 0.98),\n    idle: unit(\"GradientIdle\", 0.03),\n    compact: unit(\"GradientCompact\", 0.08),\n    expanded: unit(\"GradientExpanded\", 0.06)\n  };\n}\n// Chỉ gọi valueForKey: khi ivar có thật, để không ném NSUnknownKeyException.\nfunction ivar(obj, name) {\n  if (!obj) return null;\n  var c = className(obj), k = c + \".\" + name;\n  if (!(k in ivarCache)) {\n    ivarCache[k] = new RegExp(\"\\\\b\" + name + \"\\\\b\").test(String(obj._ivarDescription()));\n    log(\"[LiquidIsland] \" + k + (ivarCache[k] ? \" : có\" : \" : KHÔNG CÓ\"));\n  }\n  return ivarCache[k] ? obj.valueForKey_(name) : null;\n}\nfunction glass() {\n  if (effect && effectFor === prefsNow.t) return effect;\n  var G = cls(\"UIGlassEffect\");\n  if (!G) { once(\"noglass\", \"máy không có UIGlassEffect\"); return null; }\n  var e = G.effectWithStyle_(1); // Clear\n  e.setInteractive_(false);\n  var tint = 1 - prefsNow.t;\n  e.setTintColor_(tint > 0.001 ? cls(\"UIColor\").colorWithWhite_alpha_(0, tint) : null);\n  effect = e; effectFor = prefsNow.t;\n  return e;\n}\nfunction setGlass(v, e) {\n  if (!v.respondsToSelector_(\"_setGlassEffect:\")) { once(\"nosel\", \"view không nhận _setGlassEffect: \" + className(v)); return; }\n  v.call(\"_setGlassEffect:\", e);\n}\nfunction gradientOf(layer) {\n  var subs = layer.sublayers() || [];\n  for (var i = 0; i < subs.length; i++) if (String(subs[i].name()) === GRAD) return subs[i];\n  return null;\n}\nfunction removeGradient(v) {\n  var g = gradientOf(v.layer());\n  if (g) g.removeFromSuperlayer();\n}\nfunction applyGradient(v, rec) {\n  var layer = v.layer(), g = gradientOf(layer);\n  if (!g) {\n    var C = cls(\"UIColor\");\n    g = cls(\"CAGradientLayer\").layer();\n    g.setName_(GRAD);\n    g.setColors_([C.blackColor().CGColor(), C.colorWithWhite_alpha_(0, 0.9).CGColor(), C.clearColor().CGColor()]);\n    g.setStartPoint_([0.5, 0]);\n    g.setEndPoint_([0.5, 1]);\n    layer.addSublayer_(g);\n    whenGone(g, \"setHidden:\", 1);\n    rec.key = \"\";\n  }\n  var b = v.bounds(), w = b[2], h = b[3], radius = Number(layer.cornerRadius());\n  var stop = w <= 140 ? prefsNow.idle : (h < 50 ? prefsNow.compact : prefsNow.expanded);\n  var key = [w, h, radius, stop].join(\"|\");\n  if (rec.key !== key) {\n    rec.key = key;\n    if (h > 0) g.setLocations_([0, stop, Math.min(1, stop + 0.5)]);\n    g.setFrame_(b);\n    g.setCornerRadius_(radius);\n    try { g.setCornerCurve_(layer.cornerCurve()); } catch (_) {}\n  }\n  v.setClipsToBounds_(true);\n}\n// Nhớ trạng thái gốc của view trước khi đụng vào, để tắt tweak là trả lại đúng.\nfunction record(v) {\n  var k = ptr(v);\n  if (!touched[k]) touched[k] = { v: v, bg: v.backgroundColor(), hidden: !!v.isHidden(), clips: !!v.clipsToBounds(), alpha: Number(v.alpha()), key: \"\" };\n  return touched[k];\n}\nfunction dress(v, e) {\n  var rec = record(v);\n  v.setBackgroundColor_(null);\n  setGlass(v, e);\n  applyGradient(v, rec);\n  return rec;\n}\nfunction applyContainer(c) {\n  var e = glass();\n  if (!e) return;\n  // 1) nền đen của đảo: có kính; ẩn khi đảo rộng hơn 140pt (giống bản gốc)\n  var fill = ivar(c, \"_blobEnablingBlackFillView\");\n  if (fill) {\n    var r = dress(fill, e);\n    if (!r.watch) { r.watch = 1; whenGone(fill, \"setHidden:\", 0); }\n    var wide = c.bounds()[2] > 140;\n    if (!!fill.isHidden() !== wide) fill.setHidden_(wide);\n  }\n  // 2) lớp gain map: tắt 2 view sáng bên trong, đặt kính lên chính nó (KHÔNG ẩn)\n  var gain = ivar(c, \"_gainMapView\");\n  if (gain) {\n    [\"_gainMapView\", \"_clonedGainMapSubstituteView\"].forEach(function (name) {\n      var sub = ivar(gain, name);\n      if (!sub) return;\n      var s = record(sub);\n      if (!s.watch) { s.watch = 1; s.alphaOnly = 1; whenGone(sub, \"setAlpha:\", 1); }\n      if (Number(sub.alpha()) > 0) sub.setAlpha_(0);\n    });\n    dress(gain, e);\n  }\n}\nfunction run(c) {\n  if (!enabled || busy) return;\n  busy = true;\n  try { applyContainer(c); } catch (err) { once(\"err\" + err, String(err)); }\n  busy = false;\n}\nfunction runAll() {\n  var list = views(\"SBSystemApertureContainerView\") || [];\n  for (var i = 0; i < list.length; i++) run(list[i]);\n}\nfunction restore() {\n  for (var k in touched) {\n    var r = touched[k];\n    try {\n      if (r.alphaOnly) { r.v.setAlpha_(r.alpha); continue; }\n      setGlass(r.v, null);\n      removeGradient(r.v);\n      r.v.setBackgroundColor_(r.bg);\n      r.v.setHidden_(r.hidden);\n      r.v.setClipsToBounds_(r.clips);\n    } catch (_) {}\n  }\n  touched = {};\n}\n\nreadPrefs();\nhook(\"SBSystemApertureContainerView\", \"layoutSubviews\", function (self, orig) { orig(); run(self); });\nhook(\"SBSystemApertureContainerView\", \"didMoveToWindow\", function (self, orig) { orig(); if (self.window()) run(self); });\nafter(0.5, runAll);\nevery(1.0, runAll);\nonPrefs(function () {\n  readPrefs(); effect = null;\n  for (var k in touched) touched[k].key = \"\";\n  runAll();\n});\nonSwitch(function (s) { enabled = !!s; if (enabled) runAll(); else restore(); });\nlog(\"[LiquidIsland] 12.0.0 ready\");\n"
+}

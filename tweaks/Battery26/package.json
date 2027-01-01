@@ -1,0 +1,12 @@
+{
+  "id": "com.custom.battery26",
+  "name": "Battery26",
+  "version": "1.0.0",
+  "author": "custom",
+  "description": "Đổi icon pin phẳng của iOS 27 về kiểu iOS 26: khung pin có đầu pin, mức pin, % trong pin, màu sạc / tiết kiệm pin / pin yếu.",
+  "section": "Status Bar",
+  "prefs": [
+    {"key": "showPercent", "title": "Hiện % trong icon pin", "kind": "switch", "default": true},
+    {"key": "color", "title": "Màu icon", "kind": "choice", "default": "Tự động", "options": ["Tự động", "Trắng", "Đen"]}
+  ]
+}

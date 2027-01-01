@@ -1,9 +1,14 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "11.0.0",
-  "author": "custom (port từ DAN9 liquid-island-src)",
-  "description": "Liquid Glass Island theo giao diện của DAN9. Bật là dùng, không cần chỉnh.",
+  "version": "12.0.0",
+  "author": "DAN9 (gốc) - port jinsb",
+  "description": "Port theo bản gốc Liquid Island 0.1.0-20 của DAN9: kính UIGlassEffect gắn thẳng vào lớp đảo gốc, gradient đen đỉnh, chỉnh như app gốc. Respring trước khi Inject, tắt ShimaStyle.",
   "section": "Status Bar",
-  "prefs": []
+  "prefs": [
+    {"key": "Transparency", "title": "Transparency (0 tối nhất - 1 trong nhất)", "kind": "slider", "default": 0.98, "min": 0, "max": 1, "step": 0.01},
+    {"key": "GradientIdle", "title": "Gradient đen - Idle (viên mặc định)", "kind": "slider", "default": 0.03, "min": 0, "max": 1, "step": 0.01},
+    {"key": "GradientCompact", "title": "Gradient đen - Compact (vd. hẹn giờ)", "kind": "slider", "default": 0.08, "min": 0, "max": 1, "step": 0.01},
+    {"key": "GradientExpanded", "title": "Gradient đen - Expanded (đảo mở rộng)", "kind": "slider", "default": 0.06, "min": 0, "max": 1, "step": 0.01}
+  ]
 }
