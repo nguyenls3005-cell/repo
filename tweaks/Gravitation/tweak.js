@@ -1,13 +1,14 @@
-// Gravitation 1.2.0 - Port mượt native cho SpringBoard / jinsb
+// Gravitation 1.3.0 - Port mượt native cho SpringBoard / jinsb
 // - UIKit Dynamics 60/120Hz (UIDynamicAnimator + Gravity + Collision + ItemBehavior)
-// - Pull-mode CoreMotion (~30Hz) kèm lọc làm mượt low-pass (không dùng ObjC blocks)
-// - Ghi log [Gravitation] chuẩn mọi bước: class probe, sensor, số SBIconListView, bỏ qua/bắt được, shake, lỗi
+// - Pull-mode CoreMotion (~15Hz, interval 0.066s) để hết lag JS bridge
+// - Thu hồi icon mượt (UIView.beginAnimations 0.28s) về đúng center/transform + layout lại lưới SpringBoard
 var enabled = true;
 var dropped = false;
 var sessions = {}; // listPtr -> { listView, animator, gravity, items }
 var motionMgr = null;
 var motionMode = "none"; // "dm" | "accel" | "none"
 var motionGen = 0;
+var restoreGen = 0;
 var lastShakeMs = 0;
 var lastGx = 999, lastGy = 999;
 var smoothGx = 0, smoothGy = 1.1;
@@ -85,29 +86,76 @@ function probeRuntime() {
   glog("PROBE OK=[" + ok.join(",") + "]" + (miss.length ? " MISS=[" + miss.join(",") + "]" : ""));
 }
 
-function stopPhysics() {
+function forceRelayoutListView(lv) {
+  if (!lv) return;
+  try { if (lv.respondsToSelector_("setIconsNeedLayout") && lv.setIconsNeedLayout) lv.setIconsNeedLayout(); } catch (_) {}
+  try { if (lv.respondsToSelector_("layoutIconsNow") && lv.layoutIconsNow) lv.layoutIconsNow(); } catch (_) {}
+  try { if (lv.respondsToSelector_("layoutIconsIfNeeded") && lv.layoutIconsIfNeeded) lv.layoutIconsIfNeeded(); } catch (_) {}
+  try { if (lv.setNeedsLayout) lv.setNeedsLayout(); } catch (_) {}
+  try { if (lv.layoutIfNeeded) lv.layoutIfNeeded(); } catch (_) {}
+}
+
+function stopPhysics(animate) {
+  var myRestoreGen = ++restoreGen;
+  var saved = [];
   var restoredCount = 0;
   for (var k in sessions) {
     var s = sessions[k];
     try { if (s.animator) s.animator.removeAllBehaviors(); } catch (_) {}
-    if (s.items) {
-      for (var i = 0; i < s.items.length; i++) {
-        var rec = s.items[i];
-        try {
-          rec.v.setTransform_([1, 0, 0, 1, 0, 0]);
-          if (rec.center) rec.v.setCenter_(rec.center);
-          restoredCount++;
-        } catch (_) {}
-      }
-    }
-    try {
-      if (s.listView && s.listView.setNeedsLayout) s.listView.setNeedsLayout();
-      if (s.listView && s.listView.layoutIfNeeded) s.listView.layoutIfNeeded();
-    } catch (_) {}
+    s.animator = null;
+    s.gravity = null;
+    saved.push(s);
   }
-  if (Object.keys(sessions).length > 0) glog("Đã dừng vật lý & khôi phục " + restoredCount + " icon");
   sessions = {};
   lastGx = 999; lastGy = 999;
+
+  if (!saved.length) return;
+
+  var UIView = cls("UIView");
+  var useAnim = (animate !== false) && UIView && UIView.beginAnimations_context_ && UIView.commitAnimations;
+
+  if (useAnim) {
+    try {
+      UIView.beginAnimations_context_(null, null);
+      if (UIView.setAnimationDuration_) UIView.setAnimationDuration_(0.28);
+      if (UIView.setAnimationCurve_) UIView.setAnimationCurve_(2); // EaseOut
+      if (UIView.setAnimationBeginsFromCurrentState_) UIView.setAnimationBeginsFromCurrentState_(true);
+    } catch (_) { useAnim = false; }
+  }
+
+  for (var si = 0; si < saved.length; si++) {
+    var items = saved[si].items || [];
+    for (var i = 0; i < items.length; i++) {
+      var rec = items[i];
+      try {
+        rec.v.setTransform_([1, 0, 0, 1, 0, 0]);
+        if (rec.center) rec.v.setCenter_(rec.center);
+        restoredCount++;
+      } catch (_) {}
+    }
+  }
+
+  if (useAnim) {
+    try { UIView.commitAnimations(); } catch (_) {}
+    after(0.32, function () {
+      if (myRestoreGen !== restoreGen || dropped) return;
+      for (var si = 0; si < saved.length; si++) {
+        var items = saved[si].items || [];
+        for (var i = 0; i < items.length; i++) {
+          var rec = items[i];
+          try {
+            rec.v.setTransform_([1, 0, 0, 1, 0, 0]);
+            if (rec.center) rec.v.setCenter_(rec.center);
+          } catch (_) {}
+        }
+        forceRelayoutListView(saved[si].listView);
+      }
+    });
+  } else {
+    for (var si2 = 0; si2 < saved.length; si2++) forceRelayoutListView(saved[si2].listView);
+  }
+
+  glog("Đã dừng vật lý & khôi phục " + restoredCount + " icon (animate=" + !!useAnim + ")");
 }
 
 function startListView(listView, initVec) {
@@ -177,9 +225,9 @@ function startListView(listView, initVec) {
 }
 
 function applyGravityVector(gx, gy) {
-  smoothGx = smoothGx * 0.72 + gx * 0.28;
-  smoothGy = smoothGy * 0.72 + gy * 0.28;
-  if (Math.abs(smoothGx - lastGx) < 0.025 && Math.abs(smoothGy - lastGy) < 0.025) return;
+  smoothGx = smoothGx * 0.65 + gx * 0.35;
+  smoothGy = smoothGy * 0.65 + gy * 0.35;
+  if (Math.abs(smoothGx - lastGx) < 0.04 && Math.abs(smoothGy - lastGy) < 0.04) return;
   lastGx = smoothGx; lastGy = smoothGy;
   for (var k in sessions) {
     try {
@@ -188,14 +236,15 @@ function applyGravityVector(gx, gy) {
     } catch (_) {}
   }
   var now = Date.now();
-  if (now - lastGyroLogMs > 2500) {
+  if (now - lastGyroLogMs > 3000) {
     lastGyroLogMs = now;
     glog("Gyro vec=(" + smoothGx.toFixed(2) + ", " + smoothGy.toFixed(2) + ") sessions=" + Object.keys(sessions).length);
   }
 }
 
 function startPhysics(initVec) {
-  stopPhysics();
+  restoreGen++;
+  stopPhysics(false);
   dropped = true;
   var lists = [];
   try { lists = views("SBIconListView") || []; } catch (e) { glog("Lỗi views(SBIconListView): " + e); return; }
@@ -236,15 +285,15 @@ function startMotion() {
     if (!motionMgr) { glog("CMMotionManager init trả null"); return; }
 
     if (motionMgr.isDeviceMotionAvailable && motionMgr.isDeviceMotionAvailable()) {
-      motionMgr.setDeviceMotionUpdateInterval_(0.033);
+      motionMgr.setDeviceMotionUpdateInterval_(0.066);
       motionMgr.startDeviceMotionUpdates();
       motionMode = "dm";
-      glog("Sensor: DeviceMotion (30Hz, pull-mode, mượt)");
+      glog("Sensor: DeviceMotion (15Hz, pull-mode, nhẹ & mượt)");
     } else if (motionMgr.isAccelerometerAvailable && motionMgr.isAccelerometerAvailable()) {
-      motionMgr.setAccelerometerUpdateInterval_(0.033);
+      motionMgr.setAccelerometerUpdateInterval_(0.066);
       motionMgr.startAccelerometerUpdates();
       motionMode = "accel";
-      glog("Sensor: Accelerometer fallback (30Hz, low-pass)");
+      glog("Sensor: Accelerometer fallback (15Hz, low-pass)");
     } else {
       glog("Không có cảm biến chuyển động khả dụng");
       return;
@@ -272,9 +321,9 @@ function startMotion() {
         if (ad) {
           var acc = ad.acceleration();
           if (acc && acc.length >= 3) {
-            lpX = lpX * 0.8 + acc[0] * 0.2;
-            lpY = lpY * 0.8 + acc[1] * 0.2;
-            lpZ = lpZ * 0.8 + acc[2] * 0.2;
+            lpX = lpX * 0.78 + acc[0] * 0.22;
+            lpY = lpY * 0.78 + acc[1] * 0.22;
+            lpZ = lpZ * 0.78 + acc[2] * 0.22;
             ax = lpX; ay = lpY;
             var hx = acc[0] - lpX, hy = acc[1] - lpY, hz = acc[2] - lpZ;
             shakeMag = Math.sqrt(hx * hx + hy * hy + hz * hz);
@@ -295,7 +344,7 @@ function startMotion() {
         lastShakeMs = now;
         if (dropped) {
           dropped = false;
-          stopPhysics();
+          stopPhysics(true);
           glog("SHAKE (" + shakeMag.toFixed(2) + "G > " + thresh.toFixed(2) + "G) -> THU ICON");
         } else {
           startPhysics([gx, gy]);
@@ -311,14 +360,14 @@ function startMotion() {
       else applyGravityVector(gx, gy);
     }
 
-    after(0.033, tick);
+    after(0.066, tick);
   }
-  after(0.05, tick);
+  after(0.08, tick);
 }
 
 function sync(isInit) {
   stopMotion();
-  stopPhysics();
+  stopPhysics(!isInit);
   if (!enabled) { dropped = false; return; }
   if (isInit) probeRuntime();
   if (isInit || flag("startDropped", true)) {
@@ -330,15 +379,15 @@ function sync(isInit) {
   startMotion();
 }
 
-glog("1.2.0 sẵn sàng");
+glog("1.3.0 sẵn sàng");
 after(0.6, function () { sync(true); });
 
 onPrefs(function () {
   var wantDrop = flag("startDropped", true);
   glog("Đổi cài đặt: startDropped=" + wantDrop + " gyro=" + flag("gyroEnabled", true) + " dock=" + flag("includeDock", false));
-  if (!enabled) { stopMotion(); stopPhysics(); return; }
+  if (!enabled) { stopMotion(); stopPhysics(true); return; }
   if (wantDrop && !dropped) startPhysics(getManualVector());
-  else if (!wantDrop && dropped && !flag("shakeToToggle", true)) { dropped = false; stopPhysics(); }
+  else if (!wantDrop && dropped && !flag("shakeToToggle", true)) { dropped = false; stopPhysics(true); }
   else if (dropped) startPhysics(flag("gyroEnabled", true) && lastGx < 900 ? [lastGx, lastGy] : getManualVector());
   startMotion();
 });

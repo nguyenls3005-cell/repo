@@ -1,14 +1,20 @@
 {
   "id": "com.custom.battery26",
   "name": "Battery26",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "custom",
-  "description": "Icon pin chuẩn thanh trạng thái iOS 26 (25.0×13.0pt, bo góc continuous 4.33pt, đầu pin 1.33×4.0pt): chế độ viền sắc nét hoặc % trong thân với tia sét sạc tự đổi màu theo nền.",
+  "description": "Icon pin & Wi-Fi chuẩn iOS 26 (an toàn, ổn định): 3 trạng thái pin rõ nét (thường, sạc xanh + tia sét, tiết kiệm pin vàng). Khi bật hiện % sẽ dùng icon pin gốc iOS 27 và giữ nguyên icon Wi-Fi iOS 26.",
   "section": "Thanh trạng thái",
   "prefs": [
     {
       "key": "showPercent",
-      "title": "Hiện % trong icon pin",
+      "title": "Hiện % pin (dùng icon pin gốc iOS 27)",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "wifi26",
+      "title": "Đổi icon Wi-Fi sang kiểu iOS 26",
       "kind": "switch",
       "default": true
     },
