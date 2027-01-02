@@ -1,49 +1,28 @@
-// Battery26 1.7.0 - Icon pin & Wi-Fi chuẩn iOS 26 (màu tự động), an toàn & ổn định trên SpringBoard.
-// - showPercent = OFF: vẽ icon pin iOS 26 native (UIView/CALayer) với 3 trạng thái:
-//   1) Thường: viền mỏng mờ + khe hở + lõi đặc theo màu status bar (đỏ nếu <= 20%)
-//   2) Sạc: viền mỏng mờ + khe hở + lõi xanh lá #34C759 + tia sét bolt.fill
-//   3) Tiết kiệm pin: viền mỏng mờ + khe hở + lõi vàng #FFCC00
-// - showPercent = ON: dùng icon pin gốc iOS 27 và ép hiện % kể cả khi Cài đặt > Pin đang tắt %.
-//   Không bao giờ gọi setNeedsLayout trong layoutSubviews (gây vòng lặp làm đơ máy).
-// - wifi26 = ON: tự tìm view Wi-Fi (cả class cũ lẫn quét sibling cạnh icon pin trên iOS 27) và vẽ icon Wi-Fi góc cạnh iOS 26.
-// - Màu icon: luôn khóa ở Tự động (đã ẩn nút chọn màu).
-var enabled = true, busy = false;
-var BAT_NAMES = ["_UIBatteryView", "STUIBatteryView", "_UIStaticBatteryView", "STUIStatusBarStaticBatteryView"];
-var WIFI_NAMES = [
-  "_UIStatusBarWifiSignalView",
-  "STUIStatusBarWifiSignalView",
-  "_UIStatusBarStaticWifiSignalView",
-  "STUIStatusBarStaticWifiSignalView",
-  "_UIStatusBarWiFiSignalView",
-  "STUIStatusBarWiFiSignalView"
-];
+// Battery26 2.0.0 - viết lại: đo khung icon GỐC iOS 27 rồi vẽ icon iOS 26 khít đúng khung đó.
+// - showPercent = OFF: pin kiểu iOS 26, cùng cỡ pin gốc. showPercent = ON: pin gốc iOS 27 + ép hiện %.
+// - wifi26 = ON: Wi-Fi kiểu iOS 26, cùng cỡ Wi-Fi gốc. OFF: gốc.
+// - batScale / wifiScale: chỉnh tay (100% = đúng cỡ gốc).
+// - Không gọi setNeedsLayout trong layoutSubviews (gây vòng lặp đơ máy).
+var enabled = true, busy = false, pending = false;
+var state = null, said = {}, recs = {}, lastStateKey = "";
 var BAT_TAG = 770061, WIFI_TAG = 770062;
-var batRecs = {}, wifiRecs = {};
-var state = null, said = {}, pending = false, lastStateKey = "", lastBatCount = -1, lastWifiCount = -1;
+var BAT_NAMES = ["_UIBatteryView", "STUIBatteryView", "_UIStaticBatteryView", "STUIStatusBarStaticBatteryView"];
+var WIFI_NAMES = ["_UIStatusBarWifiSignalView", "STUIStatusBarWifiSignalView", "_UIStatusBarStaticWifiSignalView",
+  "STUIStatusBarStaticWifiSignalView", "_UIStatusBarWiFiSignalView", "STUIStatusBarWiFiSignalView"];
 
-// Tỷ lệ gốc iOS 26 (25.0 x 13.0pt, gap 1.33pt, đầu pin 1.33 x 4.0pt, tổng 27.66 x 13.0pt)
-var BODY_W = 25.0, BODY_H = 13.0, PIN_GAP = 1.33, PIN_W = 1.33, PIN_H = 4.0;
-var TOTAL_W = BODY_W + PIN_GAP + PIN_W;
-var BODY_RADIUS = 4.33;
-var INNER_INSET = 2.0;
-var INNER_RADIUS = 2.55;
-
-function ptr(o) {
-  try {
-    var m = String(o).match(/0x[0-9a-fA-F]+/);
-    return m ? m[0] : String(o);
-  } catch (_) { return ""; }
-}
+function blog(m) { log("[Battery26] " + m); }
+function once(k, m) { if (!said[k]) { said[k] = 1; blog(m); } }
+function ptr(o) { try { var m = String(o).match(/0x[0-9a-fA-F]+/); return m ? m[0] : String(o); } catch (_) { return ""; } }
 function className(o) { try { return String(o.class() || ""); } catch (_) { return ""; } }
-function blog(msg) { log("[Battery26] " + msg); }
-function once(key, msg) { if (!said[key]) { said[key] = 1; blog(msg); } }
-
 function flag(key, def) {
   var v = pref(key);
   if (v === undefined || v === null || v === "") return def;
   return !(v === false || v === 0 || v === "0" || v === "false");
 }
-
+function scaleOf(key) {
+  var v = Number(pref(key));
+  return v >= 70 && v <= 160 ? v / 100 : 1;
+}
 function iterList(arr) {
   var out = [];
   if (!arr) return out;
@@ -168,49 +147,57 @@ function isOurTag(v, tag) {
   try { return v && Number(v.tag()) === tag; } catch (_) { return false; }
 }
 
+function frameOf(o) {
+  try {
+    var f = o.frame();
+    if (!Array.isArray(f)) f = String(f).match(/-?\d+(\.\d+)?/g);
+    return f && f.length >= 4 ? [Number(f[0]), Number(f[1]), Number(f[2]), Number(f[3])] : null;
+  } catch (_) { return null; }
+}
+
+// Ẩn icon gốc (nhớ lại để khôi phục)
 function hideStock(rec) {
-  var view = rec.view;
-  var hiddenNow = 0;
-  var subs = iterList(view.layer().sublayers());
+  var subs = iterList(rec.view.layer().sublayers());
   for (var i = 0; i < subs.length; i++) {
-    var s = subs[i], sp = ptr(s);
-    if (!sp || sp === rec.hostLayer) continue;
+    var s = subs[i], k = ptr(s);
+    if (k === rec.hostLayer) continue;
     try {
       if (s.isHidden()) continue;
-      if (!rec.stock[sp]) { rec.stock[sp] = s; whenGone(s, "setHidden:", 0); }
+      if (!rec.stock[k]) { rec.stock[k] = s; whenGone(s, "setHidden:", 0); }
       s.setHidden_(true);
-      hiddenNow++;
     } catch (_) {}
-  }
-  var subviews = iterList(view.subviews());
-  for (var j = 0; j < subviews.length; j++) {
-    var sv = subviews[j], svp = ptr(sv);
-    if (!svp || svp === rec.hostPtr || isOurTag(sv, BAT_TAG) || isOurTag(sv, WIFI_TAG)) continue;
-    try {
-      if (sv.isHidden()) continue;
-      if (!rec.stockViews[svp]) { rec.stockViews[svp] = sv; whenGone(sv, "setHidden:", 0); }
-      sv.setHidden_(true);
-      hiddenNow++;
-    } catch (_) {}
-  }
-  if (hiddenNow > 0) {
-    once("layers_" + className(view), className(view) + ": đã ẩn " + hiddenNow + " lớp/view gốc");
   }
 }
 
-function unapplyRec(rec) {
+// Khung thật của icon gốc iOS 27 = hợp các lớp gốc; thiếu dữ liệu thì dùng bounds của view
+function stockRect(rec) {
+  var b = rec.view.bounds(), bw = b[2], bh = b[3];
+  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, sizes = [];
+  var subs = iterList(rec.view.layer().sublayers());
+  for (var i = 0; i < subs.length; i++) {
+    if (!rec.stock[ptr(subs[i])]) continue;
+    var f = frameOf(subs[i]);
+    if (!f || f[2] < 0.5 || f[3] < 0.5 || f[2] > bw * 1.6 || f[3] > bh * 1.6) continue;
+    sizes.push(Math.round(f[2]) + "x" + Math.round(f[3]));
+    x0 = Math.min(x0, f[0]); y0 = Math.min(y0, f[1]);
+    x1 = Math.max(x1, f[0] + f[2]); y1 = Math.max(y1, f[1] + f[3]);
+  }
+  var r = [x0, y0, x1 - x0, y1 - y0];
+  if (!(r[2] >= bw * 0.8)) { r[0] = 0; r[2] = bw; }
+  if (!(r[3] >= bh * 0.8)) { r[1] = 0; r[3] = bh; }
+  once("measure_" + rec.kind + className(rec.view), "ĐO " + rec.kind + " " + className(rec.view) +
+    " bounds=" + bw.toFixed(1) + "x" + bh.toFixed(1) + " khung gốc=" + r[2].toFixed(1) + "x" + r[3].toFixed(1) +
+    " lớp=[" + sizes.join(",") + "]");
+  return r;
+}
+
+function unapply(k) {
+  var rec = recs[k];
   if (!rec) return;
-  try { if (rec.host) rec.host.removeFromSuperview(); } catch (_) {}
-  for (var k in rec.stock) {
-    try { rec.stock[k].setHidden_(false); } catch (_) {}
-  }
-  for (var vk in rec.stockViews) {
-    try { rec.stockViews[vk].setHidden_(false); } catch (_) {}
-  }
-  try {
-    if (rec.view && rec.view.setNeedsLayout) rec.view.setNeedsLayout();
-    if (rec.view && rec.view.setNeedsDisplay) rec.view.setNeedsDisplay();
-  } catch (_) {}
+  delete recs[k];
+  try { rec.host.removeFromSuperview(); } catch (_) {}
+  for (var s in rec.stock) { try { rec.stock[s].setHidden_(false); } catch (_) {} }
+  try { rec.view.setNeedsLayout(); rec.view.setNeedsDisplay(); } catch (_) {}
 }
 
 // =========================================================
@@ -250,148 +237,76 @@ function releasePercent() {
   }
 }
 
-// =========================================================
-// BATTERY 26 (CHỈ VẼ KHI showPercent = FALSE)
-// =========================================================
-function buildBattery(view) {
-  var b = view.bounds();
+function newRec(view, kind, tag) {
   try { view.setClipsToBounds_(false); } catch (_) {}
-  var host = cls("UIView").alloc().initWithFrame_(b);
+  var host = cls("UIView").alloc().initWithFrame_(view.bounds());
   host.setUserInteractionEnabled_(false);
   host.setClipsToBounds_(false);
-  host.setTag_(BAT_TAG);
-
-  var body = box(host);
-  body.setClipsToBounds_(true);
-
-  var fill = box(body);
-
-  var pin = box(host);
-  try { pin.layer().setMaskedCorners_(10); } catch (_) {} // bo 2 góc phải
-
-  var bolt = cls("UIImageView").alloc().initWithFrame_([0, 0, 1, 1]);
-  var boltImg = null;
-  try {
-    var cfg = cls("UIImageSymbolConfiguration").configurationWithWeight_(7); // bold
-    boltImg = cls("UIImage").systemImageNamed_withConfiguration_("bolt.fill", cfg);
-  } catch (_) {}
-  if (!boltImg) {
-    try { boltImg = cls("UIImage").systemImageNamed_("bolt.fill"); } catch (_) {}
-  }
-  if (boltImg) bolt.setImage_(boltImg);
-  bolt.setContentMode_(1); // UIViewContentModeScaleAspectFit
-  host.addSubview_(bolt);
-
+  host.setTag_(tag);
   whenGone(host, "setHidden:", 1);
   view.addSubview_(host);
-  return {
-    view: view,
-    host: host,
-    hostPtr: ptr(host),
-    hostLayer: ptr(host.layer()),
-    body: body,
-    fill: fill,
-    pin: pin,
-    bolt: bolt,
-    ref: null,
-    stock: {},
-    stockViews: {},
-    key: ""
-  };
+  return { view: view, kind: kind, host: host, hostLayer: ptr(host.layer()), stock: {}, ref: null, key: "" };
+}
+
+// ---------------- PIN iOS 26 ----------------
+// Tỷ lệ gốc: thân 25x13, khe 1.33, đầu pin 1.33x4 (tổng 27.66x13)
+function buildBattery(view) {
+  var rec = newRec(view, "pin", BAT_TAG);
+  rec.body = box(rec.host);
+  rec.body.setClipsToBounds_(true);
+  rec.fill = box(rec.body);
+  rec.pin = box(rec.host);
+  try { rec.pin.layer().setMaskedCorners_(10); } catch (_) {}
+  rec.bolt = cls("UIImageView").alloc().initWithFrame_([0, 0, 1, 1]);
+  try { rec.bolt.setImage_(cls("UIImage").systemImageNamed_("bolt.fill")); } catch (_) {}
+  rec.bolt.setContentMode_(1);
+  rec.host.addSubview_(rec.bolt);
+  return rec;
 }
 
 function drawBattery(rec) {
-  var view = rec.view, b = view.bounds();
+  var b = rec.view.bounds();
   if (!(b && b[2] > 5 && b[3] > 5)) return;
   var fg = foreground(rec);
   hideStock(rec);
-  if (!state || !(state.level >= 0)) return;
-
+  if (!state) return;
+  var r = stockRect(rec), user = scaleOf("batScale");
+  var W = r[2] * user, H = r[3] * user;
   var pct = Math.round(state.level * 100);
-  var key = [Math.round(b[2] * 10), Math.round(b[3] * 10), pct, state.charging, state.low, fg.light, String(fg.c)].join("|");
+  var key = [b[2], b[3], r.join(","), user, pct, state.charging, state.low, String(fg.c)].join("|");
   if (rec.key === key) return;
   rec.key = key;
 
-  var C = cls("UIColor");
-  var s = 1.0;
-  if (b[2] < 24 || b[3] < 11) s = Math.min(b[2] / TOTAL_W, b[3] / BODY_H);
-
-  var w = BODY_W * s, h = BODY_H * s;
-  var gap = PIN_GAP * s, pw = PIN_W * s, ph = PIN_H * s;
-  var totalW = w + gap + pw;
-  var x = (b[2] - totalW) / 2, y = (b[3] - h) / 2;
-
-  var borderColor = fg.c.colorWithAlphaComponent_(0.36);
-  var fillColor = fg.c;
-  var stateName = "thường";
-
-  if (state.charging) {
-    fillColor = C.colorWithRed_green_blue_alpha_(0.20, 0.78, 0.35, 1.0); // #34C759
-    stateName = "sạc";
-  } else if (state.low) {
-    fillColor = C.colorWithRed_green_blue_alpha_(1.0, 0.80, 0.0, 1.0); // #FFCC00
-    stateName = "tiết-kiệm";
-  } else if (pct <= 20) {
-    fillColor = C.colorWithRed_green_blue_alpha_(1.0, 0.23, 0.19, 1.0); // #FF3B30
-    stateName = "pin-yếu";
-  }
+  var C = cls("UIColor"), sx = W / 27.66, sy = H / 13;
+  var w = 25 * sx, x = r[0] + (r[2] - W) / 2, y = r[1] + (r[3] - H) / 2;
+  var ring = fg.c.colorWithAlphaComponent_(0.36), color = fg.c;
+  if (state.charging) color = C.colorWithRed_green_blue_alpha_(0.20, 0.78, 0.35, 1);
+  else if (state.low) color = C.colorWithRed_green_blue_alpha_(1.0, 0.80, 0.0, 1);
+  else if (pct <= 20) color = C.colorWithRed_green_blue_alpha_(1.0, 0.23, 0.19, 1);
 
   rec.host.setFrame_(b);
-  rec.body.setFrame_([x, y, w, h]);
-  rec.body.layer().setCornerRadius_(BODY_RADIUS * s);
-  rec.body.layer().setBorderWidth_(1.0 * s);
-  rec.body.layer().setBorderColor_(borderColor.CGColor());
-  rec.body.setBackgroundColor_(C.clearColor());
+  rec.body.setFrame_([x, y, w, H]);
+  rec.body.layer().setCornerRadius_(4.33 * sy);
+  rec.body.layer().setBorderWidth_(1.0 * sy);
+  rec.body.layer().setBorderColor_(ring.CGColor());
+  rec.pin.setFrame_([x + w + 1.33 * sx, y + (H - 4 * sy) / 2, 1.33 * sx, 4 * sy]);
+  rec.pin.layer().setCornerRadius_(1.33 * sy);
+  rec.pin.setBackgroundColor_(ring);
 
-  rec.pin.setFrame_([x + w + gap, y + (h - ph) / 2, pw, ph]);
-  rec.pin.layer().setCornerRadius_(1.33 * s);
-  rec.pin.setBackgroundColor_(borderColor);
+  var in_ = 2.0 * sy, maxW = w - in_ * 2;
+  rec.fill.setFrame_([in_, in_, Math.max(2 * sy, maxW * state.level), H - in_ * 2]);
+  rec.fill.layer().setCornerRadius_(2.55 * sy);
+  rec.fill.setBackgroundColor_(color);
 
-  var inset = INNER_INSET * s;
-  var maxInnerW = Math.max(0, w - inset * 2);
-  var innerW = Math.max(2.0 * s, maxInnerW * state.level);
-  var innerH = Math.max(2.0 * s, h - inset * 2);
-  rec.fill.setFrame_([inset, inset, Math.min(maxInnerW, innerW), innerH]);
-  rec.fill.layer().setCornerRadius_(INNER_RADIUS * s);
-  rec.fill.setBackgroundColor_(fillColor);
-
+  rec.bolt.setHidden_(!state.charging);
   if (state.charging) {
-    var boltW = 10.2 * s;
-    var boltH = h - 1.6 * s;
-    rec.bolt.setFrame_([x + (w - boltW) / 2, y + (h - boltH) / 2, boltW, boltH]);
+    var bw = 10.2 * sy, bh = H - 1.6 * sy;
+    rec.bolt.setFrame_([x + (w - bw) / 2, y + (H - bh) / 2, bw, bh]);
     rec.bolt.setTintColor_(fg.light ? C.whiteColor() : C.blackColor());
-    rec.bolt.setHidden_(false);
-  } else {
-    rec.bolt.setHidden_(true);
   }
-
-  once("bat_draw_" + stateName, "Vẽ pin iOS 26: " + pct + "% (" + stateName + ") trên " + className(view));
 }
 
-function runBatteryView(view) {
-  if (!enabled || busy) return;
-  busy = true;
-  try {
-    var k = ptr(view);
-    if (!k) { busy = false; return; }
-    if (flag("showPercent", false)) {
-      // Hiện % -> bỏ icon tự vẽ, trả lại icon gốc (chỉ một lần)
-      if (batRecs[k]) {
-        unapplyRec(batRecs[k]);
-        delete batRecs[k];
-      }
-      busy = false;
-      return;
-    }
-    if (!batRecs[k]) batRecs[k] = buildBattery(view);
-    drawBattery(batRecs[k]);
-  } catch (e) { once("err_bat_" + e, "LỖI vẽ pin: " + e); }
-  busy = false;
-}
-
-// =========================================================
-// WI-FI 26 (3 CUNG PHẲNG ±45° SẮC CẠNH + CHẤM TAM GIÁC ĐÁY)
-// =========================================================
+// ---------------- WI-FI iOS 26 ----------------
 function makeArcPath(cx, cy, rOuter, rInner, startA, endA) {
   var BP = cls("UIBezierPath");
   var p = BP.bezierPath();
@@ -469,187 +384,94 @@ function discoverWifiNearBatteries(batViews) {
 }
 
 function buildWifi(view) {
-  var b = view.bounds();
-  try { view.setClipsToBounds_(false); } catch (_) {}
-  var host = cls("UIView").alloc().initWithFrame_(b);
-  host.setUserInteractionEnabled_(false);
-  host.setClipsToBounds_(false);
-  host.setTag_(WIFI_TAG);
-
-  var scale = 3.0;
-  try { scale = Number(cls("UIScreen").mainScreen().scale()) || 3.0; } catch (_) {}
-  try { host.layer().setContentsScale_(scale); } catch (_) {}
-
-  var ShapeCls = cls("CAShapeLayer");
-  var layers = [];
-  for (var i = 0; i < 3; i++) {
-    var sl = ShapeCls.layer();
-    try { sl.setContentsScale_(scale); } catch (_) {}
-    try { sl.setFillRule_("non-zero"); } catch (_) {}
-    host.layer().addSublayer_(sl);
-    layers.push(sl);
-  }
-  whenGone(host, "setHidden:", 1);
-  view.addSubview_(host);
-  return {
-    view: view,
-    host: host,
-    hostPtr: ptr(host),
-    hostLayer: ptr(host.layer()),
-    layers: layers, // [dot, midArc, outerArc]
-    ref: null,
-    stock: {},
-    stockViews: {},
-    key: ""
-  };
+  var rec = newRec(view, "wifi", WIFI_TAG);
+  var scale = 3;
+  try { scale = Number(cls("UIScreen").mainScreen().scale()) || 3; } catch (_) {}
+  rec.layers = [0, 1, 2].map(function () {
+    var l = cls("CAShapeLayer").layer();
+    try { l.setContentsScale_(scale); } catch (_) {}
+    rec.host.layer().addSublayer_(l);
+    return l;
+  });
+  return rec;
 }
 
 function drawWifi(rec) {
   var view = rec.view, b = view.bounds();
   if (!(b && b[2] > 6 && b[3] > 6)) return;
-  // Đọc màu status bar TRƯỚC khi ẩn lớp gốc
   var fg = foreground(rec);
   hideStock(rec);
-
-  var bars = readWifiBars(view);
-  var key = [Math.round(b[2] * 10), Math.round(b[3] * 10), bars, fg.light, String(fg.c)].join("|");
+  var r = stockRect(rec), user = scaleOf("wifiScale"), bars = readWifiBars(view);
+  var key = [b[2], b[3], r.join(","), user, bars, String(fg.c)].join("|");
   if (rec.key === key) return;
   rec.key = key;
 
-  rec.host.setFrame_(b);
-
-  var w = b[2], h = b[3];
-  // Tỷ lệ chuẩn iOS 26 (cung sắc nét phẳng góc ±45°, tổng góc 90°, căn giữa theo chiều dọc)
-  var rMax = Math.min(w / 1.414, h * 0.98);
-  var cx = w / 2;
-  var cy = (h + rMax) / 2;
-  // Góc mở và bán kính đo từ ảnh mẫu iOS 26: cung ngoài ±45°, cung giữa ±43°, đáy ±40°
-  function from(deg) { return -Math.PI * (90 + deg) / 180; }
-  function to(deg) { return -Math.PI * (90 - deg) / 180; }
-
-  var paths = [
-    makeDotPath(cx, cy, rMax * 0.338, from(40), to(40)),
-    makeArcPath(cx, cy, rMax * 0.672, rMax * 0.467, from(43), to(43)),
-    makeArcPath(cx, cy, rMax * 1.000, rMax * 0.807, from(45), to(45))
+  // Quạt ±45°: rộng = 1.414R, cao = R
+  var R = Math.min(r[2] / 1.414, r[3]) * user;
+  var cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2 + R / 2;
+  function from(d) { return -Math.PI * (90 + d) / 180; }
+  function to(d) { return -Math.PI * (90 - d) / 180; }
+  var shapes = [
+    makeDotPath(cx, cy, R * 0.338, from(40), to(40)),
+    makeArcPath(cx, cy, R * 0.672, R * 0.467, from(43), to(43)),
+    makeArcPath(cx, cy, R, R * 0.807, from(45), to(45))
   ];
-
-  var dimC = fg.c.colorWithAlphaComponent_(0.28).CGColor();
-  var actC = fg.c.CGColor();
-
+  rec.host.setFrame_(b);
+  var on = fg.c.CGColor(), off = fg.c.colorWithAlphaComponent_(0.28).CGColor();
   for (var i = 0; i < 3; i++) {
-    var sl = rec.layers[i];
-    sl.setFrame_([0, 0, w, h]);
-    sl.setPath_(paths[i]);
-    sl.setFillColor_(i < bars ? actC : dimC);
+    rec.layers[i].setFrame_([0, 0, b[2], b[3]]);
+    rec.layers[i].setPath_(shapes[i]);
+    rec.layers[i].setFillColor_(i < bars ? on : off);
   }
-  once("wifi_draw_" + className(view), "Vẽ Wi-Fi iOS 26 trên " + className(view) + " bounds=" + w.toFixed(1) + "x" + h.toFixed(1) + " bars=" + bars);
 }
 
-function runWifiView(view) {
+// ---------------- VÒNG LẶP ----------------
+function run(view, kind) {
   if (!enabled || busy) return;
   busy = true;
   try {
     var k = ptr(view);
-    if (!k) { busy = false; return; }
-    if (!flag("wifi26", true)) {
-      if (wifiRecs[k]) {
-        unapplyRec(wifiRecs[k]);
-        delete wifiRecs[k];
-      }
-      busy = false;
-      return;
+    var want = kind === "pin" ? !flag("showPercent", false) : flag("wifi26", true);
+    if (!want) unapply(k);
+    else {
+      if (!recs[k]) recs[k] = kind === "pin" ? buildBattery(view) : buildWifi(view);
+      if (kind === "pin") drawBattery(recs[k]); else drawWifi(recs[k]);
     }
-    if (!cls("CAShapeLayer") || !cls("UIBezierPath")) {
-      once("no_shape", "Không tìm thấy CAShapeLayer/UIBezierPath");
-      busy = false;
-      return;
-    }
-    if (!wifiRecs[k]) wifiRecs[k] = buildWifi(view);
-    drawWifi(wifiRecs[k]);
-  } catch (e) { once("err_wifi_" + e, "LỖI vẽ Wi-Fi: " + e); }
+  } catch (e) { once("err_" + kind + e, "LỖI vẽ " + kind + ": " + e); }
   busy = false;
 }
 
-// =========================================================
-// VÒNG LẶP & KHÔI PHỤC
-// =========================================================
 function runAll() {
   if (!enabled) return;
   try { state = readState(); } catch (e) { once("state", "LỖI đọc pin: " + e); }
-
-  var wantPct = flag("showPercent", false);
-  var seenBat = {}, batCount = 0, batViews = [];
-  BAT_NAMES.forEach(function (name) {
-    if (!cls(name)) return;
-    var list = views(name) || [];
-    for (var i = 0; i < list.length; i++) {
-      var k = ptr(list[i]);
-      if (!k || seenBat[k]) continue;
-      seenBat[k] = 1; batCount++;
-      batViews.push(list[i]);
-      runBatteryView(list[i]);
-      if (wantPct) forcePercent(list[i]);
-    }
-  });
-  for (var bk in batRecs) {
-    try {
-      if (wantPct || (!seenBat[bk] && !batRecs[bk].view.window())) {
-        unapplyRec(batRecs[bk]);
-        delete batRecs[bk];
-      }
-    } catch (_) { delete batRecs[bk]; }
+  var wantPct = flag("showPercent", false), seen = {}, bats = [];
+  function each(names, fn) {
+    names.forEach(function (n) {
+      if (!cls(n)) return;
+      (views(n) || []).forEach(function (v) {
+        var k = ptr(v);
+        if (!seen[k]) { seen[k] = 1; fn(v); }
+      });
+    });
   }
+  each(BAT_NAMES, function (v) { bats.push(v); run(v, "pin"); if (wantPct) forcePercent(v); });
   if (!wantPct) releasePercent();
-  if (batCount !== lastBatCount) {
-    lastBatCount = batCount;
-    blog("Số view pin: " + batCount + (wantPct ? " (hiện % gốc iOS 27)" : " (vẽ pin iOS 26)"));
+  each(WIFI_NAMES, function (v) { run(v, "wifi"); });
+  if (flag("wifi26", true)) {
+    discoverWifiNearBatteries(bats).forEach(function (v) {
+      var k = ptr(v);
+      if (!seen[k]) { seen[k] = 1; run(v, "wifi"); }
+    });
   }
-
-  var wantWifi = flag("wifi26", true);
-  var seenWifi = {}, wifiCount = 0;
-  WIFI_NAMES.forEach(function (name) {
-    if (!cls(name)) return;
-    var list = views(name) || [];
-    for (var i = 0; i < list.length; i++) {
-      var k = ptr(list[i]);
-      if (!k || seenWifi[k]) continue;
-      seenWifi[k] = 1; wifiCount++;
-      runWifiView(list[i]);
-    }
-  });
-  // Quét dự phòng cạnh icon pin nếu không thấy hoặc thấy thiếu
-  if (wantWifi && batViews.length > 0) {
-    var near = discoverWifiNearBatteries(batViews);
-    for (var ni = 0; ni < near.length; ni++) {
-      var nk = ptr(near[ni]);
-      if (!nk || seenWifi[nk]) continue;
-      seenWifi[nk] = 1; wifiCount++;
-      once("wifi_found_" + className(near[ni]), "Tìm thấy Wi-Fi cạnh pin: " + className(near[ni]));
-      runWifiView(near[ni]);
-    }
-  }
-  for (var wk in wifiRecs) {
+  for (var key in recs) {
     try {
-      if (!wantWifi || (!seenWifi[wk] && !wifiRecs[wk].view.window())) {
-        unapplyRec(wifiRecs[wk]);
-        delete wifiRecs[wk];
-      }
-    } catch (_) { delete wifiRecs[wk]; }
-  }
-  if (wifiCount !== lastWifiCount) {
-    lastWifiCount = wifiCount;
-    blog("Số view Wi-Fi: " + wifiCount + (wantWifi ? " (iOS 26)" : " (gốc)"));
+      var off = recs[key].kind === "pin" ? wantPct : !flag("wifi26", true);
+      if (off || (!seen[key] && !recs[key].view.window())) unapply(key);
+    } catch (_) { delete recs[key]; }
   }
 }
 
-function restore() {
-  var bn = Object.keys(batRecs).length, wn = Object.keys(wifiRecs).length;
-  for (var bk in batRecs) unapplyRec(batRecs[bk]);
-  for (var wk in wifiRecs) unapplyRec(wifiRecs[wk]);
-  batRecs = {}; wifiRecs = {};
-  lastBatCount = -1; lastWifiCount = -1;
-  blog("Đã khôi phục gốc: pin=" + bn + " wifi=" + wn);
-}
+function restore() { for (var k in recs) unapply(k); }
 
 function schedule() {
   if (pending || !enabled) return;
@@ -685,7 +507,7 @@ BAT_NAMES.forEach(function (name) {
       orig();
       if (!enabled) return;
       if (!state) { try { state = readState(); } catch (_) {} }
-      runBatteryView(self);
+      run(self, "pin");
     });
   } catch (_) {}
 });
@@ -699,27 +521,19 @@ WIFI_NAMES.forEach(function (name) {
     hook(name, "layoutSubviews", function (self, orig) {
       orig();
       if (!enabled) return;
-      runWifiView(self);
+      run(self, "wifi");
     });
   } catch (_) {}
 });
 
 after(0.6, runAll);
 every(1.0, runAll);
-
 onPrefs(function () {
-  blog("Đổi cài đặt: showPercent=" + flag("showPercent", false) + " wifi26=" + flag("wifi26", true) + " color=Tự động");
-  for (var bk in batRecs) { batRecs[bk].key = ""; batRecs[bk].ref = null; }
-  for (var wk in wifiRecs) { wifiRecs[wk].key = ""; wifiRecs[wk].ref = null; }
-  lastStateKey = "";
-  lastBatCount = -1; lastWifiCount = -1;
+  for (var k in recs) { recs[k].key = ""; recs[k].ref = null; }
   runAll();
 });
-
 onSwitch(function (s) {
   enabled = !!s;
-  blog("Công tắc: " + (enabled ? "BẬT" : "TẮT"));
   if (enabled) runAll(); else { releasePercent(); restore(); }
 });
-
-blog("1.7.0 sẵn sàng | showPercent=" + flag("showPercent", false) + " wifi26=" + flag("wifi26", true) + " color=Tự động");
+blog("2.0.0 sẵn sàng");

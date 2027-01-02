@@ -1,4 +1,4 @@
-// LiquidIsland 12.3.0 - Mặc định dùng Lớp kính riêng ổn định (đã bỏ tuỳ chọn Cách gắn kính).
+// LiquidIsland 12.4.0 - Mặc định dùng Lớp kính riêng ổn định (đã bỏ tuỳ chọn Cách gắn kính).
 // Có UIGlassEffect (fallback UIBlurEffect), gradient đỉnh đen, lớp độ đục thật theo TransparencyPercent (0-100%),
 // viên đen che camera tự đo, ẩn nền đen phía sau đảo, và ghi log đầy đủ mọi hoạt động.
 var enabled = true;
@@ -36,8 +36,7 @@ function readPrefs() {
     idle: numRaw("GradientIdle", 0.03, 0, 1),
     compact: numRaw("GradientCompact", 0.08, 0, 1),
     expanded: numRaw("GradientExpanded", 0.06, 0, 1),
-    cap: flag("sensorCap", true),
-    strong: flag("strongDeblack", false)
+    cap: flag("sensorCap", true)
   };
   enabled = switchOn && flag("Enabled", true);
 }
@@ -470,14 +469,6 @@ function deblackWalk(l, cl, W, H, depth, budget, skip) {
     for (var i = 0; i < subs.length; i++) deblackWalk(subs[i], cl, W, H, depth + 1, budget, skip);
   } catch (e) { once("deblack" + e, "Lỗi khử đen: " + e); }
 }
-// Chế độ mạnh: hoà trộn cả khối nội dung nằm trên lớp kính
-function strongBlend(c) {
-  var subs = c.subviews() || [];
-  for (var i = 0; i < subs.length; i++) {
-    var tag = Number(subs[i].tag());
-    if (tag !== CAP_LI && tag !== BG_SHIMA && tag !== GLASS_HOST) screenLayer(subs[i].layer());
-  }
-}
 function blendWave(list) {
   if (shima) return;
   var skip = {}, k;
@@ -488,7 +479,6 @@ function blendWave(list) {
       var c = list[i], b = c.bounds(), win = c.window();
       if (!win || b[2] <= 140 || c.isHidden()) continue;
       deblackWalk(win.layer(), c.layer(), b[2], b[3], 0, { n: 700 }, skip);
-      if (cfg.strong) strongBlend(c);
     } catch (_) {}
   }
 }
@@ -597,7 +587,7 @@ hook("SBSystemApertureViewController", "viewWillAppear:", function (self, orig) 
 });
 
 readPrefs();
-ilog("12.3.0 sẵn sàng | chế độ=Lớp kính riêng (mặc định) | trong=" + Math.round(cfg.t * 100) + "% | grad=(" + cfg.idle + "," + cfg.compact + "," + cfg.expanded + ") | cap=" + cfg.cap);
+ilog("12.4.0 sẵn sàng | chế độ=Lớp kính riêng (mặc định) | trong=" + Math.round(cfg.t * 100) + "% | grad=(" + cfg.idle + "," + cfg.compact + "," + cfg.expanded + ") | cap=" + cfg.cap);
 after(0.6, apply);
 every(0.5, keep);
 every(1.0, apply);

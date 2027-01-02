@@ -55,12 +55,12 @@
   {
    "id": "com.custom.battery26",
    "name": "Battery26",
-   "version": "1.7.0",
+   "version": "2.0.0",
    "author": "custom",
-   "description": "Icon pin & Wi-Fi kiểu iOS 26 (màu tự động). Bật hiện % sẽ dùng icon pin gốc iOS 27 và ép hiện %, không cần bật trong Cài đặt. Công tắc Wi-Fi chỉ đổi icon Wi-Fi, tắt là về gốc.",
+   "description": "Icon pin & Wi-Fi kiểu iOS 26, vẽ đúng cỡ icon gốc iOS 27. Bật % pin sẽ dùng pin gốc và ép hiện %.",
    "section": "Thanh trạng thái",
-   "file": "packages/com.custom.battery26-1.7.0.json",
-   "sha256": "43c47b991667bca6d037b793b4c2dedf46f164bb3092da65bdce48d3c9e55a49"
+   "file": "packages/com.custom.battery26-2.0.0.json",
+   "sha256": "a38ea1a6070d1fefbc9cf9951ae12308ecf0785f462a88bcdc7894ff29850200"
   },
   {
    "id": "com.custom.camerawheel",
@@ -115,12 +115,12 @@
   {
    "id": "com.custom.liquidisland",
    "name": "LiquidIsland",
-   "version": "12.3.0",
+   "version": "12.4.0",
    "author": "DAN9 (gốc) - port jinsb",
    "description": "Liquid Glass cho Dynamic Island mặc định dùng lớp kính riêng ổn định, có gradient đỉnh và viên đen che camera. Respring trước khi bật.",
    "section": "Thanh trạng thái",
-   "file": "packages/com.custom.liquidisland-12.3.0.json",
-   "sha256": "779f84166c23f70871ce8a6073437cef5fe09cecae17a15f82ec85f27510d88a"
+   "file": "packages/com.custom.liquidisland-12.4.0.json",
+   "sha256": "ca8f505828fa83d931e35f131aa9b0dda0c4149017a2a67fa89628cf76ab0a58"
   },
   {
    "id": "com.custom.shimastyle",

@@ -1,9 +1,9 @@
 {
   "id": "com.custom.battery26",
   "name": "Battery26",
-  "version": "1.7.0",
+  "version": "2.0.0",
   "author": "custom",
-  "description": "Icon pin & Wi-Fi kiểu iOS 26 (màu tự động). Bật hiện % sẽ dùng icon pin gốc iOS 27 và ép hiện %, không cần bật trong Cài đặt. Công tắc Wi-Fi chỉ đổi icon Wi-Fi, tắt là về gốc.",
+  "description": "Icon pin & Wi-Fi kiểu iOS 26, vẽ đúng cỡ icon gốc iOS 27. Bật % pin sẽ dùng pin gốc và ép hiện %.",
   "section": "Thanh trạng thái",
   "prefs": [
     {
@@ -17,6 +17,24 @@
       "title": "Đổi icon Wi-Fi sang kiểu iOS 26",
       "kind": "switch",
       "default": true
+    },
+    {
+      "key": "batScale",
+      "title": "Cỡ pin % (100 = bằng gốc iOS 27)",
+      "kind": "slider",
+      "default": 100,
+      "min": 80,
+      "max": 150,
+      "step": 1
+    },
+    {
+      "key": "wifiScale",
+      "title": "Cỡ Wi-Fi % (100 = bằng gốc iOS 27)",
+      "kind": "slider",
+      "default": 100,
+      "min": 80,
+      "max": 150,
+      "step": 1
     }
   ]
 }
