@@ -1,9 +1,8 @@
-// LiquidIsland 12.4.0 - Mặc định dùng Lớp kính riêng ổn định (đã bỏ tuỳ chọn Cách gắn kính).
+// LiquidIsland 12.5.0 - Mặc định dùng Lớp kính riêng ổn định (đã bỏ tuỳ chọn Cách gắn kính).
 // Có UIGlassEffect (fallback UIBlurEffect), gradient đỉnh đen, lớp độ đục thật theo TransparencyPercent (0-100%),
 // viên đen che camera tự đo, ẩn nền đen phía sau đảo, và ghi log đầy đủ mọi hoạt động.
 var enabled = true;
 var CAP_LI = 770021, BG_SHIMA = 770054, GLASS_HOST = 770022;
-var blended = {};
 var switchOn = true, cfg = {}, hosts = {}, caps = {}, said = {};
 var vcs = {}, ivars = null, parents = {};
 var cleared = {}, filled = {}, hidden = {};
@@ -36,7 +35,9 @@ function readPrefs() {
     idle: numRaw("GradientIdle", 0.03, 0, 1),
     compact: numRaw("GradientCompact", 0.08, 0, 1),
     expanded: numRaw("GradientExpanded", 0.06, 0, 1),
-    cap: flag("sensorCap", true)
+    cap: flag("sensorCap", true),
+    swap: flag("replaceIcons", true),
+    shift: numRaw("waveShift", 4, 0, 10)
   };
   enabled = switchOn && flag("Enabled", true);
 }
@@ -396,102 +397,124 @@ function removeCaps() {
   if (n > 0) ilog("Đã gỡ " + n + " viên đen che camera");
 }
 
-// ---- Ô vuông đen sau Face ID / sóng âm ----
-// Quét CÂY LAYER (kể cả layer không phải view, layer từ tiến trình khác, Metal):
-// tắt opaque, xoá nền đen, đặt screenBlendMode để phần đen còn lại thành trong suốt.
-var opq = {}, dbgSeen = {}, dbgCount = 0;
+// ---- Sóng âm & Face ID: ẩn lớp gốc (kèm ô đen) và tự vẽ bản trong suốt ----
+// Log máy thật: sóng âm = _SAUIProvidedViewContainerView chứa PortalView (bản sao từ tiến trình khác, nền đen),
+// Face ID = SBLockElementTrailingContentView chứa BSUICAPackageView.
+var OWN_TAG = 770023, swaps = {};
+var HOLDERS = { "_SAUIProvidedViewContainerView": "wave", "SBLockElementTrailingContentView": "face" };
 
-function screenLayer(l) {
-  var k = ptr(l);
-  var cur = l.compositingFilter();
-  if (cur && String(cur) === "screenBlendMode") return;
-  if (!blended[k]) blended[k] = { l: l, prev: cur || null };
-  l.setCompositingFilter_("screenBlendMode");
-}
-function cleanTree(l, depth, budget) {
-  if (!l || depth > 10 || budget.n-- <= 0) return;
+function media() {
   try {
-    var k = ptr(l);
-    if (l.isOpaque()) { if (!opq[k]) opq[k] = l; l.setOpaque_(false); }
-    var cg = l.backgroundColor();
-    if (cg) {
-      var col = cls("UIColor").colorWithCGColor_(cg);
-      if (isBlack(col)) {
-        if (!filled[k]) filled[k] = { l: l, c: col };
-        l.setBackgroundColor_(0);
-      }
+    var m = cls("SBMediaController").sharedInstance();
+    var playing = !!Number(m.isPlaying());
+    return { playing: playing, any: playing || !!m.nowPlayingApplication() };
+  } catch (e) { once("media" + e, "Không đọc được trạng thái nhạc: " + e); return { playing: true, any: true }; }
+}
+function hasPortal(v, depth) {
+  if (depth > 3) return false;
+  var subs = v.subviews() || [];
+  for (var i = 0; i < subs.length; i++)
+    if (/PortalView/.test(className(subs[i])) || hasPortal(subs[i], depth + 1)) return true;
+  return false;
+}
+function isCompact(v) {
+  for (var p = v.superview(); p; p = p.superview())
+    if (className(p) === "SBSystemApertureContainerView") return Number(p.bounds()[3]) < 70;
+  return true;
+}
+function unswapOne(k) {
+  var r = swaps[k];
+  if (!r) return;
+  delete swaps[k];
+  try { r.own.removeFromSuperview(); } catch (_) {}
+  for (var h in r.hidden) { try { r.hidden[h].setHidden_(false); } catch (_) {} }
+}
+function unswap() { for (var k in swaps) unswapOne(k); }
+function makeOwn(kind) {
+  var own;
+  if (kind === "face") {
+    own = cls("UIImageView").alloc().initWithFrame_([0, 0, 24, 24]);
+    own.setImage_(cls("UIImage").systemImageNamed_("faceid"));
+    own.setTintColor_(cls("UIColor").systemGreenColor());
+    own.setContentMode_(1);
+  } else {
+    own = cls("UIView").alloc().initWithFrame_([0, 0, 20, 20]);
+    for (var i = 0; i < 5; i++) {
+      var bar = cls("UIView").alloc().initWithFrame_([0, 0, 2, 2]);
+      bar.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(1, 0.92));
+      own.addSubview_(bar);
     }
-    var subs = l.sublayers() || [];
-    for (var i = 0; i < subs.length; i++) cleanTree(subs[i], depth + 1, budget);
-  } catch (_) {}
+  }
+  own.setTag_(OWN_TAG);
+  own.setUserInteractionEnabled_(false);
+  whenGone(own, "setHidden:", 1);
+  return own;
 }
-function owner(l) { try { var d = l.delegate(); return d ? className(d) : ""; } catch (_) { return ""; } }
-function describe(l) {
-  var out = (owner(l) || "-") + "/" + className(l);
-  try { var b = l.bounds(); out += " " + Math.round(b[2]) + "x" + Math.round(b[3]); } catch (_) {}
-  try { if (l.isOpaque()) out += " opaque"; } catch (_) {}
-  try { if (l.masksToBounds()) out += " mask"; } catch (_) {}
-  try { if (Number(l.opacity()) < 0.99) out += " op=" + Number(l.opacity()).toFixed(2); } catch (_) {}
-  try { var f = l.filters(); if (f && String(f) !== "()") out += " filters=" + String(f).replace(/\s+/g, " ").slice(0, 60); } catch (_) {}
-  return out;
-}
-// Ghi chuỗi layer một lần cho mỗi loại, để biết chính xác thứ gì còn đen
-function dump(l) {
-  if (dbgCount >= 30) return;
-  var chain = [], x = l;
-  for (var i = 0; x && i < 9; i++, x = x.superlayer()) chain.push(describe(x));
-  var sig = chain.map(function (t) { return t.split(" ")[0]; }).join("<");
-  if (dbgSeen[sig]) return;
-  dbgSeen[sig] = 1; dbgCount++;
-  var kids = [];
-  (function down(n, d) {
-    var subs = n.sublayers() || [];
-    for (var j = 0; j < subs.length && kids.length < 8; j++) { kids.push(d + ">" + describe(subs[j])); if (d < 4) down(subs[j], d + 1); }
-  })(l, 1);
-  ilog("ICONDBG " + chain.join(" < ") + " || con: " + kids.join(" ; "));
-}
-function deblackWalk(l, cl, W, H, depth, budget, skip) {
-  if (!l || depth > 30 || budget.n-- <= 0) return;
-  try {
-    if (skip[ptr(l)] || l.isHidden()) return;
-    if (/Label|TextView|TextLayout|Privacy|Curtain/i.test(owner(l))) return;
-    var f = l.convertRect_toLayer_(l.bounds(), cl);
-    var w = f[2], h = f[3], midX = f[0] + w / 2, midY = f[1] + h / 2;
-    if (w >= 14 && w <= 45 && h >= 14 && h <= 45 && w / h > 0.6 && w / h < 1.7 &&
-        midX > W * 0.6 && midX < W && midY > 0 && midY < Math.min(H, 80)) {
-      dump(l);
-      cleanTree(l, 0, { n: 40 });
-      screenLayer(l);
-      for (var p = l.superlayer(); p && Number(p.bounds()[2]) <= W * 0.45; p = p.superlayer()) screenLayer(p);
-      return;
-    }
-    var subs = l.sublayers() || [];
-    for (var i = 0; i < subs.length; i++) deblackWalk(subs[i], cl, W, H, depth + 1, budget, skip);
-  } catch (e) { once("deblack" + e, "Lỗi khử đen: " + e); }
-}
-function blendWave(list) {
-  if (shima) return;
-  var skip = {}, k;
-  for (k in hosts) skip[ptr(hosts[k].host.layer())] = 1;
-  for (k in caps) skip[ptr(caps[k].layer())] = 1;
-  for (var i = 0; i < list.length; i++) {
+function drawBars(own, w, h, playing) {
+  var heights = [0.45, 0.8, 1, 0.65, 0.4], bw = w / 9;
+  var bars = own.subviews() || [];
+  for (var i = 0; i < bars.length && i < 5; i++) {
+    var bh = playing ? Math.max(bw, h * 0.8 * heights[i]) : bw;
+    bars[i].setFrame_([i * 2 * bw, (h - bh) / 2, bw, bh]);
+    var l = bars[i].layer();
+    l.setCornerRadius_(bw / 2);
     try {
-      var c = list[i], b = c.bounds(), win = c.window();
-      if (!win || b[2] <= 140 || c.isHidden()) continue;
-      deblackWalk(win.layer(), c.layer(), b[2], b[3], 0, { n: 700 }, skip);
-    } catch (_) {}
+      if (!playing) l.removeAnimationForKey_("li");
+      else if (!l.animationForKey_("li")) {
+        var a = cls("CABasicAnimation").animationWithKeyPath_("transform.scale.y");
+        a.setFromValue_(1);
+        a.setToValue_(0.3);
+        a.setDuration_(0.32 + i * 0.07);
+        a.setAutoreverses_(true);
+        a.setRepeatCount_(100000);
+        a.setRemovedOnCompletion_(false);
+        l.addAnimation_forKey_(a, "li");
+      }
+    } catch (e) { once("anim" + e, "Không tạo được chuyển động sóng: " + e); }
   }
 }
-function unblend() {
-  var k;
-  for (k in blended) { try { blended[k].l.setCompositingFilter_(blended[k].prev); } catch (_) {} }
-  for (k in opq) { try { opq[k].setOpaque_(true); } catch (_) {} }
-  blended = {}; opq = {};
+function swap(holder, kind) {
+  var k = ptr(holder);
+  try {
+    var win = holder.window();
+    if (!enabled || !cfg.swap || !win || !/Aperture/.test(className(win))) return unswapOne(k);
+    var b = holder.bounds(), f = holder.convertRect_toView_(b, win);
+    // chỉ phần bên phải đảo, cỡ icon (bỏ qua ảnh bìa bên trái)
+    if (!(b[2] >= 12 && b[2] <= 50 && b[3] >= 12 && b[3] <= 50 && f[0] + f[2] / 2 > Number(win.bounds()[2]) / 2)) return unswapOne(k);
+    var m = kind === "wave" ? media() : null;
+    if (kind === "wave" && !(m.any && (swaps[k] || hasPortal(holder, 0)))) return unswapOne(k);
+    var r = swaps[k];
+    if (!r) {
+      r = swaps[k] = { holder: holder, own: makeOwn(kind), hidden: {}, added: false };
+      ilog("THAY " + (kind === "face" ? "Face ID" : "sóng âm") + " " + Math.round(b[2]) + "x" + Math.round(b[3]) + " (ẩn lớp gốc có nền đen)");
+    }
+    var subs = holder.subviews() || [];
+    for (var i = 0; i < subs.length; i++) {
+      var v = subs[i];
+      if (Number(v.tag()) === OWN_TAG || v.isHidden()) continue;
+      var p = ptr(v);
+      if (!r.hidden[p]) { r.hidden[p] = v; whenGone(v, "setHidden:", 0); }
+      v.setHidden_(true);
+    }
+    if (!r.added) { r.added = true; holder.setClipsToBounds_(false); holder.addSubview_(r.own); }
+    if (kind === "face") {
+      r.own.setFrame_([(b[2] - 24) / 2, (b[3] - 24) / 2, 24, 24]);
+    } else {
+      var w = Math.min(b[2], 20), h = Math.min(b[3], 20), dx = isCompact(holder) ? cfg.shift : 0;
+      r.own.setFrame_([(b[2] - w) / 2 + dx, (b[3] - h) / 2, w, h]);
+      drawBars(r.own, w, h, m.playing);
+    }
+  } catch (e) { once("swap" + e, "Lỗi thay " + kind + ": " + e); }
 }
-// Face ID chỉ hiện chốc lát nên cần quét nhanh hơn, và chỉ khi đảo đang có nội dung
-function quickDeblack() {
+function replaceContent() {
   if (!enabled || busy) return;
-  try { blendWave(containers()); } catch (_) {}
+  try {
+    for (var k in swaps) if (!swaps[k].holder.window()) unswapOne(k);
+    for (var name in HOLDERS) {
+      var list = views(name) || [];
+      for (var i = 0; i < list.length; i++) swap(list[i], HOLDERS[name]);
+    }
+  } catch (e) { once("rep" + e, "Lỗi thay nội dung: " + e); }
 }
 
 // ---- Quét trạng thái đảo ----
@@ -548,7 +571,7 @@ function apply() {
         placeCap(list[i], cb);
       } catch (e) { if (errCount++ < 30) ilog("Lỗi cập nhật đảo: " + e); }
     }
-    blendWave(list);
+    replaceContent();
   } catch (e) { if (errCount++ < 30) ilog("Lỗi apply: " + e); }
   busy = false;
 }
@@ -563,7 +586,7 @@ function schedule() {
   after(0.04, function () { apply(); after(0.35, function () { pending = false; apply(); }); });
 }
 function restore() {
-  restoreParents(); restoreBlack(); removeHosts(); removeCaps(); unblend();
+  restoreParents(); restoreBlack(); removeHosts(); removeCaps(); unswap();
   islandLogged = false; expanded = false; big = {}; lastShima = null;
 }
 
@@ -587,11 +610,19 @@ hook("SBSystemApertureViewController", "viewWillAppear:", function (self, orig) 
 });
 
 readPrefs();
-ilog("12.4.0 sẵn sàng | chế độ=Lớp kính riêng (mặc định) | trong=" + Math.round(cfg.t * 100) + "% | grad=(" + cfg.idle + "," + cfg.compact + "," + cfg.expanded + ") | cap=" + cfg.cap);
+ilog("12.5.0 sẵn sàng | chế độ=Lớp kính riêng (mặc định) | trong=" + Math.round(cfg.t * 100) + "% | grad=(" + cfg.idle + "," + cfg.compact + "," + cfg.expanded + ") | cap=" + cfg.cap);
 after(0.6, apply);
 every(0.5, keep);
 every(1.0, apply);
-every(0.3, quickDeblack);
+every(0.3, replaceContent);
+Object.keys(HOLDERS).forEach(function (name) {
+  try {
+    hook(name, "layoutSubviews", function (self, orig) {
+      orig();
+      if (enabled) swap(self, HOLDERS[name]);
+    });
+  } catch (e) { ilog("Không hook được " + name + ": " + e); }
+});
 onPrefs(function () {
   readPrefs();
   ilog("Đổi cài đặt: trong=" + Math.round(cfg.t * 100) + "% | grad=(" + cfg.idle + "," + cfg.compact + "," + cfg.expanded + ") | cap=" + cfg.cap + " | enabled=" + enabled);

@@ -1,4 +1,4 @@
-// Battery26 2.0.0 - viết lại: đo khung icon GỐC iOS 27 rồi vẽ icon iOS 26 khít đúng khung đó.
+// Battery26 2.1.0 - viết lại: đo khung icon GỐC iOS 27 rồi vẽ icon iOS 26 khít đúng khung đó.
 // - showPercent = OFF: pin kiểu iOS 26, cùng cỡ pin gốc. showPercent = ON: pin gốc iOS 27 + ép hiện %.
 // - wifi26 = ON: Wi-Fi kiểu iOS 26, cùng cỡ Wi-Fi gốc. OFF: gốc.
 // - batScale / wifiScale: chỉnh tay (100% = đúng cỡ gốc).
@@ -133,6 +133,50 @@ function foreground(rec) {
   var fb = colorFrom(view, "activeColor") || colorFrom(view, "fillColor") || colorFrom(view, "bodyColor") || colorFrom(view, "tintColor");
   if (fb) { fb.src = "self"; return fb; }
   return { c: C.whiteColor(), light: true, src: "default" };
+}
+
+function box(parent) {
+  var v = cls("UIView").alloc().initWithFrame_([0, 0, 1, 1]);
+  v.setUserInteractionEnabled_(false);
+  try { v.layer().setCornerCurve_("continuous"); } catch (_) {}
+  parent.addSubview_(v);
+  return v;
+}
+
+function isOurTag(v, tag) {
+  try { return v && Number(v.tag()) === tag; } catch (_) { return false; }
+}
+
+function frameOf(o) {
+  try {
+    var f = o.frame();
+    if (!Array.isArray(f)) f = String(f).match(/-?\d+(\.\d+)?/g);
+    return f && f.length >= 4 ? [Number(f[0]), Number(f[1]), Number(f[2]), Number(f[3])] : null;
+  } catch (_) { return null; }
+}
+
+// Ẩn icon gốc (nhớ lại để khôi phục)
+function hideStock(rec) {
+  var subs = iterList(rec.view.layer().sublayers());
+  for (var i = 0; i < subs.length; i++) {
+    var s = subs[i], k = ptr(s);
+    if (k === rec.hostLayer) continue;
+    try {
+      if (s.isHidden()) continue;
+      if (!rec.stock[k]) { rec.stock[k] = s; whenGone(s, "setHidden:", 0); }
+      s.setHidden_(true);
+    } catch (_) {}
+  }
+}
+
+// Số đo từ log máy thật:
+// - Pin: bounds 28x13, icon gốc cao 15.1 (chỉ đo đủ khi có lớp tia sét) -> luôn dùng tỉ lệ đó, sạc hay không cũng một cỡ.
+// - Wi-Fi: bounds 17x12.3 là hình thật; lớp 22x16 chỉ là ảnh có viền trống -> dùng bounds.
+function stockRect(rec) {
+  var b = rec.view.bounds();
+  if (rec.kind !== "pin") return [0, 0, b[2], b[3]];
+  var h = b[3] * 15.1 / 13;
+  return [0, (b[3] - h) / 2, b[2], h];
 }
 
 function box(parent) {
@@ -536,4 +580,4 @@ onSwitch(function (s) {
   enabled = !!s;
   if (enabled) runAll(); else { releasePercent(); restore(); }
 });
-blog("2.0.0 sẵn sàng");
+blog("2.1.0 sẵn sàng");

@@ -1,7 +1,7 @@
 {
   "id": "com.custom.battery26",
   "name": "Battery26",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "custom",
   "description": "Icon pin & Wi-Fi kiểu iOS 26, vẽ đúng cỡ icon gốc iOS 27. Bật % pin sẽ dùng pin gốc và ép hiện %.",
   "section": "Thanh trạng thái",
