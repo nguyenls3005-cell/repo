@@ -55,12 +55,12 @@
   {
    "id": "com.custom.battery26",
    "name": "Battery26",
-   "version": "1.5.0",
+   "version": "1.6.0",
    "author": "custom",
-   "description": "Icon pin & Wi-Fi chuẩn iOS 26 (an toàn, ổn định): 3 trạng thái pin rõ nét (thường, sạc xanh + tia sét, tiết kiệm pin vàng). Khi bật hiện % sẽ dùng icon pin gốc iOS 27 và giữ nguyên icon Wi-Fi iOS 26.",
+   "description": "Icon pin & Wi-Fi chuẩn iOS 26 (màu tự động): 3 trạng thái pin rõ nét (thường, sạc xanh + tia sét, tiết kiệm pin vàng). Bật hiện % sẽ dùng icon pin % gốc iOS 27; bật đổi Wi-Fi sẽ vẽ icon Wi-Fi góc cạnh kiểu iOS 26.",
    "section": "Thanh trạng thái",
-   "file": "packages/com.custom.battery26-1.5.0.json",
-   "sha256": "1e2a9b572030d1b18e63a56cbc439a3f48a8fab13cf55127acde7f320320cdd5"
+   "file": "packages/com.custom.battery26-1.6.0.json",
+   "sha256": "6b7351ff27e428b1c3cf3e9da78ab1268035c7550b84b727df2c1c578c78630b"
   },
   {
    "id": "com.custom.camerawheel",

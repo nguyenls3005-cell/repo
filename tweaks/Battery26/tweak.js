@@ -1,13 +1,22 @@
-// Battery26 1.5.0 - Icon pin & Wi-Fi chuẩn iOS 26, an toàn & ổn định trên SpringBoard.
+// Battery26 1.6.0 - Icon pin & Wi-Fi chuẩn iOS 26 (màu tự động), an toàn & ổn định trên SpringBoard.
 // - showPercent = OFF: vẽ icon pin iOS 26 native (UIView/CALayer) với 3 trạng thái:
 //   1) Thường: viền mỏng mờ + khe hở + lõi đặc theo màu status bar (đỏ nếu <= 20%)
 //   2) Sạc: viền mỏng mờ + khe hở + lõi xanh lá #34C759 + tia sét bolt.fill
 //   3) Tiết kiệm pin: viền mỏng mờ + khe hở + lõi vàng #FFCC00
-// - showPercent = ON: khôi phục và dùng nguyên icon pin % gốc iOS 27 (không tự vẽ).
-// - wifi26 = ON: đổi icon Wi-Fi sang kiểu iOS 26 (3 cung góc cạnh sắc + chấm tam giác đáy), giữ nguyên kể cả khi showPercent = ON.
+// - showPercent = ON: khôi phục hoàn toàn và ép hiển thị % trên icon pin gốc iOS 27 (không mất %).
+// - wifi26 = ON: tự tìm view Wi-Fi (cả class cũ lẫn quét sibling cạnh icon pin trên iOS 27) và vẽ icon Wi-Fi góc cạnh iOS 26.
+// - Màu icon: luôn khóa ở Tự động (đã ẩn nút chọn màu).
 var enabled = true, busy = false;
 var BAT_NAMES = ["_UIBatteryView", "STUIBatteryView", "_UIStaticBatteryView", "STUIStatusBarStaticBatteryView"];
-var WIFI_NAMES = ["_UIStatusBarWifiSignalView", "STUIStatusBarWifiSignalView"];
+var WIFI_NAMES = [
+  "_UIStatusBarWifiSignalView",
+  "STUIStatusBarWifiSignalView",
+  "_UIStatusBarStaticWifiSignalView",
+  "STUIStatusBarStaticWifiSignalView",
+  "_UIStatusBarWiFiSignalView",
+  "STUIStatusBarWiFiSignalView"
+];
+var BAT_TAG = 770061, WIFI_TAG = 770062;
 var batRecs = {}, wifiRecs = {};
 var state = null, said = {}, pending = false, lastStateKey = "", lastBatCount = -1, lastWifiCount = -1;
 
@@ -52,7 +61,8 @@ function readState() {
   if (!d.isBatteryMonitoringEnabled()) d.setBatteryMonitoringEnabled_(true);
   var level = -1, ac = false, src = "UIDevice";
   try {
-    var ui = cls("SBUIController").sharedInstance();
+    var sbCls = cls("SBUIController");
+    var ui = sbCls ? sbCls.sharedInstance() : null;
     if (ui) {
       var p = Number(ui.batteryCapacityAsPercentage());
       if (p >= 0 && p <= 100) {
@@ -61,7 +71,7 @@ function readState() {
         src = "SBUIController";
       }
     }
-  } catch (e) { once("sbui", "Không đọc được SBUIController, chuyển sang UIDevice: " + e); }
+  } catch (e) { once("sbui", "Không đọc được SBUIController, dùng UIDevice: " + e); }
   if (!(level >= 0 && level <= 1)) {
     level = Number(d.batteryLevel());
     src = "UIDevice";
@@ -102,7 +112,7 @@ function findRef(view) {
     var p = view.superview();
     for (var up = 0; p && up < 6; up++, p = p.superview()) {
       var queue = [p], text = null;
-      for (var i = 0; i < queue.length && i < 100; i++) {
+      for (var i = 0; i < queue.length && i < 120; i++) {
         var v = queue[i], name = className(v);
         if (/BatteryView/.test(name) || !visible(v)) continue;
         if (/SignalView/.test(name) && v.respondsToSelector_ && v.respondsToSelector_("activeColor")) {
@@ -131,10 +141,9 @@ function colorFrom(v, sel) {
   } catch (_) { return null; }
 }
 
+// Màu icon luôn khóa ở chế độ Tự động theo status bar
 function foreground(rec) {
-  var C = cls("UIColor"), mode = String(pref("color") || "Tự động");
-  if (mode === "Trắng") return { c: C.whiteColor(), light: true, src: "Trắng" };
-  if (mode === "Đen") return { c: C.blackColor(), light: false, src: "Đen" };
+  var C = cls("UIColor");
   var view = rec.view, out = null;
   try {
     if (!rec.ref || !rec.ref.v.window() || !visible(rec.ref.v)) rec.ref = findRef(view);
@@ -154,9 +163,14 @@ function box(parent) {
   return v;
 }
 
+function isOurTag(v, tag) {
+  try { return v && Number(v.tag()) === tag; } catch (_) { return false; }
+}
+
 function hideStock(rec) {
-  var subs = iterList(rec.view.layer().sublayers());
+  var view = rec.view;
   var hiddenNow = 0;
+  var subs = iterList(view.layer().sublayers());
   for (var i = 0; i < subs.length; i++) {
     var s = subs[i], sp = ptr(s);
     if (!sp || sp === rec.hostLayer) continue;
@@ -168,7 +182,21 @@ function hideStock(rec) {
       hiddenNow++;
     } catch (_) {}
   }
-  if (hiddenNow > 0) once("layers_" + className(rec.view), className(rec.view) + ": đã ẩn " + hiddenNow + "/" + subs.length + " lớp gốc");
+  var subviews = iterList(view.subviews());
+  for (var j = 0; j < subviews.length; j++) {
+    var sv = subviews[j], svp = ptr(sv);
+    if (!svp || svp === rec.hostPtr || isOurTag(sv, BAT_TAG) || isOurTag(sv, WIFI_TAG)) continue;
+    try {
+      if (sv.isHidden()) continue;
+      rec.stockViews[svp] = sv;
+      whenGone(sv, "setHidden:", 0);
+      sv.setHidden_(true);
+      hiddenNow++;
+    } catch (_) {}
+  }
+  if (hiddenNow > 0) {
+    once("layers_" + className(view), className(view) + ": đã ẩn " + hiddenNow + " lớp/view gốc");
+  }
 }
 
 function unapplyRec(rec) {
@@ -177,7 +205,41 @@ function unapplyRec(rec) {
   for (var k in rec.stock) {
     try { rec.stock[k].setHidden_(false); } catch (_) {}
   }
-  try { if (rec.view && rec.view.setNeedsLayout) rec.view.setNeedsLayout(); } catch (_) {}
+  for (var vk in rec.stockViews) {
+    try { rec.stockViews[vk].setHidden_(false); } catch (_) {}
+  }
+  try {
+    if (rec.view && rec.view.setNeedsLayout) rec.view.setNeedsLayout();
+    if (rec.view && rec.view.setNeedsDisplay) rec.view.setNeedsDisplay();
+  } catch (_) {}
+}
+
+// Khôi phục hoàn toàn view pin gốc iOS 27 và đảm bảo hiện %
+function restoreBatteryView(view) {
+  if (!view) return;
+  try {
+    var svs = iterList(view.subviews());
+    for (var i = 0; i < svs.length; i++) {
+      var sv = svs[i];
+      if (isOurTag(sv, BAT_TAG)) {
+        try { sv.removeFromSuperview(); } catch (_) {}
+      } else if (!isOurTag(sv, WIFI_TAG)) {
+        try { if (sv.isHidden()) sv.setHidden_(false); } catch (_) {}
+      }
+    }
+    var layers = iterList(view.layer().sublayers());
+    for (var j = 0; j < layers.length; j++) {
+      try { if (layers[j].isHidden()) layers[j].setHidden_(false); } catch (_) {}
+    }
+    // Ép bật % trên view pin gốc nếu class hỗ trợ
+    if (view.respondsToSelector_ && view.respondsToSelector_("setShowsPercentage_")) {
+      try { view.setShowsPercentage_(true); } catch (_) {}
+    } else if (view.respondsToSelector_ && view.respondsToSelector_("setShowsPercentage:")) {
+      try { view.setShowsPercentage_(true); } catch (_) {}
+    }
+    if (view.setNeedsLayout) view.setNeedsLayout();
+    if (view.setNeedsDisplay) view.setNeedsDisplay();
+  } catch (_) {}
 }
 
 // =========================================================
@@ -189,7 +251,7 @@ function buildBattery(view) {
   var host = cls("UIView").alloc().initWithFrame_(b);
   host.setUserInteractionEnabled_(false);
   host.setClipsToBounds_(false);
-  host.setTag_(770061);
+  host.setTag_(BAT_TAG);
 
   var body = box(host);
   body.setClipsToBounds_(true);
@@ -217,6 +279,7 @@ function buildBattery(view) {
   return {
     view: view,
     host: host,
+    hostPtr: ptr(host),
     hostLayer: ptr(host.layer()),
     body: body,
     fill: fill,
@@ -224,6 +287,7 @@ function buildBattery(view) {
     bolt: bolt,
     ref: null,
     stock: {},
+    stockViews: {},
     key: ""
   };
 }
@@ -231,10 +295,10 @@ function buildBattery(view) {
 function drawBattery(rec) {
   var view = rec.view, b = view.bounds();
   if (!(b && b[2] > 5 && b[3] > 5)) return;
+  var fg = foreground(rec);
   hideStock(rec);
   if (!state || !(state.level >= 0)) return;
 
-  var fg = foreground(rec);
   var pct = Math.round(state.level * 100);
   var key = [Math.round(b[2] * 10), Math.round(b[3] * 10), pct, state.charging, state.low, fg.light, String(fg.c)].join("|");
   if (rec.key === key) return;
@@ -287,7 +351,6 @@ function drawBattery(rec) {
     var boltW = 10.2 * s;
     var boltH = h - 1.6 * s;
     rec.bolt.setFrame_([x + (w - boltW) / 2, y + (h - boltH) / 2, boltW, boltH]);
-    // Nền sáng -> tia sét đen giống ảnh mẫu; nền tối -> tia sét trắng
     rec.bolt.setTintColor_(fg.light ? C.whiteColor() : C.blackColor());
     rec.bolt.setHidden_(false);
   } else {
@@ -304,11 +367,12 @@ function runBatteryView(view) {
     var k = ptr(view);
     if (!k) { busy = false; return; }
     if (flag("showPercent", false)) {
-      // Hiện % -> dùng icon pin gốc iOS 27, không tự vẽ
+      // Hiện % -> khôi phục & dùng icon pin gốc iOS 27 (không mất %)
       if (batRecs[k]) {
         unapplyRec(batRecs[k]);
         delete batRecs[k];
       }
+      restoreBatteryView(view);
       busy = false;
       return;
     }
@@ -319,7 +383,7 @@ function runBatteryView(view) {
 }
 
 // =========================================================
-// WI-FI 26 (3 CUNG SẮC CẠNH + CHẤM TAM GIÁC ĐÁY)
+// WI-FI 26 (3 CUNG PHẲNG ±45° SẮC CẠNH + CHẤM TAM GIÁC ĐÁY)
 // =========================================================
 function makeArcPath(cx, cy, rOuter, rInner, startA, endA) {
   var BP = cls("UIBezierPath");
@@ -349,18 +413,69 @@ function readWifiBars(view) {
   return 3;
 }
 
+function isWifiCandidate(v) {
+  if (!v) return false;
+  var name = className(v);
+  if (/wi-?fi/i.test(name)) return true;
+  if (/Cellular|Battery/i.test(name)) return false;
+  try {
+    if (/SignalView/i.test(name) && v.respondsToSelector_ && v.respondsToSelector_("maximumNumberOfBars")) {
+      if (Number(v.maximumNumberOfBars()) === 3) return true;
+    }
+  } catch (_) {}
+  try {
+    var acc = "";
+    if (v.accessibilityLabel) acc = String(v.accessibilityLabel() || "");
+    if (/wi-?fi/i.test(acc)) return true;
+  } catch (_) {}
+  return false;
+}
+
+// Quét dự phòng các sibling cạnh icon pin để bắt Wi-Fi kể cả khi iOS 27 đổi tên class
+function discoverWifiNearBatteries(batViews) {
+  var found = [];
+  var seen = {};
+  for (var bi = 0; bi < batViews.length; bi++) {
+    var bv = batViews[bi];
+    try {
+      var p = bv.superview();
+      for (var up = 0; p && up < 5; up++, p = p.superview()) {
+        var queue = [p];
+        for (var i = 0; i < queue.length && i < 160; i++) {
+          var v = queue[i];
+          var vp = ptr(v);
+          if (!vp || seen[vp]) continue;
+          seen[vp] = 1;
+          if (!isOurTag(v, BAT_TAG) && !isOurTag(v, WIFI_TAG) && isWifiCandidate(v)) {
+            found.push(v);
+          }
+          var subs = iterList(v.subviews());
+          for (var k = 0; k < subs.length; k++) queue.push(subs[k]);
+        }
+      }
+    } catch (_) {}
+  }
+  return found;
+}
+
 function buildWifi(view) {
   var b = view.bounds();
+  try { view.setClipsToBounds_(false); } catch (_) {}
   var host = cls("UIView").alloc().initWithFrame_(b);
   host.setUserInteractionEnabled_(false);
   host.setClipsToBounds_(false);
-  host.setTag_(770062);
+  host.setTag_(WIFI_TAG);
+
+  var scale = 3.0;
+  try { scale = Number(cls("UIScreen").mainScreen().scale()) || 3.0; } catch (_) {}
+  try { host.layer().setContentsScale_(scale); } catch (_) {}
 
   var ShapeCls = cls("CAShapeLayer");
   var layers = [];
   for (var i = 0; i < 3; i++) {
     var sl = ShapeCls.layer();
-    sl.setContentsScale_(cls("UIScreen").mainScreen().scale());
+    try { sl.setContentsScale_(scale); } catch (_) {}
+    try { sl.setFillRule_("non-zero"); } catch (_) {}
     host.layer().addSublayer_(sl);
     layers.push(sl);
   }
@@ -369,10 +484,12 @@ function buildWifi(view) {
   return {
     view: view,
     host: host,
+    hostPtr: ptr(host),
     hostLayer: ptr(host.layer()),
     layers: layers, // [dot, midArc, outerArc]
     ref: null,
     stock: {},
+    stockViews: {},
     key: ""
   };
 }
@@ -380,9 +497,10 @@ function buildWifi(view) {
 function drawWifi(rec) {
   var view = rec.view, b = view.bounds();
   if (!(b && b[2] > 6 && b[3] > 6)) return;
+  // Đọc màu status bar TRƯỚC khi ẩn lớp gốc
+  var fg = foreground(rec);
   hideStock(rec);
 
-  var fg = foreground(rec);
   var bars = readWifiBars(view);
   var key = [Math.round(b[2] * 10), Math.round(b[3] * 10), bars, fg.light, String(fg.c)].join("|");
   if (rec.key === key) return;
@@ -391,16 +509,16 @@ function drawWifi(rec) {
   rec.host.setFrame_(b);
 
   var w = b[2], h = b[3];
-  // Tỷ lệ chuẩn biểu tượng Wi-Fi iOS 26 (cung sắc nét góc phẳng ±45°)
-  var rMax = Math.min(w * 0.62, h * 0.90);
+  // Tỷ lệ chuẩn iOS 26 (cung sắc nét phẳng góc ±45°, tổng góc 90°, căn giữa theo chiều dọc)
+  var rMax = Math.min(w / 1.414, h * 0.98);
   var cx = w / 2;
-  var cy = h / 2 + rMax * 0.44;
+  var cy = (h + rMax) / 2;
   var startA = -Math.PI * 0.75; // -135°
   var endA = -Math.PI * 0.25;   // -45°
 
-  var rDot = rMax * 0.28;
-  var rMidIn = rMax * 0.43, rMidOut = rMax * 0.64;
-  var rOutIn = rMax * 0.79, rOutOut = rMax * 1.00;
+  var rDot = rMax * 0.255;
+  var rMidIn = rMax * 0.400, rMidOut = rMax * 0.615;
+  var rOutIn = rMax * 0.785, rOutOut = rMax * 1.000;
 
   var paths = [
     makeDotPath(cx, cy, rDot, startA, endA),
@@ -417,7 +535,7 @@ function drawWifi(rec) {
     sl.setPath_(paths[i]);
     sl.setFillColor_(i < bars ? actC : dimC);
   }
-  once("wifi_draw", "Vẽ Wi-Fi iOS 26 sắc nét trên " + className(view) + " bounds=" + w.toFixed(1) + "x" + h.toFixed(1));
+  once("wifi_draw_" + className(view), "Vẽ Wi-Fi iOS 26 trên " + className(view) + " bounds=" + w.toFixed(1) + "x" + h.toFixed(1) + " bars=" + bars);
 }
 
 function runWifiView(view) {
@@ -434,7 +552,11 @@ function runWifiView(view) {
       busy = false;
       return;
     }
-    if (!cls("CAShapeLayer") || !cls("UIBezierPath")) { busy = false; return; }
+    if (!cls("CAShapeLayer") || !cls("UIBezierPath")) {
+      once("no_shape", "Không tìm thấy CAShapeLayer/UIBezierPath");
+      busy = false;
+      return;
+    }
     if (!wifiRecs[k]) wifiRecs[k] = buildWifi(view);
     drawWifi(wifiRecs[k]);
   } catch (e) { once("err_wifi_" + e, "LỖI vẽ Wi-Fi: " + e); }
@@ -449,7 +571,7 @@ function runAll() {
   try { state = readState(); } catch (e) { once("state", "LỖI đọc pin: " + e); }
 
   var wantPct = flag("showPercent", false);
-  var seenBat = {}, batCount = 0;
+  var seenBat = {}, batCount = 0, batViews = [];
   BAT_NAMES.forEach(function (name) {
     if (!cls(name)) return;
     var list = views(name) || [];
@@ -457,6 +579,7 @@ function runAll() {
       var k = ptr(list[i]);
       if (!k || seenBat[k]) continue;
       seenBat[k] = 1; batCount++;
+      batViews.push(list[i]);
       runBatteryView(list[i]);
     }
   });
@@ -464,13 +587,14 @@ function runAll() {
     try {
       if (wantPct || (!seenBat[bk] && !batRecs[bk].view.window())) {
         unapplyRec(batRecs[bk]);
+        if (wantPct && batRecs[bk].view) restoreBatteryView(batRecs[bk].view);
         delete batRecs[bk];
       }
     } catch (_) { delete batRecs[bk]; }
   }
   if (batCount !== lastBatCount) {
     lastBatCount = batCount;
-    blog("Số view pin: " + batCount + (wantPct ? " (dùng pin % gốc iOS 27)" : " (vẽ pin iOS 26)"));
+    blog("Số view pin: " + batCount + (wantPct ? " (hiện % gốc iOS 27)" : " (vẽ pin iOS 26)"));
   }
 
   var wantWifi = flag("wifi26", true);
@@ -485,6 +609,17 @@ function runAll() {
       runWifiView(list[i]);
     }
   });
+  // Quét dự phòng cạnh icon pin nếu không thấy hoặc thấy thiếu
+  if (batViews.length > 0) {
+    var near = discoverWifiNearBatteries(batViews);
+    for (var ni = 0; ni < near.length; ni++) {
+      var nk = ptr(near[ni]);
+      if (!nk || seenWifi[nk]) continue;
+      seenWifi[nk] = 1; wifiCount++;
+      once("wifi_found_" + className(near[ni]), "Tìm thấy Wi-Fi cạnh pin: " + className(near[ni]));
+      runWifiView(near[ni]);
+    }
+  }
   for (var wk in wifiRecs) {
     try {
       if (!wantWifi || (!seenWifi[wk] && !wifiRecs[wk].view.window())) {
@@ -538,12 +673,8 @@ BAT_NAMES.forEach(function (name) {
 WIFI_NAMES.forEach(function (name) {
   if (!cls(name)) return;
   blog("Phát hiện lớp Wi-Fi: " + name);
-  try {
-    hook(name, "setActiveColor:", function (self, orig) { orig(); schedule(); });
-  } catch (_) {}
-  try {
-    hook(name, "setNumberOfActiveBars:", function (self, orig) { orig(); schedule(); });
-  } catch (_) {}
+  try { hook(name, "setActiveColor:", function (self, orig) { orig(); schedule(); }); } catch (_) {}
+  try { hook(name, "setNumberOfActiveBars:", function (self, orig) { orig(); schedule(); }); } catch (_) {}
   try {
     hook(name, "layoutSubviews", function (self, orig) {
       orig();
@@ -557,7 +688,7 @@ after(0.6, runAll);
 every(1.0, runAll);
 
 onPrefs(function () {
-  blog("Đổi cài đặt: showPercent=" + flag("showPercent", false) + " wifi26=" + flag("wifi26", true) + " color=" + String(pref("color") || "Tự động"));
+  blog("Đổi cài đặt: showPercent=" + flag("showPercent", false) + " wifi26=" + flag("wifi26", true) + " color=Tự động");
   for (var bk in batRecs) { batRecs[bk].key = ""; batRecs[bk].ref = null; }
   for (var wk in wifiRecs) { wifiRecs[wk].key = ""; wifiRecs[wk].ref = null; }
   lastStateKey = "";
@@ -571,4 +702,4 @@ onSwitch(function (s) {
   if (enabled) runAll(); else restore();
 });
 
-blog("1.5.0 sẵn sàng | showPercent=" + flag("showPercent", false) + " wifi26=" + flag("wifi26", true) + " color=" + String(pref("color") || "Tự động"));
+blog("1.6.0 sẵn sàng | showPercent=" + flag("showPercent", false) + " wifi26=" + flag("wifi26", true) + " color=Tự động");
