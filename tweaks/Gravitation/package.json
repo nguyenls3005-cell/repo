@@ -1,0 +1,80 @@
+{
+  "id": "com.custom.gravitation",
+  "name": "Gravitation",
+  "version": "1.2.0",
+  "author": "Kritanta (jinsb port)",
+  "section": "Home Screen",
+  "description": "Port Gravitation chạy mượt native bằng UIKit Dynamics (60/120Hz) + CoreMotion pull-mode (damping mượt, không cần ObjC blocks) + ghi log [Gravitation] đầy đủ để dễ debug và sửa lỗi.",
+  "prefs": [
+    {
+      "key": "gyroEnabled",
+      "title": "Dùng cảm biến xoay (Gyro)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "shakeToToggle",
+      "title": "Lắc máy để rớt / thu icon",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "shakeSensitivity",
+      "title": "Ngưỡng lắc (G, thấp = nhạy hơn)",
+      "kind": "slider",
+      "default": 1.15,
+      "min": 0.5,
+      "max": 2.5,
+      "step": 0.05
+    },
+    {
+      "key": "startDropped",
+      "title": "Rớt ngay khi bật tweak",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "direction",
+      "title": "Hướng mặc định (khi tắt Gyro)",
+      "kind": "choice",
+      "default": "Xuống (Down)",
+      "options": [
+        "Xuống (Down)",
+        "Lên (Up)",
+        "Trái (Left)",
+        "Phải (Right)",
+        "Không trọng lực (Zero-G)"
+      ]
+    },
+    {
+      "key": "magnitude",
+      "title": "Cường độ trọng lực",
+      "kind": "slider",
+      "default": 1.1,
+      "min": 0.3,
+      "max": 2.5,
+      "step": 0.1
+    },
+    {
+      "key": "elasticity",
+      "title": "Độ nảy (Elasticity)",
+      "kind": "slider",
+      "default": 0.45,
+      "min": 0.0,
+      "max": 0.95,
+      "step": 0.05
+    },
+    {
+      "key": "allowRotation",
+      "title": "Cho phép icon xoay",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "includeDock",
+      "title": "Áp dụng cả Dock",
+      "kind": "switch",
+      "default": false
+    }
+  ]
+}

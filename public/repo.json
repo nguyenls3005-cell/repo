@@ -65,12 +65,12 @@
   {
    "id": "com.custom.camerawheel",
    "name": "CameraWheel",
-   "version": "4.4.0",
+   "version": "4.5.0",
    "author": "custom",
-   "description": "Menu nhanh trên Camera Control: sửa lỗi không tắt/bật được chuông (hỗ trợ cả fallback AVSystemController), làm đẹp nút & icon SF Symbol kèm nền kính tròn, thêm tuỳ chọn Ẩn tên mục chọn, giữ nguyên animation mượt và đổi màu chữ thanh trượt.",
+   "description": "Menu nhanh trên Camera Control: đã bỏ mục chuông rung và bỏ nền tròn sau icon, khôi phục tuỳ chọn kéo từng mục / kéo một dãy liên tục, giữ tuỳ chọn Ẩn tên, animation cuộn mượt và thanh kéo chỉnh độ sáng/âm lượng.",
    "section": "Tiện ích",
-   "file": "packages/com.custom.camerawheel-4.4.0.json",
-   "sha256": "aacb4df2bf1cb55d89758efd5c70c7724e8aaf404ec071e1ac6862154ca7126d"
+   "file": "packages/com.custom.camerawheel-4.5.0.json",
+   "sha256": "1b0a4196498cd2841ba7ac549e544c25f94d77699fbb8dc4ec097a25b1de3a7e"
   },
   {
    "id": "com.custom.cleanstatusbar",
@@ -101,6 +101,16 @@
    "section": "Thanh trạng thái",
    "file": "packages/com.custom.dynamicnotland-1.2.0.json",
    "sha256": "fcfd93417259eb757895c4b0f8331a57777c9e34492a9d5a8619626b9c7eb689"
+  },
+  {
+   "id": "com.custom.gravitation",
+   "name": "Gravitation",
+   "version": "1.2.0",
+   "author": "Kritanta (jinsb port)",
+   "description": "Port Gravitation chạy mượt native bằng UIKit Dynamics (60/120Hz) + CoreMotion pull-mode (damping mượt, không cần ObjC blocks) + ghi log [Gravitation] đầy đủ để dễ debug và sửa lỗi.",
+   "section": "Home Screen",
+   "file": "packages/com.custom.gravitation-1.2.0.json",
+   "sha256": "d7315d37c6bc78f45438f2acad236abfb39374b619cc70bdc54010a4b17e64d6"
   },
   {
    "id": "com.custom.liquidisland",

@@ -1,24 +1,23 @@
-// CameraWheel 4.4.0
-// - Sửa dứt điểm lỗi không tắt/bật được chuông (thử ringerControl, SBMediaController, SBVolumeControl, fallback AVSystemController)
-// - Nút & icon đẹp hơn: nền kính tròn mờ dưới icon đang chọn + SF Symbols sắc nét
-// - Thêm tuỳ chọn hideLabel ("Ẩn tên") để ẩn tên các mục khi cuộn chọn
-// - Giữ animation cuộn mượt bằng UIView.beginAnimations_context_
+// CameraWheel 4.5.0
+// - Bỏ mục chuông rung (ringer)
+// - Bỏ nền tròn sau icon đang chọn (giữ gọn như cũ)
+// - Khôi phục slideMode: "Kéo một cái chuyển một mục" vs "Kéo liên tục"
+// - Giữ tuỳ chọn hideLabel ("Ẩn tên"), animation cuộn mượt UIView.beginAnimations_context_, đổi màu chữ
 var ACT = "SBCaptureHardwareButtonAppActivator", HW = "SBCaptureHardwareButton";
 var enabled = true, wheel = null, ui = null, shown = false, index = 0, holdTurn = 0;
 var holding = false, touching = false, anchor = null, lastSlide = 0, pressAt = 0, ranAt = 0;
 var openedAt = 0, firstPress = 0, downSerial = 0, countedSerial = -1, scan = null, hwBtn = null, lastScanTry = 0;
+var steppedThisTouch = false;
 var adjustMode = null, adjustValue = 0, lastAdjApply = 0, lastInteractAt = 0, idleTimerRunning = false;
 var lastKnown = { brightness: 0.5, volume: 0.5, ringervol: 0.7 };
-var lastRingerMuted = false;
 var loggedOnce = {};
-var cache = { av: null, bsc: null, bc: null, blc: null, vc: null, mc: null, aas: null, rc: null, mpSlider: null, win: null };
+var cache = { av: null, bsc: null, bc: null, blc: null, vc: null, mc: null, aas: null, mpSlider: null, win: null };
 
 var BUILTIN = {
   camera: { label: "CAMERA", app: "com.apple.camera" },
   photos: { label: "PHOTOS", app: "com.apple.mobileslideshow" },
   flashlight: { label: "FLASHLIGHT", symbol: "flashlight.on.fill" },
   screenshot: { label: "SCREENSHOT", symbol: "camera.viewfinder" },
-  ringer: { label: "RING", symbol: "bell.fill" },
   brightness: { label: "ĐỘ SÁNG", symbol: "sun.max.fill", adjust: "brightness" },
   volume: { label: "ÂM LƯỢNG", symbol: "speaker.wave.2.fill", adjust: "volume" },
   ringervol: { label: "ÂM CHUÔNG", symbol: "bell.and.waves.left.and.right.fill", adjust: "ringervol" },
@@ -35,6 +34,9 @@ function flag(key, def) {
   return !(v === false || v === 0 || v === "0" || v === "false");
 }
 function hardOnly() { return String(pref("openMode") || "").indexOf("Phải bấm") === 0; }
+function isOneStepSlide() {
+  return String(pref("slideMode") || "Kéo một cái chuyển một mục").indexOf("một mục") >= 0;
+}
 function locked() {
   if (!enabled) return true;
   try { return !!cls("SBLockScreenManager").sharedInstance().isUILocked(); } catch (_) { return false; }
@@ -86,13 +88,6 @@ function getBLC() { if (!cache.blc) try { cache.blc = cls("SBBacklightController
 function getVC() { if (!cache.vc) try { cache.vc = cls("SBVolumeControl").sharedInstance(); } catch (_) {} return cache.vc; }
 function getMC() { if (!cache.mc) try { cache.mc = cls("SBMediaController").sharedInstance(); } catch (_) {} return cache.mc; }
 function getAAS() { if (!cache.aas) try { cache.aas = cls("AVAudioSession").sharedInstance(); } catch (_) {} return cache.aas; }
-function ringer() {
-  if (cache.rc) return cache.rc;
-  var o = null;
-  try { var app = cls("UIApplication").sharedApplication(); if (app && app.respondsToSelector_("ringerControl")) o = app.ringerControl(); } catch (_) {}
-  cache.rc = o || getMC() || getVC();
-  return cache.rc;
-}
 function getMPSlider() {
   if (cache.mpSlider) return cache.mpSlider;
   try {
@@ -111,64 +106,6 @@ function getMPSlider() {
     }
   } catch (_) {}
   return null;
-}
-
-function muted() {
-  var list = [ringer(), getMC(), getVC()];
-  for (var i = 0; i < list.length; i++) {
-    try {
-      var o = list[i];
-      if (o && o.respondsToSelector_("isRingerMuted")) {
-        var res = !!Number(o.isRingerMuted());
-        lastRingerMuted = res;
-        return res;
-      }
-    } catch (_) {}
-  }
-  return lastRingerMuted;
-}
-
-function setRingerMutedSafe(to) {
-  to = !!to;
-  var ok = false;
-  var objs = [
-    ["ringerControl", ringer()],
-    ["SBMediaController", getMC()],
-    ["SBVolumeControl", getVC()]
-  ];
-  for (var i = 0; i < objs.length; i++) {
-    var name = objs[i][0], o = objs[i][1];
-    try {
-      if (o && o.respondsToSelector_("setRingerMuted:")) {
-        o.setRingerMuted_(to);
-        ok = true;
-        say("Đã " + (to ? "TẮT" : "BẬT") + " chuông qua " + name);
-        break;
-      }
-    } catch (e) {
-      say("Lỗi " + name + ".setRingerMuted_: " + e);
-    }
-  }
-  // Fallback phần cứng qua AVSystemController Ringtone
-  if (!ok) {
-    try {
-      var av = getAV();
-      if (av && av.respondsToSelector_("setVolumeTo:forCategory:")) {
-        var targetVol = to ? 0.0 : (lastKnown.ringervol > 0.05 ? lastKnown.ringervol : 0.7);
-        av.setVolumeTo_forCategory_(targetVol, "Ringtone");
-        ok = true;
-        say("Fallback AVSystemController(Ringtone)=" + targetVol.toFixed(2));
-      }
-    } catch (e2) { say("Lỗi fallback Ringtone: " + e2); }
-  }
-  if (!ok) {
-    try {
-      var vc = getVC();
-      if (vc && vc.respondsToSelector_("toggleMute")) { vc.toggleMute(); ok = true; say("Đã toggleMute qua SBVolumeControl"); }
-    } catch (_) {}
-  }
-  lastRingerMuted = to;
-  return ok;
 }
 
 function extractBrightnessFromObj(prop) {
@@ -243,12 +180,9 @@ function readRingerVolume() {
     }
   } catch (_) {}
   try {
-    var rc = ringer();
-    if (rc && rc.respondsToSelector_("volume")) { var vr = numValid(rc.volume()); if (vr !== null) return vr; }
     var mc = getMC();
     if (mc && mc.respondsToSelector_("ringerVolume")) { var vm = numValid(mc.ringerVolume()); if (vm !== null) return vm; }
   } catch (_) {}
-  if (muted()) return 0;
   return lastKnown.ringervol;
 }
 
@@ -299,10 +233,9 @@ function setAdjustValue(kind, val) {
   } else {
     try {
       var vc2 = getVC();
-      if (vc2 && vc2.respondsToSelector_("_setRingerVolume:")) { vc2._setRingerVolume_(val); done = true; }
-      else if (vc2 && vc2.respondsToSelector_("setRingerVolume:")) { vc2.setRingerVolume_(val); done = true; }
+      if (vc2 && vc2.respondsToSelector_("_setRingerVolume:")) vc2._setRingerVolume_(val);
+      else if (vc2 && vc2.respondsToSelector_("setRingerVolume:")) vc2.setRingerVolume_(val);
     } catch (_) {}
-    setRingerMutedSafe(val <= 0.01);
   }
 }
 
@@ -320,11 +253,10 @@ function adjustSymbol(kind, val) {
 
 function items() {
   var out = [];
-  String(pref("menu") || "camera,photos,flashlight,screenshot,ringer,brightness,volume,ringervol").split(",").forEach(function (raw) {
+  String(pref("menu") || "camera,photos,flashlight,screenshot,brightness,volume,ringervol").split(",").forEach(function (raw) {
     var s = raw.trim(), key = s.toLowerCase();
-    if (key === "ringer" && muted()) out.push({ label: "IM LẶNG", symbol: "bell.slash.fill", isRinger: true });
-    else if (key === "ringer") out.push({ label: "CHUÔNG", symbol: "bell.fill", isRinger: true });
-    else if (BUILTIN[key]) out.push(BUILTIN[key]);
+    if (key === "ringer") return; // Đã bỏ mục chuông rung
+    if (BUILTIN[key]) out.push(BUILTIN[key]);
     else if (s.indexOf(".") > 0) out.push({ label: s.split(".").pop().toUpperCase(), app: s });
   });
   return out.length ? out : [BUILTIN.camera];
@@ -362,69 +294,53 @@ function build() {
   var accent = accentColor();
   var UIView = cls("UIView"), UIColor = cls("UIColor");
 
-  wheel = UIView.alloc().initWithFrame_([b[2] - 230, Math.round(b[3] * pct / 100) - 82, 230, 164]);
+  wheel = UIView.alloc().initWithFrame_([b[2] - 224, Math.round(b[3] * pct / 100) - 76, 224, 152]);
   wheel.setUserInteractionEnabled_(false);
   wheel.layer().setZPosition_(10001);
   whenGone(wheel, "setHidden:", 1);
 
   function add(v) {
-    v.layer().setShadowOpacity_(0.5);
-    v.layer().setShadowRadius_(4);
+    v.layer().setShadowOpacity_(0.55);
+    v.layer().setShadowRadius_(3);
     v.layer().setShadowOffset_([0, 1]);
     wheel.addSubview_(v);
     return v;
   }
 
-  // Nền kính tròn nổi bật sau icon đang chọn
-  var badge = UIView.alloc().initWithFrame_([184, 60, 44, 44]);
-  badge.setBackgroundColor_(UIColor.colorWithWhite_alpha_(0.08, 0.58));
-  badge.layer().setCornerRadius_(22);
-  badge.layer().setBorderWidth_(0.5);
-  badge.layer().setBorderColor_(UIColor.colorWithWhite_alpha_(1, 0.2).CGColor());
-  badge.layer().setShadowOpacity_(0.45);
-  badge.layer().setShadowRadius_(6);
-  badge.layer().setShadowOffset_([0, 2]);
-  wheel.addSubview_(badge);
-
+  // Không dùng nền tròn sau icon — giữ gọn như bản cũ
   var icons = all.map(function (it) {
-    var v = cls("UIImageView").alloc().initWithFrame_([193, 69, 26, 26]);
+    var v = cls("UIImageView").alloc().initWithFrame_([190, 66, 22, 22]);
     v.setContentMode_(1);
     v.setTintColor_(it.symbol ? accent : UIColor.whiteColor());
     v.setAlpha_(0);
     v.setImage_(icon(it));
-    if (!it.symbol) {
-      v.layer().setCornerRadius_(7);
-      v.layer().setMasksToBounds_(true);
-    }
     return add(v);
   });
 
-  // Nhãn chính (ẩn khi bật hideLabel)
-  var label = cls("UILabel").alloc().initWithFrame_([0, 66, 174, 32]);
+  var label = cls("UILabel").alloc().initWithFrame_([0, 60, 170, 32]);
   label.setTextAlignment_(2);
   label.setFont_(cls("UIFont").boldSystemFontOfSize_(15));
   label.setTextColor_(accent);
 
-  // Thanh trượt tối giản kiểu native khi chỉnh Độ sáng / Âm lượng / Âm chuông
-  var adjIcon = cls("UIImageView").alloc().initWithFrame_([196, 10, 20, 20]);
+  var adjIcon = cls("UIImageView").alloc().initWithFrame_([192, 8, 18, 18]);
   adjIcon.setContentMode_(1);
   adjIcon.setTintColor_(accent);
   adjIcon.setHidden_(true);
   add(adjIcon);
 
-  var barBg = UIView.alloc().initWithFrame_([201, 36, 10, 114]);
+  var barBg = UIView.alloc().initWithFrame_([196, 34, 10, 108]);
   barBg.setBackgroundColor_(UIColor.colorWithWhite_alpha_(1, 0.24));
   barBg.layer().setCornerRadius_(5);
   barBg.layer().setMasksToBounds_(true);
   barBg.setHidden_(true);
 
-  var barFill = UIView.alloc().initWithFrame_([0, 57, 10, 57]);
+  var barFill = UIView.alloc().initWithFrame_([0, 54, 10, 54]);
   barFill.setBackgroundColor_(accent);
   barFill.layer().setCornerRadius_(5);
   barBg.addSubview_(barFill);
   add(barBg);
 
-  ui = { items: all, icons: icons, badge: badge, label: add(label), adjIcon: adjIcon, barBg: barBg, barFill: barFill, lastSym: "", accent: accent };
+  ui = { items: all, icons: icons, label: add(label), adjIcon: adjIcon, barBg: barBg, barFill: barFill, lastSym: "", accent: accent };
   win.addSubview_(wheel);
   return true;
 }
@@ -434,12 +350,11 @@ function drawAdjust() {
   var v = clamp01(adjustValue);
   if (v === null) v = 0;
   for (var i = 0; i < ui.icons.length; i++) ui.icons[i].setAlpha_(0);
-  if (ui.badge) ui.badge.setHidden_(true);
   ui.barBg.setHidden_(false);
   ui.adjIcon.setHidden_(false);
 
-  var h = Math.round(114 * v);
-  ui.barFill.setFrame_([0, 114 - h, 10, h]);
+  var h = Math.round(108 * v);
+  ui.barFill.setFrame_([0, 108 - h, 10, h]);
 
   var sym = adjustSymbol(adjustMode, v);
   if (sym !== ui.lastSym) {
@@ -457,7 +372,6 @@ function draw(animated) {
   if (adjustMode) { drawAdjust(); return; }
   if (ui.barBg) ui.barBg.setHidden_(true);
   if (ui.adjIcon) ui.adjIcon.setHidden_(true);
-  if (ui.badge) ui.badge.setHidden_(false);
   index = Math.max(0, Math.min(ui.items.length - 1, index));
 
   var UIView = null;
@@ -470,8 +384,8 @@ function draw(animated) {
   for (var i = 0; i < ui.icons.length; i++) {
     var slot = Math.max(-2, Math.min(2, i - index));
     var size = slot === 0 ? 28 : 20;
-    ui.icons[i].setFrame_([206 - size / 2, 82 + slot * 52 - size / 2, size, size]);
-    ui.icons[i].setAlpha_(slot === 0 ? 1 : (Math.abs(slot) === 1 ? 0.5 : 0));
+    ui.icons[i].setFrame_([201 - size / 2, 76 + slot * 52 - size / 2, size, size]);
+    ui.icons[i].setAlpha_(slot === 0 ? 1 : (Math.abs(slot) === 1 ? 0.55 : 0));
   }
 
   if (UIView) try { UIView.commitAnimations(); } catch (_) {}
@@ -484,7 +398,7 @@ function draw(animated) {
 function cancelHold() { holdTurn++; holding = false; }
 function close() {
   cancelHold();
-  shown = false; adjustMode = null; firstPress = 0; anchor = null;
+  shown = false; adjustMode = null; firstPress = 0; anchor = null; steppedThisTouch = false;
   if (wheel) try { wheel.removeFromSuperview(); } catch (_) {}
   wheel = null; ui = null;
 }
@@ -506,7 +420,7 @@ function touchActivity() {
 function open() {
   cancelHold();
   if (shown || !build()) return;
-  shown = true; adjustMode = null; openedAt = Date.now(); firstPress = 0; anchor = null;
+  shown = true; adjustMode = null; openedAt = Date.now(); firstPress = 0; anchor = null; steppedThisTouch = false;
   draw(false);
   touchActivity();
 }
@@ -541,9 +455,6 @@ function run() {
         var f = cls("SBUIFlashlightController").sharedInstance();
         f.setLevel_(Number(f.level()) > 0 ? 0 : 4);
       } else if (it.symbol === "camera.viewfinder") after(0.25, function () { app.takeScreenshot(); });
-      else if (it.isRinger) {
-        setRingerMutedSafe(!muted());
-      }
     } catch (e) { say("Lỗi chạy " + it.label + ": " + e); }
   });
 }
@@ -564,6 +475,7 @@ function hardPress() {
 function touchBegan(pos) {
   touching = true;
   anchor = pos;
+  steppedThisTouch = false;
   if (shown) { touchActivity(); return; }
   if (hardOnly() || holding || Date.now() - ranAt < 750) return;
   var wait = Number(pref("openHold"));
@@ -573,7 +485,7 @@ function touchBegan(pos) {
   var mine = ++holdTurn;
   after(wait, function () { if (mine === holdTurn && touching && !locked()) open(); });
 }
-function touchEnded() { touching = false; anchor = null; cancelHold(); }
+function touchEnded() { touching = false; anchor = null; steppedThisTouch = false; cancelHold(); }
 
 function slide(pos) {
   if (!shown || pos === null) return;
@@ -599,10 +511,13 @@ function slide(pos) {
     return;
   }
 
+  // Hỗ trợ 2 chế độ: "Kéo một cái chuyển một mục" vs "Kéo liên tục"
+  if (isOneStepSlide() && steppedThisTouch) return;
   if (Math.abs(diff) < 0.12 || now - lastSlide < 220) return;
   var dir = diff > 0 ? -1 : 1;
   if (pref("reverse") === true || pref("reverse") === 1 || pref("reverse") === "1") dir = -dir;
   anchor = pos; lastSlide = now;
+  steppedThisTouch = true;
   var next = Math.max(0, Math.min(ui.items.length - 1, index + dir));
   if (next !== index) { index = next; draw(true); }
 }
@@ -677,4 +592,4 @@ onSwitch(function (on) {
   try { if (scan) scan.invalidate(); } catch (_) {}
   scan = null;
 });
-say("4.4.0 sẵn sàng | activate=" + !!ok + " | fix tắt chuông + icon kính tròn + ẩn tên");
+say("4.5.0 sẵn sàng | activate=" + !!ok + " | slideMode=" + (isOneStepSlide() ? "từng mục" : "liên tục") + " | không chuông rung, không vòng tròn");
