@@ -1,7 +1,7 @@
 {
   "id": "com.custom.liquidisland",
   "name": "LiquidIsland",
-  "version": "12.2.0",
+  "version": "12.3.0",
   "author": "DAN9 (gốc) - port jinsb",
   "description": "Liquid Glass cho Dynamic Island mặc định dùng lớp kính riêng ổn định, có gradient đỉnh và viên đen che camera. Respring trước khi bật.",
   "section": "Thanh trạng thái",
@@ -53,6 +53,12 @@
       "title": "Giữ viên đen che camera (tự đo kích thước đảo)",
       "kind": "switch",
       "default": true
+    },
+    {
+      "key": "strongDeblack",
+      "title": "Khử nền đen mạnh (bật nếu còn ô đen; ảnh bìa sẽ nhạt hơn)",
+      "kind": "switch",
+      "default": false
     }
   ]
 }

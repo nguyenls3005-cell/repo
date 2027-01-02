@@ -1,14 +1,14 @@
 {
   "id": "com.custom.battery26",
   "name": "Battery26",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "author": "custom",
-  "description": "Icon pin & Wi-Fi chuẩn iOS 26 (màu tự động): 3 trạng thái pin rõ nét (thường, sạc xanh + tia sét, tiết kiệm pin vàng). Bật hiện % sẽ dùng icon pin % gốc iOS 27; bật đổi Wi-Fi sẽ vẽ icon Wi-Fi góc cạnh kiểu iOS 26.",
+  "description": "Icon pin & Wi-Fi kiểu iOS 26 (màu tự động). Bật hiện % sẽ dùng icon pin gốc iOS 27 và ép hiện %, không cần bật trong Cài đặt. Công tắc Wi-Fi chỉ đổi icon Wi-Fi, tắt là về gốc.",
   "section": "Thanh trạng thái",
   "prefs": [
     {
       "key": "showPercent",
-      "title": "Hiện % pin (dùng icon pin gốc iOS 27)",
+      "title": "Hiện % pin (icon gốc iOS 27, ép hiện)",
       "kind": "switch",
       "default": false
     },

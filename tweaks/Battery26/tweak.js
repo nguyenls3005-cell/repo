@@ -1,9 +1,10 @@
-// Battery26 1.6.0 - Icon pin & Wi-Fi chuẩn iOS 26 (màu tự động), an toàn & ổn định trên SpringBoard.
+// Battery26 1.7.0 - Icon pin & Wi-Fi chuẩn iOS 26 (màu tự động), an toàn & ổn định trên SpringBoard.
 // - showPercent = OFF: vẽ icon pin iOS 26 native (UIView/CALayer) với 3 trạng thái:
 //   1) Thường: viền mỏng mờ + khe hở + lõi đặc theo màu status bar (đỏ nếu <= 20%)
 //   2) Sạc: viền mỏng mờ + khe hở + lõi xanh lá #34C759 + tia sét bolt.fill
 //   3) Tiết kiệm pin: viền mỏng mờ + khe hở + lõi vàng #FFCC00
-// - showPercent = ON: khôi phục hoàn toàn và ép hiển thị % trên icon pin gốc iOS 27 (không mất %).
+// - showPercent = ON: dùng icon pin gốc iOS 27 và ép hiện % kể cả khi Cài đặt > Pin đang tắt %.
+//   Không bao giờ gọi setNeedsLayout trong layoutSubviews (gây vòng lặp làm đơ máy).
 // - wifi26 = ON: tự tìm view Wi-Fi (cả class cũ lẫn quét sibling cạnh icon pin trên iOS 27) và vẽ icon Wi-Fi góc cạnh iOS 26.
 // - Màu icon: luôn khóa ở Tự động (đã ẩn nút chọn màu).
 var enabled = true, busy = false;
@@ -24,7 +25,7 @@ var state = null, said = {}, pending = false, lastStateKey = "", lastBatCount = 
 var BODY_W = 25.0, BODY_H = 13.0, PIN_GAP = 1.33, PIN_W = 1.33, PIN_H = 4.0;
 var TOTAL_W = BODY_W + PIN_GAP + PIN_W;
 var BODY_RADIUS = 4.33;
-var INNER_INSET = 1.85;
+var INNER_INSET = 2.0;
 var INNER_RADIUS = 2.55;
 
 function ptr(o) {
@@ -176,8 +177,7 @@ function hideStock(rec) {
     if (!sp || sp === rec.hostLayer) continue;
     try {
       if (s.isHidden()) continue;
-      rec.stock[sp] = s;
-      whenGone(s, "setHidden:", 0);
+      if (!rec.stock[sp]) { rec.stock[sp] = s; whenGone(s, "setHidden:", 0); }
       s.setHidden_(true);
       hiddenNow++;
     } catch (_) {}
@@ -188,8 +188,7 @@ function hideStock(rec) {
     if (!svp || svp === rec.hostPtr || isOurTag(sv, BAT_TAG) || isOurTag(sv, WIFI_TAG)) continue;
     try {
       if (sv.isHidden()) continue;
-      rec.stockViews[svp] = sv;
-      whenGone(sv, "setHidden:", 0);
+      if (!rec.stockViews[svp]) { rec.stockViews[svp] = sv; whenGone(sv, "setHidden:", 0); }
       sv.setHidden_(true);
       hiddenNow++;
     } catch (_) {}
@@ -214,32 +213,41 @@ function unapplyRec(rec) {
   } catch (_) {}
 }
 
-// Khôi phục hoàn toàn view pin gốc iOS 27 và đảm bảo hiện %
-function restoreBatteryView(view) {
-  if (!view) return;
+// =========================================================
+// ÉP HIỆN % TRÊN ICON PIN GỐC
+// =========================================================
+var sysPct = {}, forcing = false;
+
+function wantPercent() { return enabled && flag("showPercent", false); }
+
+// Chỉ gọi từ timer / đổi cài đặt, KHÔNG gọi từ layoutSubviews
+function forcePercent(view) {
   try {
-    var svs = iterList(view.subviews());
-    for (var i = 0; i < svs.length; i++) {
-      var sv = svs[i];
-      if (isOurTag(sv, BAT_TAG)) {
-        try { sv.removeFromSuperview(); } catch (_) {}
-      } else if (!isOurTag(sv, WIFI_TAG)) {
-        try { if (sv.isHidden()) sv.setHidden_(false); } catch (_) {}
-      }
+    if (!view.respondsToSelector_("setShowsPercentage:")) {
+      once("nopct_" + className(view), className(view) + " không có setShowsPercentage:");
+      return;
     }
-    var layers = iterList(view.layer().sublayers());
-    for (var j = 0; j < layers.length; j++) {
-      try { if (layers[j].isHidden()) layers[j].setHidden_(false); } catch (_) {}
+    var now = !!Number(view.showsPercentage());
+    var k = ptr(view);
+    if (!sysPct[k]) sysPct[k] = { view: view, v: now };
+    if (!sysPct[k].gone) {
+      sysPct[k].gone = true;
+      whenGone(view, "setShowsPercentage:", sysPct[k].v ? 1 : 0);
     }
-    // Ép bật % trên view pin gốc nếu class hỗ trợ
-    if (view.respondsToSelector_ && view.respondsToSelector_("setShowsPercentage_")) {
-      try { view.setShowsPercentage_(true); } catch (_) {}
-    } else if (view.respondsToSelector_ && view.respondsToSelector_("setShowsPercentage:")) {
-      try { view.setShowsPercentage_(true); } catch (_) {}
-    }
-    if (view.setNeedsLayout) view.setNeedsLayout();
-    if (view.setNeedsDisplay) view.setNeedsDisplay();
-  } catch (_) {}
+    if (now) return;
+    forcing = true;
+    view.setShowsPercentage_(true);
+  } catch (e) { once("pct_" + e, "LỖI ép %: " + e); }
+  forcing = false;
+}
+
+// Trả lại đúng giá trị hệ thống đang muốn
+function releasePercent() {
+  var old = sysPct;
+  sysPct = {};
+  for (var k in old) {
+    try { old[k].view.setShowsPercentage_(old[k].v); } catch (_) {}
+  }
 }
 
 // =========================================================
@@ -313,7 +321,7 @@ function drawBattery(rec) {
   var totalW = w + gap + pw;
   var x = (b[2] - totalW) / 2, y = (b[3] - h) / 2;
 
-  var borderColor = fg.c.colorWithAlphaComponent_(0.38);
+  var borderColor = fg.c.colorWithAlphaComponent_(0.36);
   var fillColor = fg.c;
   var stateName = "thường";
 
@@ -367,12 +375,11 @@ function runBatteryView(view) {
     var k = ptr(view);
     if (!k) { busy = false; return; }
     if (flag("showPercent", false)) {
-      // Hiện % -> khôi phục & dùng icon pin gốc iOS 27 (không mất %)
+      // Hiện % -> bỏ icon tự vẽ, trả lại icon gốc (chỉ một lần)
       if (batRecs[k]) {
         unapplyRec(batRecs[k]);
         delete batRecs[k];
       }
-      restoreBatteryView(view);
       busy = false;
       return;
     }
@@ -426,7 +433,10 @@ function isWifiCandidate(v) {
   try {
     var acc = "";
     if (v.accessibilityLabel) acc = String(v.accessibilityLabel() || "");
-    if (/wi-?fi/i.test(acc)) return true;
+    if (/wi-?fi/i.test(acc)) {
+      var kids = iterList(v.subviews()).filter(function (c) { return !isOurTag(c, WIFI_TAG); });
+      return kids.length === 0;
+    }
   } catch (_) {}
   return false;
 }
@@ -513,17 +523,14 @@ function drawWifi(rec) {
   var rMax = Math.min(w / 1.414, h * 0.98);
   var cx = w / 2;
   var cy = (h + rMax) / 2;
-  var startA = -Math.PI * 0.75; // -135°
-  var endA = -Math.PI * 0.25;   // -45°
-
-  var rDot = rMax * 0.255;
-  var rMidIn = rMax * 0.400, rMidOut = rMax * 0.615;
-  var rOutIn = rMax * 0.785, rOutOut = rMax * 1.000;
+  // Góc mở và bán kính đo từ ảnh mẫu iOS 26: cung ngoài ±45°, cung giữa ±43°, đáy ±40°
+  function from(deg) { return -Math.PI * (90 + deg) / 180; }
+  function to(deg) { return -Math.PI * (90 - deg) / 180; }
 
   var paths = [
-    makeDotPath(cx, cy, rDot, startA, endA),
-    makeArcPath(cx, cy, rMidOut, rMidIn, startA, endA),
-    makeArcPath(cx, cy, rOutOut, rOutIn, startA, endA)
+    makeDotPath(cx, cy, rMax * 0.338, from(40), to(40)),
+    makeArcPath(cx, cy, rMax * 0.672, rMax * 0.467, from(43), to(43)),
+    makeArcPath(cx, cy, rMax * 1.000, rMax * 0.807, from(45), to(45))
   ];
 
   var dimC = fg.c.colorWithAlphaComponent_(0.28).CGColor();
@@ -581,17 +588,18 @@ function runAll() {
       seenBat[k] = 1; batCount++;
       batViews.push(list[i]);
       runBatteryView(list[i]);
+      if (wantPct) forcePercent(list[i]);
     }
   });
   for (var bk in batRecs) {
     try {
       if (wantPct || (!seenBat[bk] && !batRecs[bk].view.window())) {
         unapplyRec(batRecs[bk]);
-        if (wantPct && batRecs[bk].view) restoreBatteryView(batRecs[bk].view);
         delete batRecs[bk];
       }
     } catch (_) { delete batRecs[bk]; }
   }
+  if (!wantPct) releasePercent();
   if (batCount !== lastBatCount) {
     lastBatCount = batCount;
     blog("Số view pin: " + batCount + (wantPct ? " (hiện % gốc iOS 27)" : " (vẽ pin iOS 26)"));
@@ -610,7 +618,7 @@ function runAll() {
     }
   });
   // Quét dự phòng cạnh icon pin nếu không thấy hoặc thấy thiếu
-  if (batViews.length > 0) {
+  if (wantWifi && batViews.length > 0) {
     var near = discoverWifiNearBatteries(batViews);
     for (var ni = 0; ni < near.length; ni++) {
       var nk = ptr(near[ni]);
@@ -661,6 +669,18 @@ BAT_NAMES.forEach(function (name) {
     try { hook(name, sel, function (self, orig) { orig(); schedule(); }); } catch (_) {}
   });
   try {
+    hook(name, "setShowsPercentage:", function (self, orig, v) {
+      if (!forcing) {
+        var k = ptr(self);
+        if (wantPercent()) {
+          if (!sysPct[k]) sysPct[k] = { view: self, v: !!Number(v) };
+          else sysPct[k].v = !!Number(v);
+        }
+      }
+      orig(wantPercent() ? true : v);
+    });
+  } catch (_) {}
+  try {
     hook(name, "layoutSubviews", function (self, orig) {
       orig();
       if (!enabled) return;
@@ -699,7 +719,7 @@ onPrefs(function () {
 onSwitch(function (s) {
   enabled = !!s;
   blog("Công tắc: " + (enabled ? "BẬT" : "TẮT"));
-  if (enabled) runAll(); else restore();
+  if (enabled) runAll(); else { releasePercent(); restore(); }
 });
 
-blog("1.6.0 sẵn sàng | showPercent=" + flag("showPercent", false) + " wifi26=" + flag("wifi26", true) + " color=Tự động");
+blog("1.7.0 sẵn sàng | showPercent=" + flag("showPercent", false) + " wifi26=" + flag("wifi26", true) + " color=Tự động");
